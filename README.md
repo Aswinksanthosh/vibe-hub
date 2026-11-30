@@ -18,6 +18,18 @@ Shows a light for **Remote PC**, **Remote TV**, **Vibe Edit** and **Vibe Hub** (
 - A phone can only send an id from a fixed list; the commands are built from constants. If a program uses another port, set `servicePorts` in the settings, e.g. `{ "remotepc": 8791 }`.
 - Everything starts at **sign-in**, not at power-on. If the laptop is on but nobody signed in, nothing runs.
 
+## Away tab: use the laptop from your phone while you are out
+
+One button sets the laptop up for being closed in a bag; one button puts it all back.
+
+- **Turn on Away mode** (pick 1 to 48 hours and how fast the screen turns off): closing the lid does nothing, the laptop never sleeps, the screen turns itself off, Windows power mode becomes **Efficiency**, and the **NVIDIA graphics card is turned off** (the laptop uses its other graphics adapter). Each change is shown with a tick or a cross and the reason.
+- **Back home** puts every value back exactly as it was before (the old values are saved first, and tapping "on" again never overwrites them).
+- **The timer ends it by itself.** Windows keeps these settings across restarts, so the plan is saved in `%USERPROFILE%\.vibehub\away.json`. If the laptop or the hub was off when the timer ran out, the **next start of the hub restores everything**; if there is still time left, it keeps going.
+- The tab also shows the current lid action, sleep and screen times, power mode, NVIDIA state and battery.
+- NVIDIA uses **RemotePc's own locked admin tasks** (`RemotePc-GPU-Off` / `-On`), so run RemotePc's `Admin-Setup.cmd` once. The task refuses to turn the card off if there is no other graphics adapter. RemotePc itself is not changed.
+- With the NVIDIA card off, **Whisper (speech to text) runs on the CPU**, which is slower, especially for Malayalam.
+- Heads-up: a closed laptop in a bag can get hot. Use the shortest time you need. Away mode needs you to be signed in to Windows (the hub starts at sign-in).
+
 ## Console tab: run commands from the phone
 
 Two modes, switched at the top of the tab. Pick a folder (a project, or the projects folder), type a command, tap **Run**, and watch the output live.

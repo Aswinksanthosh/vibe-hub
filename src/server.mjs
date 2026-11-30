@@ -24,6 +24,7 @@ const FILES = {
   '/tabs.js': ['tabs.js', 'text/javascript; charset=utf-8'],
   '/services.js': ['services.js', 'text/javascript; charset=utf-8'],
   '/console.js': ['console.js', 'text/javascript; charset=utf-8'],
+  '/away.js': ['away.js', 'text/javascript; charset=utf-8'],
   '/icon.svg': ['icon.svg', 'image/svg+xml'],
   '/icon-192.png': ['icon-192.png', 'image/png'],
   '/icon-512.png': ['icon-512.png', 'image/png'],
@@ -66,7 +67,7 @@ function readBody(req) {
 }
 
 /** `selfDir`: the folder this program runs from. Pulling it restarts the program (the launcher starts it again). */
-export function createHub({ config, auth, services = null, shell = null, adminCall = null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
+export function createHub({ config, auth, services = null, shell = null, adminCall = null, away = null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
   const busy = new Set()
   const files = Object.fromEntries(Object.entries(FILES).map(([p, [f, type]]) => [p, { body: readFileSync(join(WEB, f)), type }]))
   const known = () => findProjects(config.root, config.hide)
@@ -117,6 +118,20 @@ export function createHub({ config, auth, services = null, shell = null, adminCa
       if (!who.ok) return send(res, who.status, { error: who.error })
       const body = await readBody(req)
 
+      if (url.pathname.startsWith('/api/away/')) {
+        if (!away) return send(res, 404, { error: 'Not available.' })
+        const op = url.pathname.slice('/api/away/'.length)
+        if (op === 'state') return send(res, 200, await away.status())
+        if (op === 'start') {
+          const r = await away.start(body.hours, body.screen)
+          return send(res, r.error ? 400 : 200, r)
+        }
+        if (op === 'stop') {
+          const r = await away.stop()
+          return send(res, r.error ? 400 : 200, r)
+        }
+        return send(res, 404, { error: 'Not found.' })
+      }
       if (url.pathname.startsWith('/api/shell/')) {
         if (!shell || !config.console) return send(res, 404, { error: 'The console is switched off.' })
         const op = url.pathname.slice('/api/shell/'.length)

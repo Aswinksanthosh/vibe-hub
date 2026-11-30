@@ -14,3 +14,7 @@ The owner vibe-codes from a phone and wants short answers, few tokens, and quest
 - The elevated helper (`admin/agent.mjs`, `bin/admin-agent.mjs`, task `VibeHubAdmin`) is a separate program: 127.0.0.1 only, JSON only, Host header checked, does nothing until the right PIN arms it, PIN checked INSIDE the helper with a lockout, random session token on every request, state in memory only, timer stops running commands. The PIN hash is in `%ProgramData%\VibeHubAdmin` (admin-only ACL, set by `install.ps1`). The PIN can only be set by `bin/set-pin.mjs` from an administrator window (stdin, never the command line). Never add a way to set or read the PIN from the phone or the hub.
 - A phone only names a project from the hub's own list; the hub turns it into a folder. Pulls stay `--ff-only`.
 - `install.ps1` (PIN prompt, icacls, elevated task) cannot be run on Linux: say plainly when a change to it is untested.
+
+## Away mode
+
+- `src/away.mjs`: fixed powercfg/registry/schtasks commands only (the phone sends just a duration and a screen time from fixed lists). It saves the previous values to `away.json` BEFORE changing anything and never overwrites them while active; the timer and the hub's startup `resume()` restore them. The NVIDIA step only starts RemotePc's existing admin tasks and never touches RemotePc's code. Never remove the "other adapter exists" check. The Windows commands are untested on a real laptop (only tested against a pretend one): say so when you change them.

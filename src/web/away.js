@@ -1,0 +1,115 @@
+'use strict'
+// The Away tab. Shares `api`, `$` (app.js) and `registerTab` (tabs.js) as page-wide names.
+let aUntil = 0
+let aTimer = 0
+
+function aSay(text, bad = false) {
+  $('astatus').textContent = text
+  $('astatus').className = bad ? 'bad' : ''
+}
+
+function aLeft() {
+  const m = Math.max(0, Math.round((aUntil - Date.now()) / 60000))
+  return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min left` : `${m} min left`
+}
+
+function row(dl, name, value) {
+  const dt = document.createElement('dt')
+  dt.textContent = name
+  const dd = document.createElement('dd')
+  dd.textContent = value
+  dl.append(dt, dd)
+}
+
+function paintSteps(steps) {
+  const ul = $('asteps')
+  ul.replaceChildren()
+  for (const s of steps || []) {
+    const li = document.createElement('li')
+    li.className = s.ok ? 'ok' : 'bad'
+    li.append(document.createTextNode(s.label))
+    if (s.message) {
+      const small = document.createElement('small')
+      small.textContent = s.message
+      li.append(small)
+    }
+    ul.append(li)
+  }
+}
+
+function paintAway(s) {
+  const dl = $('acurrent')
+  dl.replaceChildren()
+  if (!s.supported) {
+    aSay('Away mode only works on the Windows laptop.', true)
+    $('acontrols').hidden = true
+    return
+  }
+  const c = s.current
+  row(dl, 'Closing the lid', c.lid ?? '?')
+  row(dl, 'Sleep after', c.sleepMinutes === null ? '?' : c.sleepMinutes === 0 ? 'never' : `${c.sleepMinutes} min`)
+  row(dl, 'Screen off after', c.screenMinutes === null ? '?' : c.screenMinutes === 0 ? 'never' : `${c.screenMinutes} min`)
+  row(dl, 'Power mode', c.overlay ?? '?')
+  row(dl, 'NVIDIA card', c.gpu)
+  row(dl, 'Battery', c.battery ? `${c.battery.percent}%, ${c.battery.pluggedIn ? 'plugged in' : 'on battery'}` : 'no battery found')
+  aUntil = s.until
+  $('abanner').hidden = !s.active
+  if (s.active) {
+    $('aleft').textContent = aLeft()
+    paintSteps(s.steps)
+  } else if (!$('asteps').children.length) paintSteps([])
+  $('aon').textContent = s.active ? 'Restart the timer' : 'Turn on Away mode'
+  $('aoff').disabled = !s.active
+}
+
+function lockA(on) {
+  for (const id of ['aon', 'aoff', 'ahours', 'ascreen']) $(id).disabled = on
+}
+
+async function aLoad() {
+  try {
+    paintAway(await api('/api/away/state'))
+  } catch (err) {
+    aSay(err.message, true)
+  }
+}
+
+async function aStart() {
+  lockA(true)
+  aSay('Setting everything up...')
+  try {
+    const r = await api('/api/away/start', { hours: Number($('ahours').value), screen: Number($('ascreen').value) })
+    paintSteps(r.steps)
+    const bad = r.steps.filter((s) => !s.ok).length
+    aSay(bad ? `Away mode is on, but ${bad} thing${bad === 1 ? '' : 's'} could not be changed (see below).` : 'Away mode is on.', bad > 0)
+  } catch (err) {
+    aSay(err.message, true)
+  }
+  lockA(false)
+  await aLoad()
+}
+
+async function aStop() {
+  lockA(true)
+  aSay('Putting everything back...')
+  try {
+    const r = await api('/api/away/stop')
+    paintSteps(r.steps)
+    const bad = r.steps.filter((s) => !s.ok).length
+    aSay(r.message || (bad ? `Back home, but ${bad} thing${bad === 1 ? '' : 's'} could not be restored (see below).` : 'Back home. Everything is as it was.'), bad > 0)
+  } catch (err) {
+    aSay(err.message, true)
+  }
+  lockA(false)
+  await aLoad()
+}
+
+$('aon').addEventListener('click', aStart)
+$('aoff').addEventListener('click', aStop)
+registerTab('away', () => {
+  aLoad()
+  clearInterval(aTimer)
+  aTimer = setInterval(() => {
+    if (!$('abanner').hidden) $('aleft').textContent = aLeft()
+  }, 30000)
+})

@@ -15,6 +15,7 @@
 <nav class="tabs" role="tablist">
   <button type="button" role="tab" data-tab="projects" aria-selected="true">Projects</button>
   <button type="button" role="tab" data-tab="services" aria-selected="false">Services</button>
+  <button type="button" role="tab" data-tab="away" aria-selected="false">Away</button>
   <button type="button" role="tab" data-tab="console" aria-selected="false">Console</button>
 </nav>
 
@@ -32,6 +33,34 @@
   <div class="bar"><button id="sapps" type="button" class="primary">Restart apps</button></div>
   <p id="sstatus" role="status"></p>
   <div id="slist"></div>
+</div>
+<div id="tab-away" hidden>
+  <div id="abanner" class="banner away" hidden>
+    <span>AWAY MODE ON &middot; <span id="aleft"></span></span>
+  </div>
+  <p class="hint">For when you are out and use the laptop from your phone. One button sets everything; one button puts it all back.</p>
+  <section class="card">
+    <h2 class="inner">Right now</h2>
+    <dl id="acurrent"></dl>
+  </section>
+  <section id="acontrols" class="card">
+    <div class="row">
+      <select id="ahours" aria-label="Away mode lasts">
+        <option value="1">1 hour</option><option value="2">2 hours</option><option value="3">3 hours</option>
+        <option value="5">5 hours</option><option value="6" selected>6 hours</option><option value="12">12 hours</option>
+        <option value="24">24 hours</option><option value="48">48 hours</option>
+      </select>
+      <select id="ascreen" aria-label="Screen off after">
+        <option value="1">Screen off: 1 min</option><option value="2" selected>Screen off: 2 min</option>
+        <option value="3">Screen off: 3 min</option><option value="5">Screen off: 5 min</option><option value="10">Screen off: 10 min</option>
+      </select>
+    </div>
+    <button id="aon" type="button" class="primary wide">Turn on Away mode</button>
+    <p class="hint small-hint">Closing the lid does nothing, the laptop never sleeps, the screen turns off by itself, Efficiency power mode, NVIDIA card off. A closed laptop in a bag can get hot: use the shortest time you need.</p>
+    <button id="aoff" type="button" class="wide">Back home (turn everything off)</button>
+  </section>
+  <p id="astatus" role="status"></p>
+  <ul id="asteps" class="steps"></ul>
 </div>
 <div id="tab-console" hidden>
   <div class="seg">
@@ -83,5 +112,6 @@
 <script src="tabs.js"></script>
 <script src="services.js"></script>
 <script src="console.js"></script>
+<script src="away.js"></script>
 </body>
 </html>
