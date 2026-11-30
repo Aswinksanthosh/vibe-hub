@@ -124,6 +124,12 @@ describe('server', () => {
     assert.ok(!/<script>|onclick=|style=/.test(html), 'no inline code')
     const m = await (await fetch(`http://127.0.0.1:${port}/manifest.webmanifest?k=${key}`)).json()
     assert.equal(m.start_url, `/?k=${key}`)
+    assert.equal(m.icons.length, 2)
+    for (const f of ['icon-192.png', 'icon-512.png', 'apple-touch-icon.png']) {
+      const r = await fetch(`http://127.0.0.1:${port}/${f}`)
+      assert.equal(r.headers.get('content-type'), 'image/png')
+      assert.equal(Buffer.from(await r.arrayBuffer()).subarray(1, 4).toString(), 'PNG', f)
+    }
     assert.equal((await (await fetch(`http://127.0.0.1:${port}/manifest.webmanifest?k=bad`)).json()).start_url, '/')
   })
 })

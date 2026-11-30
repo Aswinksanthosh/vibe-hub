@@ -20,6 +20,10 @@ const FILES = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/app.css': ['app.css', 'text/css; charset=utf-8'],
+  '/icon.svg': ['icon.svg', 'image/svg+xml'],
+  '/icon-192.png': ['icon-192.png', 'image/png'],
+  '/icon-512.png': ['icon-512.png', 'image/png'],
+  '/apple-touch-icon.png': ['apple-touch-icon.png', 'image/png'],
 }
 const HEADERS = {
   'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'",
@@ -90,7 +94,7 @@ export function createHub({ config, auth, log = () => {}, selfDir = '', exit = (
         if (url.pathname === '/manifest.webmanifest') {
           const key = url.searchParams.get('k') ?? ''
           const paired = /^[A-Za-z0-9_-]{20,64}$/.test(key) && auth.verify(ip, key).ok
-          return send(res, 200, { name: 'Vibe Hub', short_name: 'Vibe Hub', display: 'standalone', background_color: '#0e1116', theme_color: '#0e1116', start_url: paired ? `/?k=${key}` : '/' }, 'application/manifest+json')
+          return send(res, 200, { name: 'Vibe Hub', short_name: 'Vibe Hub', display: 'standalone', background_color: '#0e1116', theme_color: '#0e1116', start_url: paired ? `/?k=${key}` : '/', icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] }, 'application/manifest+json')
         }
         const f = files[url.pathname]
         return f ? send(res, 200, f.body, f.type) : send(res, 404, { error: 'Not found.' })
