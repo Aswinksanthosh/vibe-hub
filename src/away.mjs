@@ -22,9 +22,9 @@ const BATTERY = String.raw`Get-CimInstance Win32_Battery -ErrorAction SilentlyCo
 
 /** The setting each knob lives in (powercfg sub-group and setting names work in every language of Windows). */
 const KNOBS = {
-  lid: { sub: 'SUB_BUTTONS', setting: 'LIDACTION' }, // 0 = do nothing, 1 = sleep
-  sleep: { sub: 'SUB_SLEEP', setting: 'STANDBYIDLE' }, // seconds, 0 = never
-  screen: { sub: 'SUB_VIDEO', setting: 'VIDEOIDLE' }, // seconds, 0 = never
+  lid: { alias: ['SUB_BUTTONS', 'LIDACTION'], guid: ['4f971e89-eebd-4455-a8de-9e59040e7347', '5ca83367-6e45-459f-a27b-476b1d01c936'] }, // 0 = do nothing, 1 = sleep
+  sleep: { alias: ['SUB_SLEEP', 'STANDBYIDLE'], guid: ['238c9fa8-0aad-41ed-83f4-97be242c8f20', '29f6c1db-86da-48c5-9fdb-f2b67b1f44da'] }, // seconds, 0 = never
+  screen: { alias: ['SUB_VIDEO', 'VIDEOIDLE'], guid: ['7516b95f-f776-4464-8c53-06167f40cc99', '3c0bc021-c8a8-4e07-a973-6b14cbcb2b7e'] }, // seconds, 0 = never
 }
 
 /** "Current AC/DC Power Setting Index: 0x..." -> { ac, dc } (the last two numbers). */
@@ -65,10 +65,21 @@ export function createAway({ run, platform = process.platform, now = Date.now, s
     return s && s.active === true && s.previous ? s : null
   }
 
+  const why = {} // knob -> why it could not be read (shown on the phone instead of a bare "?")
+  const form = {} // knob -> 'alias' or 'guid': the way that worked, used again for setting it
   async function readKnob(name) {
     const k = KNOBS[name]
-    const r = await run('powercfg.exe', ['/query', 'SCHEME_CURRENT', k.sub, k.setting])
-    return r.ok ? parseIndexes(r.out) : null
+    for (const f of ['alias', 'guid']) {
+      const r = await run('powercfg.exe', ['/query', 'SCHEME_CURRENT', ...k[f]])
+      const got = r.ok ? parseIndexes(r.out) : null
+      if (got) {
+        form[name] = f
+        delete why[name]
+        return got
+      }
+      why[name] = (r.ok ? 'Windows did not return a number for it' : r.err || r.out || 'powercfg failed').replace(/\s+/g, ' ').slice(0, 140)
+    }
+    return null
   }
   const gpu = async () => parseGpu((await ps(GPU_LIST)).out)
 
@@ -83,9 +94,9 @@ export function createAway({ run, platform = process.platform, now = Date.now, s
   }
 
   const setKnob = async (name, ac, dc) => {
-    const k = KNOBS[name]
-    const a = await run('powercfg.exe', ['/setacvalueindex', 'SCHEME_CURRENT', k.sub, k.setting, String(ac)])
-    const d = await run('powercfg.exe', ['/setdcvalueindex', 'SCHEME_CURRENT', k.sub, k.setting, String(dc)])
+    const k = KNOBS[name][form[name] ?? 'alias']
+    const a = await run('powercfg.exe', ['/setacvalueindex', 'SCHEME_CURRENT', ...k, String(ac)])
+    const d = await run('powercfg.exe', ['/setdcvalueindex', 'SCHEME_CURRENT', ...k, String(dc)])
     return a.ok && d.ok ? { ok: true } : { ok: false, message: (a.err || d.err || 'powercfg refused').slice(0, 160) }
   }
 
@@ -106,7 +117,7 @@ export function createAway({ run, platform = process.platform, now = Date.now, s
     return { ok: false, message: 'Asked Windows, but the card did not change yet. Check again in a minute.' }
   }
 
-  async function apply(screenMinutes) {
+  async function apply(screenMinutes, prev, gpuOff) {
     const steps = []
     const step = async (label, fn) => {
       let r
@@ -117,19 +128,22 @@ export function createAway({ run, platform = process.platform, now = Date.now, s
       }
       steps.push({ label, ...r })
     }
-    await step('Closing the lid does nothing', () => setKnob('lid', 0, 0))
-    await step('Never sleep', () => setKnob('sleep', 0, 0))
-    await step(`Screen off after ${screenMinutes} min`, () => setKnob('screen', screenMinutes * 60, screenMinutes * 60))
+    // Never change a setting that could not be read: it could not be put back afterwards.
+    const guarded = (name, fn) => () => (prev[name] ? fn() : { ok: false, message: `Skipped: could not read the current setting, so it could not be put back safely. (${why[name] ?? 'unknown reason'})` })
+    await step('Closing the lid does nothing', guarded('lid', () => setKnob('lid', 0, 0)))
+    await step('Never sleep', guarded('sleep', () => setKnob('sleep', 0, 0)))
+    await step(`Screen off after ${screenMinutes} min`, guarded('screen', () => setKnob('screen', screenMinutes * 60, screenMinutes * 60)))
     await step('Windows power mode: Efficiency', async () => {
       const r = await run('powercfg.exe', ['/overlaysetactive', 'OVERLAY_SCHEME_MIN'])
       return r.ok ? { ok: true } : { ok: false, message: (r.err || 'refused').slice(0, 160) }
     })
-    await step('NVIDIA graphics card off', () => gpuSwitch(false))
+    if (gpuOff) await step('NVIDIA graphics card off', () => gpuSwitch(false))
+    else steps.push({ label: 'NVIDIA graphics card left as it is', ok: true })
     await run('powercfg.exe', ['/setactive', 'SCHEME_CURRENT']) // makes the changed values take effect now
     return steps
   }
 
-  async function restore(prev) {
+  async function restore(prev, touchedGpu) {
     const steps = []
     const step = async (label, fn) => {
       let r
@@ -141,13 +155,13 @@ export function createAway({ run, platform = process.platform, now = Date.now, s
       steps.push({ label, ...r })
     }
     for (const [name, label] of [['lid', 'Lid action restored'], ['sleep', 'Sleep timer restored'], ['screen', 'Screen timer restored']]) {
-      await step(label, async () => (prev[name] ? setKnob(name, prev[name].ac, prev[name].dc) : { ok: true, message: 'Was not readable, left as it is.' }))
+      await step(label, async () => (prev[name] ? setKnob(name, prev[name].ac, prev[name].dc) : { ok: true, message: 'Was never changed (it could not be read).' }))
     }
     await step(`Windows power mode: ${OVERLAY_NAME[prev.overlay] ?? 'Balanced'}`, async () => {
       const r = await run('powercfg.exe', ['/overlaysetactive', OVERLAY[prev.overlay] ? prev.overlay : 'OVERLAY_SCHEME_NONE'])
       return r.ok ? { ok: true } : { ok: false, message: (r.err || 'refused').slice(0, 160) }
     })
-    if (prev.gpu?.present && prev.gpu.on === true) await step('NVIDIA graphics card on again', () => gpuSwitch(true))
+    if (touchedGpu && prev.gpu?.present && prev.gpu.on === true) await step('NVIDIA graphics card on again', () => gpuSwitch(true))
     else steps.push({ label: 'NVIDIA graphics card left as it was', ok: true })
     await run('powercfg.exe', ['/setactive', 'SCHEME_CURRENT'])
     return steps
@@ -160,7 +174,7 @@ export function createAway({ run, platform = process.platform, now = Date.now, s
     timer.unref?.()
   }
 
-  async function start(hours, screenMinutes = 2) {
+  async function start(hours, screenMinutes = 2, gpuOff = false) {
     if (!win) return { error: 'Away mode only works on the Windows laptop.' }
     const h = Number(hours)
     const sm = Number(screenMinutes)
@@ -171,9 +185,10 @@ export function createAway({ run, platform = process.platform, now = Date.now, s
     try {
       const existing = load()
       const previous = existing ? existing.previous : await readAll() // the FIRST values are the ones to come back to
-      const steps = await apply(sm)
+      const touchedGpu = Boolean(existing?.touchedGpu) || gpuOff === true
+      const steps = await apply(sm, previous, gpuOff === true)
       const until = now() + h * 3_600_000
-      writeAtomic(statePath, `${JSON.stringify({ active: true, startedAt: now(), until, screenMinutes: sm, previous, steps })}\n`)
+      writeAtomic(statePath, `${JSON.stringify({ active: true, startedAt: now(), until, screenMinutes: sm, previous, steps, touchedGpu })}\n`)
       schedule(until)
       log(`away ON for ${h} h: ${steps.map((s) => `${s.label}=${s.ok ? 'ok' : 'FAILED'}`).join(', ')}\n`)
       return { until, steps }
@@ -190,7 +205,7 @@ export function createAway({ run, platform = process.platform, now = Date.now, s
       const s = load()
       clearTimer(timer)
       if (!s) return { steps: [], message: 'Away mode was not on.' }
-      const steps = await restore(s.previous)
+      const steps = await restore(s.previous, s.touchedGpu === true)
       writeAtomic(statePath, `${JSON.stringify({ active: false, endedAt: now(), why })}\n`)
       log(`away OFF (${why}): ${steps.map((x) => `${x.label}=${x.ok ? 'ok' : 'FAILED'}`).join(', ')}\n`)
       return { steps }
@@ -208,6 +223,21 @@ export function createAway({ run, platform = process.platform, now = Date.now, s
     else schedule(s.until)
   }
 
+  /** The separate NVIDIA button: turn the card on or off by hand (through RemotePc's admin tasks). */
+  async function setGpu(wantOn) {
+    if (!win) return { error: 'Only works on the Windows laptop.' }
+    if (busy) return { error: 'Busy: wait a few seconds.' }
+    busy = true
+    try {
+      const r = await gpuSwitch(wantOn === true)
+      const g = await gpu()
+      log(`NVIDIA ${wantOn ? 'on' : 'off'} by hand: ${r.ok ? 'ok' : `FAILED ${r.message}`}\n`)
+      return { ...r, gpu: g.present ? (g.on ? 'on' : 'off') : 'none' }
+    } finally {
+      busy = false
+    }
+  }
+
   async function status() {
     if (!win) return { supported: false }
     const s = load()
@@ -219,6 +249,7 @@ export function createAway({ run, platform = process.platform, now = Date.now, s
       steps: s ? s.steps : [],
       current: {
         lid: cur.lid ? (cur.lid.ac === 0 && cur.lid.dc === 0 ? 'does nothing' : 'puts it to sleep') : null,
+        lidWhy: cur.lid ? '' : why.lid ?? '',
         sleepMinutes: cur.sleep ? Math.round(Math.max(cur.sleep.ac, cur.sleep.dc) / 60) : null,
         screenMinutes: cur.screen ? Math.round(cur.screen.ac / 60) : null,
         overlay: OVERLAY_NAME[cur.overlay] ?? null,
@@ -228,5 +259,5 @@ export function createAway({ run, platform = process.platform, now = Date.now, s
     }
   }
 
-  return { start, stop, status, resume, hours: AWAY_HOURS, screen: SCREEN_MINUTES }
+  return { start, stop, status, setGpu, resume, hours: AWAY_HOURS, screen: SCREEN_MINUTES }
 }

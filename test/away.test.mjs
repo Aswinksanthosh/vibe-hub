@@ -15,7 +15,9 @@ const hex = (n) => `0x${n.toString(16).padStart(8, '0')}`
 const decode = (args) => Buffer.from(args[args.indexOf('-EncodedCommand') + 1], 'base64').toString('utf16le')
 
 /** A pretend Windows laptop. */
-function fakeWin({ gpuOn = true, others = 1, tasks = [GPU_OFF_TASK, GPU_ON_TASK], refusePowercfg = false } = {}) {
+function fakeWin({ gpuOn = true, others = 1, tasks = [GPU_OFF_TASK, GPU_ON_TASK], refusePowercfg = false, lidAliasFails = false, lidUnreadable = false } = {}) {
+  const GUIDS = { '5ca83367-6e45-459f-a27b-476b1d01c936': 'LIDACTION', '29f6c1db-86da-48c5-9fdb-f2b67b1f44da': 'STANDBYIDLE', '3c0bc021-c8a8-4e07-a973-6b14cbcb2b7e': 'VIDEOIDLE' }
+  const nameOf = (x) => GUIDS[x] ?? x
   const v = { LIDACTION: { ac: 1, dc: 1 }, STANDBYIDLE: { ac: 900, dc: 600 }, VIDEOIDLE: { ac: 300, dc: 180 } }
   const w = { v, overlay: NONE, gpuOn, calls: [], activeCalls: 0 }
   w.run = async (file, args) => {
@@ -23,11 +25,13 @@ function fakeWin({ gpuOn = true, others = 1, tasks = [GPU_OFF_TASK, GPU_ON_TASK]
     if (file === 'powercfg.exe') {
       if (refusePowercfg && args[0] !== '/query') return { ok: false, out: '', err: 'Access is denied.' }
       if (args[0] === '/query') {
-        const k = v[args[3]]
+        const name = nameOf(args[3])
+        if (name === 'LIDACTION' && (lidUnreadable || (lidAliasFails && args[3] === 'LIDACTION'))) return { ok: false, out: '', err: 'The power scheme, subgroup or setting specified does not exist.' }
+        const k = v[name]
         return { ok: Boolean(k), out: `Power Setting GUID: x\n  Current AC Power Setting Index: ${hex(k.ac)}\n  Current DC Power Setting Index: ${hex(k.dc)}`, err: '' }
       }
       if (args[0] === '/setacvalueindex' || args[0] === '/setdcvalueindex') {
-        v[args[3]][args[0] === '/setacvalueindex' ? 'ac' : 'dc'] = Number(args[4])
+        v[nameOf(args[3])][args[0] === '/setacvalueindex' ? 'ac' : 'dc'] = Number(args[4])
         return { ok: true, out: '', err: '' }
       }
       if (args[0] === '/overlaysetactive') {
@@ -92,7 +96,9 @@ describe('away mode', () => {
     assert.deepEqual(w.v.STANDBYIDLE, { ac: 0, dc: 0 })
     assert.deepEqual(w.v.VIDEOIDLE, { ac: 120, dc: 120 })
     assert.equal(w.overlay, MIN)
-    assert.equal(w.gpuOn, false)
+    assert.equal(w.gpuOn, true, 'the NVIDIA card is left on by default')
+    assert.ok(!w.calls.some((c) => c.includes('RemotePc-GPU')), 'RemotePc\'s tasks are not even started')
+    assert.ok(r.steps.some((x) => /left as it is/.test(x.label)))
     assert.ok(w.activeCalls >= 1, 'applied with /setactive')
     const s = state()
     assert.equal(s.active, true)
@@ -101,6 +107,23 @@ describe('away mode', () => {
     assert.deepEqual(s.previous.sleep, { ac: 900, dc: 600 })
     assert.equal(s.previous.overlay, 'OVERLAY_SCHEME_NONE')
     assert.equal(s.previous.gpu.on, true)
+    assert.equal(s.touchedGpu, false)
+  })
+  test('with the NVIDIA box ticked the card goes off, and comes back on at the end', async () => {
+    const { away, w, state } = make()
+    const r = await away.start(2, 2, true)
+    assert.ok(r.steps.every((s) => s.ok), JSON.stringify(r.steps))
+    assert.equal(w.gpuOn, false)
+    assert.equal(state().touchedGpu, true)
+    await away.stop()
+    assert.equal(w.gpuOn, true)
+  })
+  test('a card that was left on is not switched by going home (it was never touched)', async () => {
+    const { away, w } = make()
+    await away.start(2, 2)
+    w.gpuOn = false // the owner turned it off by hand meanwhile
+    await away.stop()
+    assert.equal(w.gpuOn, false, 'going home does not switch it back on')
   })
   test('back home puts every value back exactly', async () => {
     const { away, w, state } = make()
@@ -156,7 +179,7 @@ describe('away mode', () => {
   })
   test('without RemotePc\'s admin tasks the NVIDIA step says what to do, and the rest still works', async () => {
     const { away, w } = make({}, { tasks: [] })
-    const r = await away.start(1, 2)
+    const r = await away.start(1, 2, true)
     const g = r.steps.find((s) => /NVIDIA/.test(s.label))
     assert.equal(g.ok, false)
     assert.match(g.message, /Admin-Setup/)
@@ -166,13 +189,13 @@ describe('away mode', () => {
   })
   test('with no other graphics adapter it refuses to turn NVIDIA off', async () => {
     const { away, w } = make({}, { others: 0 })
-    const r = await away.start(1, 2)
+    const r = await away.start(1, 2, true)
     assert.match(r.steps.find((s) => /NVIDIA/.test(s.label)).message, /no other graphics/)
     assert.equal(w.gpuOn, true)
   })
   test('a card that was already off stays off after going home', async () => {
     const { away, w } = make({}, { gpuOn: false })
-    await away.start(1, 2)
+    await away.start(1, 2, true)
     await away.stop()
     assert.equal(w.gpuOn, false)
     assert.ok(!w.calls.some((c) => c.includes(GPU_ON_TASK)))
@@ -194,13 +217,51 @@ describe('away mode', () => {
     const { away } = make()
     let s = await away.status()
     assert.equal(s.active, false)
-    assert.deepEqual(s.current, { lid: 'puts it to sleep', sleepMinutes: 15, screenMinutes: 5, overlay: 'Balanced', gpu: 'on', battery: { percent: 80, pluggedIn: true } })
+    assert.deepEqual(s.current, { lid: 'puts it to sleep', lidWhy: '', sleepMinutes: 15, screenMinutes: 5, overlay: 'Balanced', gpu: 'on', battery: { percent: 80, pluggedIn: true } })
     await away.start(1, 2)
     s = await away.status()
     assert.equal(s.active, true)
     assert.equal(s.current.lid, 'does nothing')
     assert.equal(s.current.sleepMinutes, 0)
-    assert.equal(s.current.gpu, 'off')
+    assert.equal(s.current.gpu, 'on')
+  })
+  test('the separate NVIDIA button turns the card off and on by hand, and says when it is not set up', async () => {
+    const { away, w } = make()
+    const off = await away.setGpu(false)
+    assert.deepEqual([off.ok, off.gpu, w.gpuOn], [true, 'off', false])
+    const on = await away.setGpu(true)
+    assert.deepEqual([on.ok, on.gpu, w.gpuOn], [true, 'on', true])
+    assert.equal((await away.setGpu(true)).message, 'Already on.')
+    const none = make({}, { tasks: [] })
+    const r = await none.away.setGpu(false)
+    assert.equal(r.ok, false)
+    assert.match(r.message, /Admin-Setup/)
+    assert.equal((await createAway({ run: async () => ({ ok: false }), platform: 'linux', statePath: join(tmpdir(), 'y.json') }).setGpu(true)).error.includes('Windows'), true)
+  })
+  test('if the lid setting cannot be read by its name it is read by its number, and used the same way to set it', async () => {
+    const { away, w } = make({}, { lidAliasFails: true })
+    assert.equal((await away.status()).current.lid, 'puts it to sleep')
+    const r = await away.start(1, 2)
+    assert.ok(r.steps.every((s) => s.ok), JSON.stringify(r.steps))
+    assert.deepEqual(w.v.LIDACTION, { ac: 0, dc: 0 })
+    assert.ok(w.calls.some((c) => c.includes('/setacvalueindex SCHEME_CURRENT 4f971e89')), 'used the number form')
+    await away.stop()
+    assert.deepEqual(w.v.LIDACTION, { ac: 1, dc: 1 })
+  })
+  test('a setting that cannot be read at all is shown with the reason (not a bare ?) and is never changed', async () => {
+    const { away, w } = make({}, { lidUnreadable: true })
+    const s = await away.status()
+    assert.equal(s.current.lid, null)
+    assert.match(s.current.lidWhy, /does not exist/)
+    const r = await away.start(1, 2)
+    const lid = r.steps.find((x) => /lid/i.test(x.label))
+    assert.equal(lid.ok, false)
+    assert.match(lid.message, /Skipped.*put back safely.*does not exist/)
+    assert.deepEqual(w.v.LIDACTION, { ac: 1, dc: 1 }, 'left exactly as it was')
+    assert.deepEqual(w.v.STANDBYIDLE, { ac: 0, dc: 0 }, 'the readable ones still work')
+    await away.stop()
+    assert.deepEqual(w.v.LIDACTION, { ac: 1, dc: 1 })
+    assert.deepEqual(w.v.STANDBYIDLE, { ac: 900, dc: 600 })
   })
 })
 
@@ -228,10 +289,19 @@ describe('away api', () => {
     const r = await (await call('/api/away/start', { hours: 3, screen: 2 })).json()
     assert.ok(r.until > Date.now())
     assert.equal((await (await call('/api/away/state')).json()).active, true)
-    assert.equal(w.gpuOn, false)
+    assert.equal(w.gpuOn, true, 'default: the card stays on')
+    await call('/api/away/start', { hours: 3, screen: 2, gpuOff: true })
+    assert.equal(w.gpuOn, false, 'the box was ticked')
     const b = await (await call('/api/away/stop')).json()
     assert.ok(b.steps.length > 0)
     assert.equal((await (await call('/api/away/state')).json()).active, false)
     assert.equal(w.gpuOn, true)
+  })
+  test('the NVIDIA button route', async () => {
+    assert.equal((await call('/api/away/gpu', { on: false }, '')).status, 401)
+    const off = await (await call('/api/away/gpu', { on: false })).json()
+    assert.deepEqual([off.ok, off.gpu, w.gpuOn], [true, 'off', false])
+    const on = await (await call('/api/away/gpu', { on: true })).json()
+    assert.deepEqual([on.ok, on.gpu, w.gpuOn], [true, 'on', true])
   })
 })

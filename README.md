@@ -22,12 +22,14 @@ Shows a light for **Remote PC**, **Remote TV**, **Vibe Edit** and **Vibe Hub** (
 
 One button sets the laptop up for being closed in a bag; one button puts it all back.
 
-- **Turn on Away mode** (pick 1 to 48 hours and how fast the screen turns off): closing the lid does nothing, the laptop never sleeps, the screen turns itself off, Windows power mode becomes **Efficiency**, and the **NVIDIA graphics card is turned off** (the laptop uses its other graphics adapter). Each change is shown with a tick or a cross and the reason.
+- **Turn on Away mode** (pick 1 to 48 hours and how fast the screen turns off): closing the lid does nothing, the laptop never sleeps, the screen turns itself off, and Windows power mode becomes **Efficiency**. Each change is shown with a tick or a cross and the reason.
+- **NVIDIA graphics card:** Away mode **leaves it on** by default. Tick *Also turn the NVIDIA card off while away* to switch it off for the trip (it comes back on at the end). A separate **NVIDIA graphics card** button on the same tab turns it on or off by hand, any time.
+- **A setting that cannot be read is never changed** (it could not be put back). The row shows the reason instead of a bare "?".
 - **Back home** puts every value back exactly as it was before (the old values are saved first, and tapping "on" again never overwrites them).
 - **The timer ends it by itself.** Windows keeps these settings across restarts, so the plan is saved in `%USERPROFILE%\.vibehub\away.json`. If the laptop or the hub was off when the timer ran out, the **next start of the hub restores everything**; if there is still time left, it keeps going.
 - The tab also shows the current lid action, sleep and screen times, power mode, NVIDIA state and battery.
 - NVIDIA uses **RemotePc's own locked admin tasks** (`RemotePc-GPU-Off` / `-On`), so run RemotePc's `Admin-Setup.cmd` once. The task refuses to turn the card off if there is no other graphics adapter. RemotePc itself is not changed.
-- With the NVIDIA card off, **Whisper (speech to text) runs on the CPU**, which is slower, especially for Malayalam.
+- If you turn the NVIDIA card off, **Whisper (speech to text) runs on the CPU**, which is slower, especially for Malayalam.
 - Heads-up: a closed laptop in a bag can get hot. Use the shortest time you need. Away mode needs you to be signed in to Windows (the hub starts at sign-in).
 
 ## Console tab: run commands from the phone

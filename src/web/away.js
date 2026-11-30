@@ -1,6 +1,7 @@
 'use strict'
 // The Away tab. Shares `api`, `$` (app.js) and `registerTab` (tabs.js) as page-wide names.
 let aUntil = 0
+let aGpu = 'none'
 let aTimer = 0
 
 function aSay(text, bad = false) {
@@ -46,13 +47,17 @@ function paintAway(s) {
     return
   }
   const c = s.current
-  row(dl, 'Closing the lid', c.lid ?? '?')
+  row(dl, 'Closing the lid', c.lid ?? `unknown${c.lidWhy ? ` (${c.lidWhy})` : ''}`)
   row(dl, 'Sleep after', c.sleepMinutes === null ? '?' : c.sleepMinutes === 0 ? 'never' : `${c.sleepMinutes} min`)
   row(dl, 'Screen off after', c.screenMinutes === null ? '?' : c.screenMinutes === 0 ? 'never' : `${c.screenMinutes} min`)
   row(dl, 'Power mode', c.overlay ?? '?')
   row(dl, 'NVIDIA card', c.gpu)
   row(dl, 'Battery', c.battery ? `${c.battery.percent}%, ${c.battery.pluggedIn ? 'plugged in' : 'on battery'}` : 'no battery found')
   aUntil = s.until
+  aGpu = c.gpu
+  $('agpustate').textContent = c.gpu === 'none' ? 'No NVIDIA card found on this laptop.' : `The card is ${c.gpu} right now.`
+  $('agpubtn').textContent = c.gpu === 'on' ? 'Turn it off' : 'Turn it on'
+  $('agpubtn').disabled = c.gpu === 'none'
   $('abanner').hidden = !s.active
   if (s.active) {
     $('aleft').textContent = aLeft()
@@ -63,7 +68,7 @@ function paintAway(s) {
 }
 
 function lockA(on) {
-  for (const id of ['aon', 'aoff', 'ahours', 'ascreen']) $(id).disabled = on
+  for (const id of ['aon', 'aoff', 'ahours', 'ascreen', 'agpuoff', 'agpubtn']) $(id).disabled = on
 }
 
 async function aLoad() {
@@ -78,7 +83,7 @@ async function aStart() {
   lockA(true)
   aSay('Setting everything up...')
   try {
-    const r = await api('/api/away/start', { hours: Number($('ahours').value), screen: Number($('ascreen').value) })
+    const r = await api('/api/away/start', { hours: Number($('ahours').value), screen: Number($('ascreen').value), gpuOff: $('agpuoff').checked })
     paintSteps(r.steps)
     const bad = r.steps.filter((s) => !s.ok).length
     aSay(bad ? `Away mode is on, but ${bad} thing${bad === 1 ? '' : 's'} could not be changed (see below).` : 'Away mode is on.', bad > 0)
@@ -104,6 +109,20 @@ async function aStop() {
   await aLoad()
 }
 
+async function aGpuToggle() {
+  lockA(true)
+  aSay(aGpu === 'on' ? 'Turning the NVIDIA card off...' : 'Turning the NVIDIA card on...')
+  try {
+    const r = await api('/api/away/gpu', { on: aGpu !== 'on' })
+    aSay(r.message || (r.ok ? 'Done.' : 'It did not change.'), !r.ok)
+  } catch (err) {
+    aSay(err.message, true)
+  }
+  lockA(false)
+  await aLoad()
+}
+
+$('agpubtn').addEventListener('click', aGpuToggle)
 $('aon').addEventListener('click', aStart)
 $('aoff').addEventListener('click', aStop)
 registerTab('away', () => {

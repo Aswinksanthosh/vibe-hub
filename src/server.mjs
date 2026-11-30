@@ -123,7 +123,11 @@ export function createHub({ config, auth, services = null, shell = null, adminCa
         const op = url.pathname.slice('/api/away/'.length)
         if (op === 'state') return send(res, 200, await away.status())
         if (op === 'start') {
-          const r = await away.start(body.hours, body.screen)
+          const r = await away.start(body.hours, body.screen, body.gpuOff === true)
+          return send(res, r.error ? 400 : 200, r)
+        }
+        if (op === 'gpu') {
+          const r = await away.setGpu(body.on === true)
           return send(res, r.error ? 400 : 200, r)
         }
         if (op === 'stop') {

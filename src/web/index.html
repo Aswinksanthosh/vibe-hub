@@ -55,9 +55,16 @@
         <option value="3">Screen off: 3 min</option><option value="5">Screen off: 5 min</option><option value="10">Screen off: 10 min</option>
       </select>
     </div>
+    <label class="check-line"><input id="agpuoff" type="checkbox"> Also turn the NVIDIA card off while away (saves battery and heat; speech-to-text then runs on the slower CPU)</label>
     <button id="aon" type="button" class="primary wide">Turn on Away mode</button>
-    <p class="hint small-hint">Closing the lid does nothing, the laptop never sleeps, the screen turns off by itself, Efficiency power mode, NVIDIA card off. A closed laptop in a bag can get hot: use the shortest time you need.</p>
+    <p class="hint small-hint">Closing the lid does nothing, the laptop never sleeps, the screen turns off by itself, Efficiency power mode. The NVIDIA card stays on unless you tick the box. A closed laptop in a bag can get hot: use the shortest time you need.</p>
     <button id="aoff" type="button" class="wide">Back home (turn everything off)</button>
+  </section>
+  <section class="card">
+    <h2 class="inner">NVIDIA graphics card</h2>
+    <p id="agpustate" class="hint small-hint"></p>
+    <button id="agpubtn" type="button" class="wide">Turn it off</button>
+    <p class="hint small-hint">Uses RemotePc's own switch (run RemotePc's Admin-Setup.cmd once). Away mode leaves the card on unless you tick the box above.</p>
   </section>
   <p id="astatus" role="status"></p>
   <ul id="asteps" class="steps"></ul>
