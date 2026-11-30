@@ -15,6 +15,7 @@
 <nav class="tabs" role="tablist">
   <button type="button" role="tab" data-tab="projects" aria-selected="true">Projects</button>
   <button type="button" role="tab" data-tab="services" aria-selected="false">Services</button>
+  <button type="button" role="tab" data-tab="console" aria-selected="false">Console</button>
 </nav>
 
 <div id="tab-projects">
@@ -32,8 +33,55 @@
   <p id="sstatus" role="status"></p>
   <div id="slist"></div>
 </div>
+<div id="tab-console" hidden>
+  <div class="seg">
+    <button id="cmode-normal" type="button" aria-pressed="true">Normal</button>
+    <button id="cmode-admin" type="button" aria-pressed="false">Admin</button>
+  </div>
+  <p id="cmodehint" class="hint">Runs as you, with normal rights. No PIN.</p>
+  <section id="cadminbox" class="card" hidden>
+    <p class="hint">Full administrator rights from this phone, with no popup on the laptop. It turns itself off when the timer ends.</p>
+    <input id="cpin" type="password" inputmode="numeric" autocomplete="off" placeholder="Admin PIN">
+    <div class="row">
+      <select id="chours" aria-label="Turn admin off after">
+        <option value="1">1 hour</option><option value="2">2 hours</option><option value="3">3 hours</option>
+        <option value="5">5 hours</option><option value="6">6 hours</option><option value="12">12 hours</option>
+        <option value="24">24 hours</option><option value="48">48 hours</option>
+      </select>
+      <button id="carm" type="button" class="primary danger">Turn on admin</button>
+    </div>
+  </section>
+  <div id="cbanner" class="banner" hidden>
+    <span>ADMIN ON &middot; <span id="cleft"></span></span>
+    <button id="coff" type="button">Turn off now</button>
+  </div>
+  <div id="crun">
+    <select id="cproj" aria-label="Folder to run in"></select>
+    <input id="ccmd" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type a command, e.g. git status">
+    <div class="row">
+      <button id="cgo" type="button" class="primary">Run</button>
+      <button id="cstop" type="button" disabled>Stop</button>
+    </div>
+    <p id="cstatus" role="status"></p>
+    <pre id="cout" hidden></pre>
+    <div id="cinput" hidden>
+      <div class="row">
+        <input id="cin" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Send text to the running command">
+        <button id="csend" type="button">Send</button>
+      </div>
+      <div class="row quick">
+        <button type="button" data-send="y">y</button>
+        <button type="button" data-send="n">n</button>
+        <button type="button" data-send="">Enter</button>
+      </div>
+    </div>
+    <h2>Recent</h2>
+    <div id="crecent"></div>
+  </div>
+</div>
 <script src="app.js"></script>
 <script src="tabs.js"></script>
 <script src="services.js"></script>
+<script src="console.js"></script>
 </body>
 </html>

@@ -9,6 +9,8 @@ export const defaults = () => ({
   root: join(homedir(), 'Documents', 'GitHub'), // every Git project directly inside this folder is listed
   hide: [], // folder names to leave out of the list
   allow: ['loopback', 'tailscale'], // add 'lan' to also allow your home Wi-Fi
+  console: true, // the Console tab (normal-rights commands). false = switched off
+  adminPort: 8809, // where the elevated admin helper listens (this PC only)
   servicePorts: {}, // only if a program uses another port, e.g. { "remotepc": 8791 }
 })
 
@@ -23,6 +25,8 @@ export function normalizeConfig(raw) {
     root: typeof c.root === 'string' && c.root.trim() ? c.root.trim() : d.root,
     hide: Array.isArray(c.hide) ? c.hide.filter((h) => typeof h === 'string') : d.hide,
     allow: allow.length ? allow : d.allow,
+    console: c.console !== false,
+    adminPort: Number.isInteger(Number(c.adminPort)) && Number(c.adminPort) >= 1024 && Number(c.adminPort) <= 65535 ? Number(c.adminPort) : d.adminPort,
     servicePorts: Object.fromEntries(Object.entries(c.servicePorts && typeof c.servicePorts === 'object' ? c.servicePorts : {}).filter(([, v]) => Number.isInteger(v) && v >= 1 && v <= 65535)),
   }
 }

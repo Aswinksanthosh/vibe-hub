@@ -1,0 +1,253 @@
+'use strict'
+// The Console tab. Normal mode runs commands as you; Admin mode (PIN + timer) runs them as administrator through the
+// elevated helper. Shares `api`, `$` (app.js) and `registerTab` (tabs.js) as page-wide names.
+let cmode = 'normal'
+let adminToken = ''
+let adminUntil = 0
+let adminOn = false // the helper says admin mode is on right now
+let cJob = null // { id, from }
+let cPoll = 0
+const cOut = $('cout')
+
+try {
+  adminToken = sessionStorage.getItem('vh-admin') || ''
+} catch {
+  adminToken = ''
+}
+
+function saveToken() {
+  try {
+    sessionStorage.setItem('vh-admin', adminToken)
+  } catch {
+    // the token then lives only until the page reloads
+  }
+}
+
+function cSay(text, bad = false) {
+  $('cstatus').textContent = text
+  $('cstatus').className = bad ? 'bad' : ''
+}
+
+const holdsAdmin = () => adminOn && adminToken !== ''
+const shellApi = (op, body = {}) => (cmode === 'admin' ? api(`/api/admin/shell/${op}`, { ...body, token: adminToken }) : api(`/api/shell/${op}`, body))
+
+function left(until) {
+  const m = Math.max(0, Math.round((until - Date.now()) / 60000))
+  return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min left` : `${m} min left`
+}
+
+function paintMode() {
+  const admin = cmode === 'admin'
+  document.body.classList.toggle('admin', admin && holdsAdmin())
+  $('cmode-normal').setAttribute('aria-pressed', String(!admin))
+  $('cmode-admin').setAttribute('aria-pressed', String(admin))
+  $('cmodehint').textContent = admin ? 'Runs as administrator (full rights).' : 'Runs as you, with normal rights. No PIN.'
+  $('cadminbox').hidden = !(admin && !holdsAdmin())
+  $('cbanner').hidden = !(admin && holdsAdmin())
+  $('crun').hidden = admin && !holdsAdmin()
+  if (admin && holdsAdmin()) $('cleft').textContent = left(adminUntil)
+  if (admin && !holdsAdmin()) {
+    $('carm').disabled = false
+    if (adminOn) cSay(`Admin mode is already on (${left(adminUntil)}). Enter the PIN to take control from this phone.`)
+  }
+}
+
+async function refreshAdmin() {
+  try {
+    const s = await api('/api/admin/status')
+    adminOn = s.armed
+    adminUntil = s.until
+    if (!s.armed) {
+      adminToken = ''
+      saveToken()
+    }
+    if (!s.pinSet && cmode === 'admin') cSay('No admin PIN is set yet. On the laptop, run vibe-hub\'s Install.cmd and choose one.', true)
+  } catch (err) {
+    adminOn = false
+    if (cmode === 'admin') cSay(err.message, true)
+  }
+  paintMode()
+}
+
+async function setMode(mode) {
+  cmode = mode
+  clearTimeout(cPoll)
+  cJob = null
+  cOut.hidden = true
+  $('cinput').hidden = true
+  $('cstop').disabled = true
+  $('cgo').disabled = false
+  cSay('')
+  if (mode === 'admin') await refreshAdmin()
+  else paintMode()
+  recent()
+}
+
+async function arm() {
+  const pin = $('cpin').value.trim()
+  if (!pin) return cSay('Type the admin PIN.', true)
+  $('carm').disabled = true
+  cSay('Checking...')
+  try {
+    const r = await api('/api/admin/arm', { pin, hours: Number($('chours').value) })
+    adminToken = r.token
+    adminUntil = r.until
+    adminOn = true
+    saveToken()
+    $('cpin').value = ''
+    cSay('Admin mode is on.')
+  } catch (err) {
+    cSay(err.message, true)
+  }
+  $('carm').disabled = false
+  paintMode()
+  recent()
+}
+
+async function disarm() {
+  try {
+    await api('/api/admin/disarm', { token: adminToken })
+  } catch {
+    // it may already be off
+  }
+  adminToken = ''
+  adminOn = false
+  saveToken()
+  cJob = null
+  clearTimeout(cPoll)
+  cSay('Admin mode is off.')
+  paintMode()
+}
+
+function lostAdmin() {
+  adminToken = ''
+  adminOn = false
+  saveToken()
+  cJob = null
+  clearTimeout(cPoll)
+  cSay('Admin mode is off. Turn it on again with the PIN.', true)
+  paintMode()
+}
+
+function showOutput(text, replace) {
+  cOut.hidden = false
+  cOut.textContent = replace ? text : (cOut.textContent + text).slice(-150000)
+  cOut.scrollTop = cOut.scrollHeight
+}
+
+async function poll() {
+  if (!cJob) return
+  try {
+    const j = await shellApi('job', { id: cJob.id, from: cJob.from })
+    cJob.from = j.next
+    if (j.text) showOutput(j.text, false)
+    if (j.status === 'running') {
+      cSay(`Running... ${j.seconds}s`)
+      $('cinput').hidden = false
+      $('cstop').disabled = false
+      cPoll = setTimeout(poll, 1000)
+      return
+    }
+    cSay(j.status === 'stopped' ? 'Stopped.' : j.status === 'error' ? 'Could not run.' : `Finished (exit code ${j.code}) in ${j.seconds}s.`, j.status !== 'done' || j.code !== 0)
+    cJob = null
+    $('cinput').hidden = true
+    $('cstop').disabled = true
+    $('cgo').disabled = false
+    recent()
+  } catch (err) {
+    if (cmode === 'admin' && /Admin mode is off/i.test(err.message)) return lostAdmin()
+    cSay(`${err.message} (retrying)`, true)
+    cPoll = setTimeout(poll, 3000)
+  }
+}
+
+async function run() {
+  const command = $('ccmd').value.trim()
+  if (!command) return cSay('Type a command first.', true)
+  $('cgo').disabled = true
+  cSay('Starting...')
+  try {
+    const r = await shellApi('start', { command, project: $('cproj').value })
+    cJob = { id: r.id, from: 0 }
+    showOutput(`$ ${command}\n`, true)
+    poll()
+  } catch (err) {
+    $('cgo').disabled = false
+    if (cmode === 'admin' && /Admin mode is off/i.test(err.message)) return lostAdmin()
+    cSay(err.message, true)
+  }
+}
+
+async function sendText(text) {
+  if (!cJob) return
+  try {
+    await shellApi('stdin', { id: cJob.id, text })
+    $('cin').value = ''
+  } catch (err) {
+    cSay(err.message, true)
+  }
+}
+
+async function recent() {
+  try {
+    const { jobs } = await shellApi('list')
+    const box = $('crecent')
+    box.replaceChildren()
+    for (const j of jobs) {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.className = 'recent'
+      b.append(document.createTextNode(j.command))
+      const small = document.createElement('small')
+      small.textContent = j.status === 'running' ? 'running' : j.status === 'done' ? `exit ${j.code}` : j.status
+      b.append(small)
+      b.addEventListener('click', () => {
+        $('ccmd').value = j.command
+        $('ccmd').focus()
+      })
+      box.append(b)
+    }
+  } catch {
+    // the list is a convenience
+  }
+}
+
+async function cLoad() {
+  try {
+    const data = await api('/api/projects', { fetch: false })
+    const sel = $('cproj')
+    sel.replaceChildren()
+    const root = document.createElement('option')
+    root.value = ''
+    root.textContent = 'Projects folder'
+    sel.append(root)
+    for (const p of data.projects) {
+      const o = document.createElement('option')
+      o.value = p.name
+      o.textContent = p.name
+      sel.append(o)
+    }
+  } catch {
+    // the folder list is optional
+  }
+  recent()
+  paintMode()
+  setInterval(() => {
+    if (cmode === 'admin' && holdsAdmin()) {
+      if (Date.now() >= adminUntil) refreshAdmin()
+      else $('cleft').textContent = left(adminUntil)
+    }
+  }, 30000)
+}
+
+$('cmode-normal').addEventListener('click', () => setMode('normal'))
+$('cmode-admin').addEventListener('click', () => setMode('admin'))
+$('carm').addEventListener('click', arm)
+$('coff').addEventListener('click', disarm)
+$('cgo').addEventListener('click', run)
+$('ccmd').addEventListener('keydown', (e) => e.key === 'Enter' && !$('cgo').disabled && run())
+$('cstop').addEventListener('click', () => cJob && shellApi('kill', { id: cJob.id }).catch((err) => cSay(err.message, true)))
+$('csend').addEventListener('click', () => sendText($('cin').value))
+$('cin').addEventListener('keydown', (e) => e.key === 'Enter' && sendText($('cin').value))
+document.querySelectorAll('#cinput [data-send]').forEach((b) => b.addEventListener('click', () => sendText(b.dataset.send)))
+registerTab('console', cLoad)

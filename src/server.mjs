@@ -23,6 +23,7 @@ const FILES = {
   '/app.css': ['app.css', 'text/css; charset=utf-8'],
   '/tabs.js': ['tabs.js', 'text/javascript; charset=utf-8'],
   '/services.js': ['services.js', 'text/javascript; charset=utf-8'],
+  '/console.js': ['console.js', 'text/javascript; charset=utf-8'],
   '/icon.svg': ['icon.svg', 'image/svg+xml'],
   '/icon-192.png': ['icon-192.png', 'image/png'],
   '/icon-512.png': ['icon-512.png', 'image/png'],
@@ -65,7 +66,7 @@ function readBody(req) {
 }
 
 /** `selfDir`: the folder this program runs from. Pulling it restarts the program (the launcher starts it again). */
-export function createHub({ config, auth, services = null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
+export function createHub({ config, auth, services = null, shell = null, adminCall = null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
   const busy = new Set()
   const files = Object.fromEntries(Object.entries(FILES).map(([p, [f, type]]) => [p, { body: readFileSync(join(WEB, f)), type }]))
   const known = () => findProjects(config.root, config.hide)
@@ -86,6 +87,14 @@ export function createHub({ config, auth, services = null, log = () => {}, selfD
   const restartSoon = (results) => {
     if (results.some((r) => r.changed && isSelf(r.name))) setTimeout(() => exit(75), 500).unref?.()
   }
+
+  /** A project name from the phone becomes a folder only if it is in the list the hub found itself ('' = the projects folder). */
+  const projectDir = (name) => {
+    if (!name) return config.root
+    return known().includes(String(name)) ? resolve(config.root, String(name)) : null
+  }
+  const ADMIN_OPS = new Set(['status', 'arm', 'disarm', 'shell/start', 'shell/job', 'shell/stdin', 'shell/kill', 'shell/list'])
+  const oneLine = (t) => String(t).replace(/\s+/g, ' ').slice(0, 200)
 
   const server = createServer(async (req, res) => {
     try {
@@ -108,6 +117,39 @@ export function createHub({ config, auth, services = null, log = () => {}, selfD
       if (!who.ok) return send(res, who.status, { error: who.error })
       const body = await readBody(req)
 
+      if (url.pathname.startsWith('/api/shell/')) {
+        if (!shell || !config.console) return send(res, 404, { error: 'The console is switched off.' })
+        const op = url.pathname.slice('/api/shell/'.length)
+        if (op === 'start') {
+          const dir = projectDir(body.project)
+          if (dir === null) return send(res, 404, { error: 'Unknown project.' })
+          const r = shell.start(body.command, dir)
+          log(r.error ? `console refused: ${r.error}\n` : `console RUN [${r.id}] ${oneLine(body.command)}\n`)
+          return send(res, r.error ? 400 : 200, r)
+        }
+        if (op === 'job') {
+          const j = shell.job(String(body.id ?? ''), Number(body.from) || 0)
+          return j ? send(res, 200, j) : send(res, 404, { error: 'Unknown command.' })
+        }
+        if (op === 'stdin') return send(res, 200, { ok: shell.stdin(String(body.id ?? ''), body.text) })
+        if (op === 'kill') return send(res, 200, { ok: shell.kill(String(body.id ?? '')) })
+        if (op === 'list') return send(res, 200, { jobs: shell.list() })
+        return send(res, 404, { error: 'Not found.' })
+      }
+      if (url.pathname.startsWith('/api/admin/')) {
+        const op = url.pathname.slice('/api/admin/'.length)
+        if (!adminCall || !config.console || !ADMIN_OPS.has(op)) return send(res, 404, { error: 'Not available.' })
+        const payload = { ...body }
+        if (op === 'shell/start') {
+          const dir = projectDir(body.project)
+          if (dir === null) return send(res, 404, { error: 'Unknown project.' })
+          payload.dir = dir
+          delete payload.project
+        }
+        const r = await adminCall(op, payload)
+        if (op === 'arm') log(`admin arm via phone: ${r.status === 200 ? 'ok' : `refused (${r.status})`}\n`)
+        return send(res, r.status, r.data)
+      }
       if (url.pathname.startsWith('/api/services/')) {
         if (!services) return send(res, 404, { error: 'Not available.' })
         const op = url.pathname.slice('/api/services/'.length)

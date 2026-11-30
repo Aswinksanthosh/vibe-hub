@@ -7,3 +7,10 @@ The owner vibe-codes from a phone and wants short answers, few tokens, and quest
 - `*.cmd` files stay ASCII with CRLF. `src/auth.mjs`, `net.mjs`, `fsutil.mjs`, `qr.mjs`, `vendor/qrcode.mjs` come from the owner's RemotePc repo; credit in `THIRD-PARTY.md`. Never edit `src/vendor/qrcode.mjs`.
 - Run `node --test` before pushing. The PowerShell installer cannot be run on Linux, so say plainly when a change to it is untested.
 - The owner does not want RemotePc itself changed from here (another chat owns it).
+
+## Console and admin mode (security rules: do not weaken)
+
+- Console tab = `src/shell.mjs` (command runner) + routes `/api/shell/*` (normal rights, no PIN, owner's choice) and `/api/admin/*` (a fixed list of operations passed to the helper).
+- The elevated helper (`admin/agent.mjs`, `bin/admin-agent.mjs`, task `VibeHubAdmin`) is a separate program: 127.0.0.1 only, JSON only, Host header checked, does nothing until the right PIN arms it, PIN checked INSIDE the helper with a lockout, random session token on every request, state in memory only, timer stops running commands. The PIN hash is in `%ProgramData%\VibeHubAdmin` (admin-only ACL, set by `install.ps1`). The PIN can only be set by `bin/set-pin.mjs` from an administrator window (stdin, never the command line). Never add a way to set or read the PIN from the phone or the hub.
+- A phone only names a project from the hub's own list; the hub turns it into a folder. Pulls stay `--ff-only`.
+- `install.ps1` (PIN prompt, icacls, elevated task) cannot be run on Linux: say plainly when a change to it is untested.

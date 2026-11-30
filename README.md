@@ -18,10 +18,28 @@ Shows a light for **Remote PC**, **Remote TV**, **Vibe Edit** and **Vibe Hub** (
 - A phone can only send an id from a fixed list; the commands are built from constants. If a program uses another port, set `servicePorts` in the settings, e.g. `{ "remotepc": 8791 }`.
 - Everything starts at **sign-in**, not at power-on. If the laptop is on but nobody signed in, nothing runs.
 
+## Console tab: run commands from the phone
+
+Two modes, switched at the top of the tab. Pick a folder (a project, or the projects folder), type a command, tap **Run**, and watch the output live.
+
+- **Normal:** runs as you, with normal rights. **No PIN.** (It is still only reachable from your paired phone over Tailscale. To switch the whole Console off, set `"console": false` in the settings.)
+- **Admin:** full administrator rights with no popup on the laptop. You type the **admin PIN** and pick a timer (1, 2, 3, 5, 6, 12, 24 or 48 hours). It turns itself off when the time ends, or with **Turn off now**, and then it stops any command it started.
+- **"Press Y" prompts:** while a command runs, a box (and quick **y / n / Enter** buttons) sends text to it, and **Stop** ends it. This is a pipe, not a real terminal: full-screen programs and password prompts do not work, so add flags like `--yes`.
+- Commands are logged: normal ones in `%USERPROFILE%\.vibehub\hub.log`, admin ones (and PIN attempts, on/off) in `%USERPROFILE%\.vibehub\admin.log`.
+
+### How admin mode is protected
+
+- A small **admin helper** runs with administrator rights (a scheduled task with highest rights, started at sign-in, created by Install.cmd after you say yes once). It listens on `127.0.0.1` only and does **nothing** until the PIN arms it. The PIN is checked by the helper, not by the hub, so a program running as you cannot switch admin on without the PIN.
+- The PIN (6 to 12 digits) is chosen when you run Install.cmd and stored only as a salted hash in `%ProgramData%\VibeHubAdmin`, a folder only administrators can read. It cannot be changed from the phone; run Install.cmd again to change it (Enter keeps the current one).
+- **Five wrong PINs lock it for 15 minutes.** Arming gives the phone a random session token that every admin request must carry; arming again replaces it, so a second browser tab has to enter the PIN too.
+- The state is in memory: restarting the helper or the laptop switches admin mode off. After a restart you must sign in to Windows, then arm it again from the phone.
+- Be honest about the trade-off: while admin mode is on, anyone holding your unlocked phone **and** the PIN controls the laptop. Use the shortest timer you need.
+- A Pull does not restart the admin helper (only an administrator can). To load new helper code, run Install.cmd again.
+
 ## Install (Windows)
 
 1. Clone this repo into `Documents\GitHub` (where your other projects are). Do not move the folder later.
-2. Double-click **Install.cmd** and say yes to the administrator question. It installs Node.js and Git if missing (winget), opens the Tailscale-only firewall port 8800, starts the hub hidden at every sign-in, and shows a **QR code**.
+2. Double-click **Install.cmd**, say yes to the administrator question, and choose an **admin PIN** when it asks. It installs Node.js and Git if missing (winget), opens the Tailscale-only firewall port 8800, starts the hub hidden at every sign-in, and shows a **QR code**.
 3. On the phone (Tailscale app signed in to the same account), scan the QR code, then use the browser menu **Add to Home screen**.
 
 More phones: **Pair-Phone.cmd**. Remove everything: **Uninstall.cmd**. Run Install.cmd again to repair or restart.
@@ -31,7 +49,7 @@ More phones: **Pair-Phone.cmd**. Remove everything: **Uninstall.cmd**. Run Insta
 `%USERPROFILE%\.vibehub\config.json` (created on first start):
 
 ```json
-{ "port": 8800, "root": "C:\\Users\\you\\Documents\\GitHub", "hide": ["old-stuff"], "allow": ["loopback", "tailscale"], "servicePorts": {} }
+{ "port": 8800, "root": "C:\\Users\\you\\Documents\\GitHub", "hide": ["old-stuff"], "allow": ["loopback", "tailscale"], "servicePorts": {}, "console": true, "adminPort": 8809 }
 ```
 
 `hide` leaves folders out of the list. Add `"lan"` to `allow` to also allow your home Wi-Fi (then also widen the firewall rule yourself). Restart by running Install.cmd again.

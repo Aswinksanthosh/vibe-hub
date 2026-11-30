@@ -37,3 +37,17 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:.85rem/1.45 ui-monospac
 .offscreen { position:fixed; left:-9999px; top:0; opacity:0; }
 .rep { display:block; width:100%; text-align:left; margin-bottom:8px; overflow-wrap:anywhere; }
 .rep small { display:block; color:var(--dim); }
+.seg { display:flex; gap:8px; margin-top:12px; }
+.seg button { flex:1; }
+.seg button[aria-pressed="true"] { border-color:var(--accent); background:#1d2a44; color:#fff; }
+body.admin .seg button#cmode-admin[aria-pressed="true"] { border-color:var(--bad); background:#3a1517; }
+button.danger { background:var(--bad); border-color:var(--bad); color:#fff; }
+.banner { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:12px 0; padding:10px 12px; border:1px solid var(--bad); border-radius:12px; background:#3a1517; color:#ffb4b0; font-weight:600; }
+#crun input, #crun select, #cadminbox input, #cadminbox select { margin-top:8px; }
+#crun .row { margin-top:8px; }
+#cstatus { color:var(--dim); min-height:1.4em; margin:10px 0 6px; overflow-wrap:anywhere; }
+#cstatus.bad { color:var(--bad); }
+#cout { background:#0a0d12; border:1px solid var(--line); border-radius:10px; padding:10px; max-height:46vh; overflow:auto; margin:0 0 10px; }
+.quick button { flex:1; }
+.recent { display:block; width:100%; text-align:left; margin-bottom:8px; overflow-wrap:anywhere; font-family:ui-monospace, Consolas, monospace; font-size:.85rem; }
+.recent small { display:block; color:var(--dim); font-family:system-ui, sans-serif; }

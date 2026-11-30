@@ -8,6 +8,8 @@ $port = 8800
 $task = 'VibeHub'
 $rule = 'VibeHub'
 $tsTask = 'VibeHubRestartTailscale'
+$adminTask = 'VibeHubAdmin'
+$adminDir = Join-Path $env:ProgramData 'VibeHubAdmin'
 $dataDir = Join-Path $env:USERPROFILE '.vibehub'
 
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -20,6 +22,10 @@ if (-not $isAdmin) {
 
 function Refresh-Path { $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User') }
 function Have($name) { [bool](Get-Command $name -ErrorAction SilentlyContinue) }
+function Stop-Admin {
+  Stop-ScheduledTask -TaskName $adminTask -ErrorAction SilentlyContinue
+  Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" | Where-Object { $_.CommandLine -like '*bin\admin-agent.mjs*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+}
 function Stop-Hub {
   Stop-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue
   Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" | Where-Object { $_.CommandLine -like '*bin\hub.mjs*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
@@ -29,10 +35,13 @@ try {
   if ($Uninstall) {
     Write-Host '== vibe-hub: removing ==' -ForegroundColor Cyan
     Stop-Hub
+    Stop-Admin
     Unregister-ScheduledTask -TaskName $task -Confirm:$false -ErrorAction SilentlyContinue
+    Unregister-ScheduledTask -TaskName $adminTask -Confirm:$false -ErrorAction SilentlyContinue
+    if (Test-Path $adminDir) { Remove-Item $adminDir -Recurse -Force -ErrorAction SilentlyContinue }
     Unregister-ScheduledTask -TaskName $tsTask -Confirm:$false -ErrorAction SilentlyContinue
     netsh advfirewall firewall delete rule name=$rule | Out-Null
-    Write-Host "Removed the start task and the firewall rule. Your settings and paired phones stay in $dataDir (delete that folder to forget them)."
+    Write-Host "Removed the start tasks (hub and admin helper), the admin PIN and the firewall rule. Your settings and paired phones stay in $dataDir (delete that folder to forget them)."
     return
   }
 
@@ -77,6 +86,36 @@ while (`$true) {
 
   # An older version made a Tailscale restart task; Tailscale is no longer touched, so remove it if it is there.
   Unregister-ScheduledTask -TaskName $tsTask -Confirm:$false -ErrorAction SilentlyContinue
+
+  # ---- Admin mode (Console tab): a helper that runs with administrator rights and does nothing until the phone sends the PIN ----
+  # The PIN is hashed into a folder only administrators can read. Change it by running this installer again.
+  New-Item -ItemType Directory -Force -Path $adminDir | Out-Null
+  icacls $adminDir /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
+  $pinFile = Join-Path $adminDir 'pin.json'
+  $prompt = if (Test-Path $pinFile) { 'Admin PIN, 6 to 12 digits (press Enter to keep the current one)' } else { 'Choose an admin PIN, 6 to 12 digits (you type it on the phone to switch admin mode on)' }
+  $secure = Read-Host $prompt -AsSecureString
+  $plain = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
+  if ($plain) {
+    $plain | & $node (Join-Path $repo 'bin\set-pin.mjs')
+    if ($LASTEXITCODE -ne 0) { throw 'The admin PIN must be 6 to 12 digits. Run Install.cmd again.' }
+  } elseif (-not (Test-Path $pinFile)) {
+    Write-Host 'No admin PIN set: Admin mode stays off until you run Install.cmd again and choose one.' -ForegroundColor Yellow
+  }
+  Stop-Admin
+  $adminLauncher = Join-Path $dataDir 'admin-start.ps1'
+  @"
+`$ErrorActionPreference = 'SilentlyContinue'
+`$env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+while (`$true) {
+  & '$node' '$repo\bin\admin-agent.mjs'
+  if (`$LASTEXITCODE -eq 0) { break }
+  Start-Sleep 5
+}
+"@ | Set-Content -Path $adminLauncher -Encoding UTF8
+  $aAction = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$adminLauncher`""
+  $aPrincipal = New-ScheduledTaskPrincipal -UserId $me -LogonType Interactive -RunLevel Highest
+  Register-ScheduledTask -TaskName $adminTask -Action $aAction -Trigger $trigger -Settings $settings -Principal $aPrincipal -Force | Out-Null
+  Start-ScheduledTask -TaskName $adminTask
 
   Write-Host 'Starting ...'
   $up = $false

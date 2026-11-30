@@ -8,6 +8,7 @@ import { appendLog } from '../src/fsutil.mjs'
 import { dataPaths } from '../src/paths.mjs'
 import { createHub } from '../src/server.mjs'
 import { createServices } from '../src/services.mjs'
+import { createShell } from '../src/shell.mjs'
 import { existsSync } from 'node:fs'
 
 const paths = dataPaths()
@@ -17,7 +18,17 @@ const log = (line) => appendLog(paths.log, `${new Date().toISOString()} ${line}`
 const auth = createAuth({ file: paths.phones })
 const selfDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 const services = createServices({ ports: { ...config.servicePorts, hub: config.port } })
-const server = createHub({ config, auth, services, log, selfDir })
+const shell = createShell({ defaultDir: config.root })
+// The elevated admin helper (admin/agent.mjs) is a separate program on this PC; the hub only passes requests to it.
+const adminCall = async (op, body) => {
+  try {
+    const res = await fetch(`http://127.0.0.1:${config.adminPort}/${op}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) })
+    return { status: res.status, data: await res.json().catch(() => ({ error: 'Bad answer from the admin helper.' })) }
+  } catch {
+    return { status: 503, data: { error: 'The admin helper is not running. On the laptop, run vibe-hub\'s Install.cmd (it asks for administrator rights once).' } }
+  }
+}
+const server = createHub({ config, auth, services, shell, adminCall, log, selfDir })
 server.on('error', (err) => {
   if (err.code === 'EADDRINUSE') process.exit(0)
   log(`server error: ${err.message}\n`)
