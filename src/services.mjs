@@ -1,5 +1,5 @@
 /**
- * Restarting the background programs from the phone: Remote PC, Remote TV and this hub (never Tailscale: it stays on).
+ * Restarting the background programs from the phone: Remote PC, Remote TV, Vibe Edit and this hub (never Tailscale: it stays on).
  * The phone only sends an id from the fixed list below; every command is built from these constants, never from phone text.
  * Each program is a Windows scheduled task (started hidden at sign-in) with its own launcher, so a restart is:
  * stop the task, end the program that can be left behind, start the task.
@@ -12,10 +12,11 @@ import { connect } from 'node:net'
 export const SERVICES = [
   { id: 'remotepc', name: 'Remote PC', kind: 'task', task: 'RemortStartPc', port: 8791, match: 'remortstartpc.*remote\\.mjs' },
   { id: 'remotetv', name: 'Remote TV', kind: 'task', task: 'RemoteTv', port: 8793, match: 'remotetv\\.mjs' },
+  { id: 'vibeedit', name: 'Vibe Edit', kind: 'task', task: 'VibeEdit', port: 8802, match: 'phone.bin.edit\\.mjs' },
   { id: 'hub', name: 'Vibe Hub', kind: 'self', task: 'VibeHub', port: 8800, match: 'bin.hub\\.mjs' },
 ]
 /** Restarted by "Restart apps", in this order (the hub itself last). */
-export const APP_ORDER = ['remotepc', 'remotetv', 'hub']
+export const APP_ORDER = ['remotepc', 'remotetv', 'vibeedit', 'hub']
 
 const SAFE = /^[\w .\\*-]+$/
 const psQuote = (s) => `'${String(s).replace(/'/g, "''")}'`

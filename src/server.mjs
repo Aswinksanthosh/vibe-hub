@@ -21,7 +21,6 @@ const FILES = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/app.css': ['app.css', 'text/css; charset=utf-8'],
-  '/vibe.js': ['vibe.js', 'text/javascript; charset=utf-8'],
   '/tabs.js': ['tabs.js', 'text/javascript; charset=utf-8'],
   '/services.js': ['services.js', 'text/javascript; charset=utf-8'],
   '/icon.svg': ['icon.svg', 'image/svg+xml'],
@@ -66,7 +65,7 @@ function readBody(req) {
 }
 
 /** `selfDir`: the folder this program runs from. Pulling it restarts the program (the launcher starts it again). */
-export function createHub({ config, auth, vibe = null, services = null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
+export function createHub({ config, auth, services = null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
   const busy = new Set()
   const files = Object.fromEntries(Object.entries(FILES).map(([p, [f, type]]) => [p, { body: readFileSync(join(WEB, f)), type }]))
   const known = () => findProjects(config.root, config.hide)
@@ -120,26 +119,6 @@ export function createHub({ config, auth, vibe = null, services = null, log = ()
           send(res, 200, { results: r.results })
           if (r.selfRestart) services.restartSelf()
           return
-        }
-        return send(res, 404, { error: 'Not found.' })
-      }
-      if (url.pathname.startsWith('/api/vibe/')) {
-        if (!vibe) return send(res, 404, { error: 'Not available.' })
-        const op = url.pathname.slice('/api/vibe/'.length)
-        if (op === 'state') {
-          const r = vibe.running()
-          return send(res, 200, { available: vibe.available(), reports: vibe.reports(), running: r ? { id: r.id, url: r.url } : null })
-        }
-        if (op === 'analyze') {
-          const r = vibe.start(body.url, body.lang)
-          if (r.error) log(`analyze refused: ${r.error}\n`)
-          else log(`analyze started ${r.id}\n`)
-          return send(res, r.error ? 400 : 200, r)
-        }
-        if (op === 'job') return vibe.job(body.id) ? send(res, 200, vibe.job(body.id)) : send(res, 404, { error: 'Unknown job.' })
-        if (op === 'report') {
-          const text = vibe.report(body.id)
-          return text === null ? send(res, 404, { error: 'No such report.' }) : send(res, 200, { report: text })
         }
         return send(res, 404, { error: 'Not found.' })
       }

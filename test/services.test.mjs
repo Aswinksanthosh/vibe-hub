@@ -11,7 +11,7 @@ import { SERVICES, createServices, psEncoded, restartScript } from '../src/servi
 const decode = (args) => Buffer.from(args[args.indexOf('-EncodedCommand') + 1], 'base64').toString('utf16le')
 
 /** A pretend Windows: `installed` task names, `up` ports; PowerShell restarts "start" the program. */
-function fake({ installed = ['RemortStartPc', 'RemoteTv', 'VibeHub'], up = [8791, 8793, 8800] } = {}) {
+function fake({ installed = ['RemortStartPc', 'RemoteTv', 'VibeEdit', 'VibeHub'], up = [8791, 8793, 8802, 8800] } = {}) {
   const calls = []
   const upSet = new Set(up)
   return {
@@ -88,8 +88,8 @@ describe('services', () => {
   test('the hub restarts itself last, and only once the answer is out', async () => {
     const exits = []
     const sv = createServices({ ...fake({ up: [] }), platform: 'win32', sleep: async () => {}, exit: (c) => exits.push(c) })
-    const r = await sv.restartMany(['remotepc', 'remotetv', 'hub'])
-    assert.deepEqual(r.results.map((x) => x.id), ['remotepc', 'remotetv', 'hub'])
+    const r = await sv.restartMany(['remotepc', 'remotetv', 'vibeedit', 'hub'])
+    assert.deepEqual(r.results.map((x) => x.id), ['remotepc', 'remotetv', 'vibeedit', 'hub'])
     assert.equal(r.selfRestart, true)
     assert.deepEqual(exits, [])
     sv.restartSelf()
@@ -126,7 +126,7 @@ describe('services api', () => {
   })
   test('restart apps restarts the hub last and then exits for the launcher', async () => {
     const r = await (await call('/api/services/restart-apps')).json()
-    assert.deepEqual(r.results.map((x) => x.id), ['remotepc', 'remotetv', 'hub'])
+    assert.deepEqual(r.results.map((x) => x.id), ['remotepc', 'remotetv', 'vibeedit', 'hub'])
     await new Promise((res) => setTimeout(res, 700))
     assert.deepEqual(exits, [75])
   })

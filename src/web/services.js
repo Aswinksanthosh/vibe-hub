@@ -82,7 +82,7 @@ async function restart(s) {
 }
 
 async function restartApps() {
-  if (!confirm('Restart Remote PC, Remote TV and Vibe Hub?')) return
+  if (!confirm('Restart Remote PC, Remote TV, Vibe Edit and Vibe Hub?')) return
   sLock(true)
   sSay('Restarting the apps (about 20 seconds)...')
   try {
