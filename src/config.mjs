@@ -9,6 +9,8 @@ export const defaults = () => ({
   root: join(homedir(), 'Documents', 'GitHub'), // every Git project directly inside this folder is listed
   hide: [], // folder names to leave out of the list
   allow: ['loopback', 'tailscale'], // add 'lan' to also allow your home Wi-Fi
+  vibeEdit: '', // the vibe-edit folder; empty = a folder named vibe-edit inside `root`
+  videoHosts: [], // sites a phone may send links from; empty = the built-in list (Instagram, YouTube, TikTok ...)
 })
 
 /** Settings with safe values: anything missing or odd falls back to the default. */
@@ -22,6 +24,8 @@ export function normalizeConfig(raw) {
     root: typeof c.root === 'string' && c.root.trim() ? c.root.trim() : d.root,
     hide: Array.isArray(c.hide) ? c.hide.filter((h) => typeof h === 'string') : d.hide,
     allow: allow.length ? allow : d.allow,
+    vibeEdit: typeof c.vibeEdit === 'string' ? c.vibeEdit.trim() : '',
+    videoHosts: Array.isArray(c.videoHosts) ? c.videoHosts.filter((h) => typeof h === 'string' && /^[a-z0-9.-]+$/i.test(h)) : [],
   }
 }
 

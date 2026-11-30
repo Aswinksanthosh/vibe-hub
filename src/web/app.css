@@ -1,9 +1,9 @@
 :root { color-scheme: dark; --bg:#0e1116; --card:#171c24; --line:#252c38; --text:#e6e9ef; --dim:#8b95a5; --ok:#3fb950; --warn:#d29922; --bad:#f85149; --accent:#4c8dff; }
 * { box-sizing: border-box; }
 body { margin:0; padding:16px; background:var(--bg); color:var(--text); font:16px/1.4 system-ui, sans-serif; max-width:640px; margin-inline:auto; }
-header { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+
 h1 { font-size:1.3rem; margin:0; }
-.bar { display:flex; gap:8px; }
+.bar { display:flex; gap:8px; justify-content:flex-end; margin-top:12px; }
 button { font:inherit; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 14px; min-height:44px; cursor:pointer; }
 button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
 button:disabled { opacity:.5; cursor:default; }
@@ -20,3 +20,18 @@ button:disabled { opacity:.5; cursor:default; }
 .result.ok { color:var(--ok); }
 .result.bad { color:var(--bad); }
 .card button { width:100%; }
+h1 { margin-bottom:12px; }
+h2 { font-size:1rem; color:var(--dim); margin:22px 0 8px; font-weight:600; }
+[hidden] { display:none !important; }
+.tabs { display:flex; gap:8px; }
+.tabs button { flex:1; }
+.tabs button[aria-selected="true"] { border-color:var(--accent); color:#fff; background:#1d2a44; }
+.hint { color:var(--dim); font-size:.95rem; margin:14px 0 10px; }
+input, select { font:inherit; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; min-height:44px; width:100%; }
+.row { display:flex; gap:8px; margin-top:8px; }
+.row select { flex:1; }
+.row button { flex:1; }
+pre { white-space:pre-wrap; overflow-wrap:anywhere; font:.85rem/1.45 ui-monospace, Consolas, monospace; margin:0 0 12px; }
+.offscreen { position:fixed; left:-9999px; top:0; opacity:0; }
+.rep { display:block; width:100%; text-align:left; margin-bottom:8px; overflow-wrap:anywhere; }
+.rep small { display:block; color:var(--dim); }

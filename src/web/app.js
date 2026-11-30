@@ -69,7 +69,7 @@ function show(name, r) {
   c.result.textContent = r.ok ? (r.changed ? 'Updated.\n' : 'Already up to date.') + (r.changed ? r.message : '') : r.message
 }
 
-const buttons = () => document.querySelectorAll('button')
+const buttons = () => document.querySelectorAll('#tab-projects button')
 const lock = (on) => buttons().forEach((b) => (b.disabled = on))
 
 async function load(fetchFirst) {
