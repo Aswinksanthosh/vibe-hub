@@ -51,7 +51,7 @@ async function sLoad() {
   }
 }
 
-// After the hub (or Tailscale) restarts the page loses contact for a moment: wait until it answers again.
+// After the hub restarts the page loses contact for a moment: wait until it answers again.
 async function waitBack() {
   for (let i = 0; i < 30; i++) {
     await new Promise((r) => setTimeout(r, 2000))
@@ -66,14 +66,13 @@ async function waitBack() {
 }
 
 async function restart(s) {
-  if (s.id === 'tailscale' && !confirm('Restart Tailscale? Your phone loses the connection for about 20 seconds.')) return
   sLock(true)
   sSay(`Restarting ${s.name}...`)
   try {
     const data = await api('/api/services/restart', { id: s.id })
     const r = data.results[0]
     sSay(r.message, !r.ok)
-    if (r.self || s.id === 'tailscale') await waitBack()
+    if (r.self) await waitBack()
     else await sLoad()
   } catch {
     sSay('Lost contact while restarting. Waiting for the laptop...')

@@ -6,12 +6,12 @@ import { after, before, describe, test } from 'node:test'
 import { createAuth } from '../src/auth.mjs'
 import { normalizeConfig } from '../src/config.mjs'
 import { createHub } from '../src/server.mjs'
-import { SERVICES, TAILSCALE_TASK, createServices, psEncoded, restartScript } from '../src/services.mjs'
+import { SERVICES, createServices, psEncoded, restartScript } from '../src/services.mjs'
 
 const decode = (args) => Buffer.from(args[args.indexOf('-EncodedCommand') + 1], 'base64').toString('utf16le')
 
 /** A pretend Windows: `installed` task names, `up` ports; PowerShell restarts "start" the program. */
-function fake({ installed = ['RemortStartPc', 'RemoteTv', 'VibeHub'], up = [8791, 8793, 8800], tailscale = true } = {}) {
+function fake({ installed = ['RemortStartPc', 'RemoteTv', 'VibeHub'], up = [8791, 8793, 8800] } = {}) {
   const calls = []
   const upSet = new Set(up)
   return {
@@ -19,8 +19,6 @@ function fake({ installed = ['RemortStartPc', 'RemoteTv', 'VibeHub'], up = [8791
     run: async (file, args) => {
       calls.push([file, ...args])
       if (file === 'schtasks.exe' && args[0] === '/query') return { ok: installed.includes(args[2]), out: '', err: '' }
-      if (file === 'schtasks.exe' && args[0] === '/run') return { ok: args[2] === TAILSCALE_TASK && tailscale, out: '', err: '' }
-      if (file === 'sc.exe') return { ok: tailscale, out: 'STATE : 4  RUNNING', err: '' }
       if (file === 'powershell.exe') {
         const s = decode(args)
         for (const svc of SERVICES) if (svc.task && s.includes(`'${svc.task}'`)) upSet.add(svc.port)
@@ -60,7 +58,7 @@ describe('services', () => {
     assert.equal(by.remotepc.running, false)
     assert.equal(by.remotetv.installed, false)
     assert.equal(by.hub.running, true)
-    assert.equal(by.tailscale.running, true)
+    assert.equal(by.tailscale, undefined)
   })
   test('not Windows: nothing to restart', async () => {
     const sv = createServices({ ...fake(), platform: 'linux' })
@@ -81,12 +79,11 @@ describe('services', () => {
     const g = createServices({ ...fake({ installed: [] }), platform: 'win32' })
     assert.match((await g.restartMany(['remotetv'])).results[0].message, /not installed/)
   })
-  test('unknown ids are refused; Tailscale needs the admin task', async () => {
-    const sv = createServices({ ...fake({ tailscale: false }), platform: 'win32' })
-    assert.equal((await sv.restartMany(['../x'])).results[0].ok, false)
-    assert.match((await sv.restartMany(['tailscale'])).results[0].message, /Install\.cmd/)
-    const ok = await createServices({ ...fake(), platform: 'win32' }).restartMany(['tailscale'])
-    assert.equal(ok.results[0].ok, true)
+  test('unknown ids are refused, and Tailscale is not something it can touch', async () => {
+    const f = fake()
+    const sv = createServices({ ...f, platform: 'win32' })
+    for (const id of ['../x', 'tailscale']) assert.equal((await sv.restartMany([id])).results[0].ok, false, id)
+    assert.ok(!f.calls.some((c) => /tailscale/i.test(c.join(' '))))
   })
   test('the hub restarts itself last, and only once the answer is out', async () => {
     const exits = []

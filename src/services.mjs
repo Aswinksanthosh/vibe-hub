@@ -1,24 +1,20 @@
 /**
- * Restarting the background programs from the phone: Remote PC, Remote TV, this hub, and Tailscale.
+ * Restarting the background programs from the phone: Remote PC, Remote TV and this hub (never Tailscale: it stays on).
  * The phone only sends an id from the fixed list below; every command is built from these constants, never from phone text.
  * Each program is a Windows scheduled task (started hidden at sign-in) with its own launcher, so a restart is:
- * stop the task, end the program that can be left behind, start the task. Tailscale is a Windows service that needs
- * administrator rights, so install.ps1 prepares one locked task that only restarts it.
+ * stop the task, end the program that can be left behind, start the task.
  */
 
 import { execFile } from 'node:child_process'
 import { connect } from 'node:net'
-
-export const TAILSCALE_TASK = 'VibeHubRestartTailscale'
 
 /** `match` is a regular expression for the program's command line. `port` is where its phone page listens. */
 export const SERVICES = [
   { id: 'remotepc', name: 'Remote PC', kind: 'task', task: 'RemortStartPc', port: 8791, match: 'remortstartpc.*remote\\.mjs' },
   { id: 'remotetv', name: 'Remote TV', kind: 'task', task: 'RemoteTv', port: 8793, match: 'remotetv\\.mjs' },
   { id: 'hub', name: 'Vibe Hub', kind: 'self', task: 'VibeHub', port: 8800, match: 'bin.hub\\.mjs' },
-  { id: 'tailscale', name: 'Tailscale', kind: 'tailscale', service: 'Tailscale' },
 ]
-/** Restarted by "Restart apps", in this order (the hub itself last). Tailscale is separate: restarting it drops the phone's connection. */
+/** Restarted by "Restart apps", in this order (the hub itself last). */
 export const APP_ORDER = ['remotepc', 'remotetv', 'hub']
 
 const SAFE = /^[\w .\\*-]+$/
@@ -57,10 +53,6 @@ export function createServices({ run = realRun, probe = realProbe, platform = pr
 
   async function status(s) {
     const base = { id: s.id, name: s.name }
-    if (s.kind === 'tailscale') {
-      const q = await run('sc.exe', ['query', s.service])
-      return { ...base, installed: q.ok, running: q.ok && /RUNNING/.test(q.out) }
-    }
     const [q, up] = await Promise.all([run('schtasks.exe', ['/query', '/tn', s.task]), probe(s.port)])
     return { ...base, installed: q.ok || up, running: up }
   }
@@ -81,12 +73,6 @@ export function createServices({ run = realRun, probe = realProbe, platform = pr
     if (!s) return { id: String(id), ok: false, message: 'Unknown service.' }
     if (platform !== 'win32') return { id: s.id, ok: false, message: 'Only works on Windows.' }
     if (s.kind === 'self') return { id: s.id, ok: true, message: 'Restarting. Reload this page in a few seconds.', self: true }
-    if (s.kind === 'tailscale') {
-      const r = await run('schtasks.exe', ['/run', '/tn', TAILSCALE_TASK])
-      return r.ok
-        ? { id: s.id, ok: true, message: 'Restarting Tailscale. The connection drops for about 20 seconds, then reload this page.' }
-        : { id: s.id, ok: false, message: 'Not set up yet: run Install.cmd once more (it asks for administrator rights one time).' }
-    }
     const q = await run('schtasks.exe', ['/query', '/tn', s.task])
     if (!q.ok) return { id: s.id, ok: false, message: `${s.name} is not installed on this laptop (no "${s.task}" task).` }
     const r = await run('powershell.exe', psEncoded(restartScript(s)), 60_000)

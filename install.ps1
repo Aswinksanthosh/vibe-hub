@@ -32,7 +32,7 @@ try {
     Unregister-ScheduledTask -TaskName $task -Confirm:$false -ErrorAction SilentlyContinue
     Unregister-ScheduledTask -TaskName $tsTask -Confirm:$false -ErrorAction SilentlyContinue
     netsh advfirewall firewall delete rule name=$rule | Out-Null
-    Write-Host "Removed the start task, the Tailscale restart task and the firewall rule. Your settings and paired phones stay in $dataDir (delete that folder to forget them)."
+    Write-Host "Removed the start task and the firewall rule. Your settings and paired phones stay in $dataDir (delete that folder to forget them)."
     return
   }
 
@@ -75,12 +75,8 @@ while (`$true) {
   Register-ScheduledTask -TaskName $task -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Force | Out-Null
   Start-ScheduledTask -TaskName $task
 
-  # One locked task that only restarts the Tailscale service. It has no trigger: it runs only when the phone page asks.
-  # It runs with administrator rights, which is why it is created here (you said yes to the question once) and not by the hub.
-  $tsAction = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command "Restart-Service -Name Tailscale -Force"'
-  $tsPrincipal = New-ScheduledTaskPrincipal -UserId $me -LogonType Interactive -RunLevel Highest
-  $tsSettings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 2)
-  Register-ScheduledTask -TaskName $tsTask -Action $tsAction -Principal $tsPrincipal -Settings $tsSettings -Force | Out-Null
+  # An older version made a Tailscale restart task; Tailscale is no longer touched, so remove it if it is there.
+  Unregister-ScheduledTask -TaskName $tsTask -Confirm:$false -ErrorAction SilentlyContinue
 
   Write-Host 'Starting ...'
   $up = $false

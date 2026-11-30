@@ -21,10 +21,10 @@ Safety: a phone can only send `http(s)` links to the video sites in the list (se
 
 ## Services tab: restart the background programs
 
-Shows a light for **Remote PC**, **Remote TV**, **Vibe Hub** and **Tailscale** (running / stopped / not installed) with a **Restart** (or **Start**) button each, and **Restart apps** for the first three (the hub itself last, then it comes back by itself; the page waits and reconnects).
+Shows a light for **Remote PC**, **Remote TV** and **Vibe Hub** (running / stopped / not installed) with a **Restart** (or **Start**) button each, and **Restart apps** for all three (the hub itself last, then it comes back by itself; the page waits and reconnects).
 
 - Each program is a Windows scheduled task that starts hidden at sign-in. A restart stops the task, ends any leftover program, and starts the task again, then checks that its port answers.
-- **Tailscale** is a Windows service and needs administrator rights, so Install.cmd (which asks once) creates a locked task `VibeHubRestartTailscale` that does only that. Restarting it drops the phone's connection for about 20 seconds. If you never re-run Install.cmd, the button says so.
+- Tailscale is deliberately not on the list: it keeps running by itself and the hub never stops it.
 - A phone can only send an id from a fixed list; the commands are built from constants. If a program uses another port, set `servicePorts` in the settings, e.g. `{ "remotepc": 8791 }`.
 - Everything starts at **sign-in**, not at power-on. If the laptop is on but nobody signed in, nothing runs.
 
