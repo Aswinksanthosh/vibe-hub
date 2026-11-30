@@ -13,8 +13,9 @@
 <body>
 <h1>Vibe Hub</h1>
 <nav class="tabs" role="tablist">
-  <button id="tab-projects-btn" type="button" role="tab" aria-selected="true">Projects</button>
-  <button id="tab-vibe-btn" type="button" role="tab" aria-selected="false">Vibe Edit</button>
+  <button type="button" role="tab" data-tab="projects" aria-selected="true">Projects</button>
+  <button type="button" role="tab" data-tab="vibe" aria-selected="false">Vibe Edit</button>
+  <button type="button" role="tab" data-tab="services" aria-selected="false">Services</button>
 </nav>
 
 <div id="tab-projects">
@@ -44,7 +45,15 @@
   <h2>Earlier reports</h2>
   <div id="vreports"></div>
 </div>
+<div id="tab-services" hidden>
+  <p class="hint">The programs that run in the background on the laptop. They start by themselves when you sign in; restart them here if one stops answering.</p>
+  <div class="bar"><button id="sapps" type="button" class="primary">Restart apps</button></div>
+  <p id="sstatus" role="status"></p>
+  <div id="slist"></div>
+</div>
 <script src="app.js"></script>
+<script src="tabs.js"></script>
 <script src="vibe.js"></script>
+<script src="services.js"></script>
 </body>
 </html>

@@ -14,6 +14,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isAllowedAddress } from './net.mjs'
 import { describe, findProjects, pull } from './projects.mjs'
+import { APP_ORDER } from './services.mjs'
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), 'web')
 const FILES = {
@@ -21,6 +22,8 @@ const FILES = {
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/app.css': ['app.css', 'text/css; charset=utf-8'],
   '/vibe.js': ['vibe.js', 'text/javascript; charset=utf-8'],
+  '/tabs.js': ['tabs.js', 'text/javascript; charset=utf-8'],
+  '/services.js': ['services.js', 'text/javascript; charset=utf-8'],
   '/icon.svg': ['icon.svg', 'image/svg+xml'],
   '/icon-192.png': ['icon-192.png', 'image/png'],
   '/icon-512.png': ['icon-512.png', 'image/png'],
@@ -63,7 +66,7 @@ function readBody(req) {
 }
 
 /** `selfDir`: the folder this program runs from. Pulling it restarts the program (the launcher starts it again). */
-export function createHub({ config, auth, vibe = null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
+export function createHub({ config, auth, vibe = null, services = null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
   const busy = new Set()
   const files = Object.fromEntries(Object.entries(FILES).map(([p, [f, type]]) => [p, { body: readFileSync(join(WEB, f)), type }]))
   const known = () => findProjects(config.root, config.hide)
@@ -106,6 +109,20 @@ export function createHub({ config, auth, vibe = null, log = () => {}, selfDir =
       if (!who.ok) return send(res, who.status, { error: who.error })
       const body = await readBody(req)
 
+      if (url.pathname.startsWith('/api/services/')) {
+        if (!services) return send(res, 404, { error: 'Not available.' })
+        const op = url.pathname.slice('/api/services/'.length)
+        if (op === 'state') return send(res, 200, await services.state())
+        if (op === 'restart' || op === 'restart-apps') {
+          const r = await services.restartMany(op === 'restart' ? [String(body.id ?? '')] : APP_ORDER)
+          if (r.error) return send(res, 409, r)
+          log(`restart ${op === 'restart' ? body.id : 'apps'}: ${r.results.map((x) => `${x.id}=${x.ok ? 'ok' : 'FAILED'}`).join(' ')}\n`)
+          send(res, 200, { results: r.results })
+          if (r.selfRestart) services.restartSelf()
+          return
+        }
+        return send(res, 404, { error: 'Not found.' })
+      }
       if (url.pathname.startsWith('/api/vibe/')) {
         if (!vibe) return send(res, 404, { error: 'Not available.' })
         const op = url.pathname.slice('/api/vibe/'.length)

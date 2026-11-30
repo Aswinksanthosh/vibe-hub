@@ -15,6 +15,7 @@ button:disabled { opacity:.5; cursor:default; }
 .badge { font-size:.8rem; padding:2px 8px; border-radius:99px; border:1px solid var(--line); color:var(--dim); white-space:nowrap; }
 .badge.behind { color:var(--warn); border-color:var(--warn); }
 .badge.ok { color:var(--ok); border-color:var(--ok); }
+.badge.down { color:var(--bad); border-color:var(--bad); }
 .meta { color:var(--dim); font-size:.9rem; margin:6px 0 10px; overflow-wrap:anywhere; }
 .result { margin-top:8px; font-size:.9rem; white-space:pre-wrap; overflow-wrap:anywhere; }
 .result.ok { color:var(--ok); }
@@ -23,8 +24,9 @@ button:disabled { opacity:.5; cursor:default; }
 h1 { margin-bottom:12px; }
 h2 { font-size:1rem; color:var(--dim); margin:22px 0 8px; font-weight:600; }
 [hidden] { display:none !important; }
+#sstatus { white-space:pre-wrap; }
 .tabs { display:flex; gap:8px; }
-.tabs button { flex:1; }
+.tabs button { flex:1; padding-inline:6px; }
 .tabs button[aria-selected="true"] { border-color:var(--accent); color:#fff; background:#1d2a44; }
 .hint { color:var(--dim); font-size:.95rem; margin:14px 0 10px; }
 input, select { font:inherit; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; min-height:44px; width:100%; }

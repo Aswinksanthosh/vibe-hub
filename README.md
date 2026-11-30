@@ -19,6 +19,15 @@ Needs the **vibe-edit** project cloned next to the others (`Documents\GitHub\vib
 
 Safety: a phone can only send `http(s)` links to the video sites in the list (settings key `videoHosts`), never a file path or a home-network address; one video at a time.
 
+## Services tab: restart the background programs
+
+Shows a light for **Remote PC**, **Remote TV**, **Vibe Hub** and **Tailscale** (running / stopped / not installed) with a **Restart** (or **Start**) button each, and **Restart apps** for the first three (the hub itself last, then it comes back by itself; the page waits and reconnects).
+
+- Each program is a Windows scheduled task that starts hidden at sign-in. A restart stops the task, ends any leftover program, and starts the task again, then checks that its port answers.
+- **Tailscale** is a Windows service and needs administrator rights, so Install.cmd (which asks once) creates a locked task `VibeHubRestartTailscale` that does only that. Restarting it drops the phone's connection for about 20 seconds. If you never re-run Install.cmd, the button says so.
+- A phone can only send an id from a fixed list; the commands are built from constants. If a program uses another port, set `servicePorts` in the settings, e.g. `{ "remotepc": 8791 }`.
+- Everything starts at **sign-in**, not at power-on. If the laptop is on but nobody signed in, nothing runs.
+
 ## Install (Windows)
 
 1. Clone this repo into `Documents\GitHub` (where your other projects are). Do not move the folder later.
@@ -32,7 +41,7 @@ More phones: **Pair-Phone.cmd**. Remove everything: **Uninstall.cmd**. Run Insta
 `%USERPROFILE%\.vibehub\config.json` (created on first start):
 
 ```json
-{ "port": 8800, "root": "C:\\Users\\you\\Documents\\GitHub", "hide": ["old-stuff"], "allow": ["loopback", "tailscale"], "vibeEdit": "", "videoHosts": [] }
+{ "port": 8800, "root": "C:\\Users\\you\\Documents\\GitHub", "hide": ["old-stuff"], "allow": ["loopback", "tailscale"], "vibeEdit": "", "videoHosts": [], "servicePorts": {} }
 ```
 
 `hide` leaves folders out of the list. `vibeEdit` is the vibe-edit folder (empty = the `vibe-edit` folder next to the other projects). `videoHosts` replaces the allowed video sites (empty = Instagram, YouTube, TikTok, Facebook, X, Vimeo, Reddit). Add `"lan"` to `allow` to also allow your home Wi-Fi (then also widen the firewall rule yourself). Restart by running Install.cmd again.

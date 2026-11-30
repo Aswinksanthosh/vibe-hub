@@ -1,24 +1,11 @@
 'use strict'
-// The Vibe Edit tab. Shares `key`, `api` and `$` with app.js (loaded first).
+// The Vibe Edit tab. Shares `key`, `api`, `$` (app.js) and `registerTab` (tabs.js) as page-wide names.
 const vstatus = $('vstatus')
 let polling = false
-let loadedOnce = false
 
 function vSay(text, bad = false) {
   vstatus.textContent = text
   vstatus.className = bad ? 'bad' : ''
-}
-
-function showTab(name) {
-  const vibe = name === 'vibe'
-  $('tab-projects').hidden = vibe
-  $('tab-vibe').hidden = !vibe
-  $('tab-projects-btn').setAttribute('aria-selected', String(!vibe))
-  $('tab-vibe-btn').setAttribute('aria-selected', String(vibe))
-  if (vibe && !loadedOnce) {
-    loadedOnce = true
-    vLoad()
-  }
 }
 
 function showReport(text) {
@@ -123,8 +110,7 @@ async function copyText(text) {
   return ok
 }
 
-$('tab-projects-btn').addEventListener('click', () => showTab('projects'))
-$('tab-vibe-btn').addEventListener('click', () => showTab('vibe'))
+registerTab('vibe', vLoad)
 $('vgo').addEventListener('click', async () => {
   const url = $('vurl').value.trim()
   if (!url) return vSay('Paste a video link first.', true)
@@ -141,4 +127,3 @@ $('vcopy').addEventListener('click', async () => {
   const ok = await copyText($('vout').textContent)
   vSay(ok ? 'Copied. Paste it into your Claude chat.' : 'Could not copy automatically: touch and hold the text to select it.', !ok)
 })
-if (location.hash === '#vibe') showTab('vibe')

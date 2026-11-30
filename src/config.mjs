@@ -10,6 +10,7 @@ export const defaults = () => ({
   hide: [], // folder names to leave out of the list
   allow: ['loopback', 'tailscale'], // add 'lan' to also allow your home Wi-Fi
   vibeEdit: '', // the vibe-edit folder; empty = a folder named vibe-edit inside `root`
+  servicePorts: {}, // only if a program uses another port, e.g. { "remotepc": 8791 }
   videoHosts: [], // sites a phone may send links from; empty = the built-in list (Instagram, YouTube, TikTok ...)
 })
 
@@ -25,6 +26,7 @@ export function normalizeConfig(raw) {
     hide: Array.isArray(c.hide) ? c.hide.filter((h) => typeof h === 'string') : d.hide,
     allow: allow.length ? allow : d.allow,
     vibeEdit: typeof c.vibeEdit === 'string' ? c.vibeEdit.trim() : '',
+    servicePorts: Object.fromEntries(Object.entries(c.servicePorts && typeof c.servicePorts === 'object' ? c.servicePorts : {}).filter(([, v]) => Number.isInteger(v) && v >= 1 && v <= 65535)),
     videoHosts: Array.isArray(c.videoHosts) ? c.videoHosts.filter((h) => typeof h === 'string' && /^[a-z0-9.-]+$/i.test(h)) : [],
   }
 }
