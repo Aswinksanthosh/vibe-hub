@@ -1,0 +1,3 @@
+@echo off
+title vibe-hub removal
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0install.ps1" -Uninstall

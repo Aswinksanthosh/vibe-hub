@@ -1,0 +1,22 @@
+:root { color-scheme: dark; --bg:#0e1116; --card:#171c24; --line:#252c38; --text:#e6e9ef; --dim:#8b95a5; --ok:#3fb950; --warn:#d29922; --bad:#f85149; --accent:#4c8dff; }
+* { box-sizing: border-box; }
+body { margin:0; padding:16px; background:var(--bg); color:var(--text); font:16px/1.4 system-ui, sans-serif; max-width:640px; margin-inline:auto; }
+header { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+h1 { font-size:1.3rem; margin:0; }
+.bar { display:flex; gap:8px; }
+button { font:inherit; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 14px; min-height:44px; cursor:pointer; }
+button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+button:disabled { opacity:.5; cursor:default; }
+#status { color:var(--dim); min-height:1.4em; margin:12px 0; }
+#status.bad { color:var(--bad); }
+.card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
+.top { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.name { font-weight:600; overflow-wrap:anywhere; }
+.badge { font-size:.8rem; padding:2px 8px; border-radius:99px; border:1px solid var(--line); color:var(--dim); white-space:nowrap; }
+.badge.behind { color:var(--warn); border-color:var(--warn); }
+.badge.ok { color:var(--ok); border-color:var(--ok); }
+.meta { color:var(--dim); font-size:.9rem; margin:6px 0 10px; overflow-wrap:anywhere; }
+.result { margin-top:8px; font-size:.9rem; white-space:pre-wrap; overflow-wrap:anywhere; }
+.result.ok { color:var(--ok); }
+.result.bad { color:var(--bad); }
+.card button { width:100%; }

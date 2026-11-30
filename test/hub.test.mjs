@@ -1,0 +1,144 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { after, before, describe, test } from 'node:test'
+import { createAuth } from '../src/auth.mjs'
+import { normalizeConfig } from '../src/config.mjs'
+import { classifyAddress } from '../src/net.mjs'
+import { describe as describeProject, findProjects, pull } from '../src/projects.mjs'
+import { createHub } from '../src/server.mjs'
+
+const env = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' }
+const git = (cwd, ...args) => execFileSync('git', args, { cwd, env, encoding: 'utf8' }).trim()
+
+let base, root, pusher, auth, key, server, port, exited
+const call = (path, body, k = key) =>
+  fetch(`http://127.0.0.1:${port}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(k ? { Authorization: `Bearer ${k}` } : {}) }, body: JSON.stringify(body ?? {}) })
+
+before(async () => {
+  base = mkdtempSync(join(tmpdir(), 'hub-'))
+  root = join(base, 'GitHub')
+  mkdirSync(root)
+  // a pretend GitHub with two projects, each cloned into the root; `pusher` is "another computer"
+  for (const name of ['alpha', 'beta']) {
+    git(base, 'init', '-q', '--bare', '-b', 'main', `${name}.git`)
+    git(base, 'clone', '-q', `${name}.git`, join(root, name))
+    writeFileSync(join(root, name, 'a.txt'), '1')
+    git(join(root, name), 'add', '.')
+    git(join(root, name), 'commit', '-q', '-m', 'first')
+    git(join(root, name), 'push', '-q', '-u', 'origin', 'HEAD:main')
+  }
+  mkdirSync(join(root, 'not-a-repo'))
+  pusher = join(base, 'pusher')
+  git(base, 'clone', '-q', 'alpha.git', pusher)
+  writeFileSync(join(pusher, 'b.txt'), '2')
+  git(pusher, 'add', '.')
+  git(pusher, 'commit', '-q', '-m', 'second from the phone')
+  git(pusher, 'push', '-q')
+
+  auth = createAuth({ file: join(base, 'phones.json') })
+  key = auth.add('test').key
+  exited = []
+  server = createHub({ config: normalizeConfig({ root, allow: ['loopback'] }), auth, selfDir: join(root, 'beta'), exit: (c) => exited.push(c) })
+  await new Promise((r) => server.listen(0, '127.0.0.1', r))
+  port = server.address().port
+})
+after(() => server.close())
+
+describe('projects', () => {
+  test('finds only Git folders, and honours the hide list', () => {
+    assert.deepEqual(findProjects(root), ['alpha', 'beta'])
+    assert.deepEqual(findProjects(root, ['ALPHA']), ['beta'])
+    assert.deepEqual(findProjects(join(base, 'nope')), [])
+  })
+  test('sees that GitHub has a new commit after a fetch', async () => {
+    const p = await describeProject(root, 'alpha', true)
+    assert.equal(p.behind, 1)
+    assert.equal(p.subject, 'first')
+    assert.equal(p.fetched, true)
+    assert.equal((await describeProject(root, 'beta', true)).behind, 0)
+  })
+  test('pull fast-forwards, and a second pull changes nothing', async () => {
+    const r = await pull(root, 'alpha')
+    assert.equal(r.ok, true)
+    assert.equal(r.changed, true)
+    assert.equal(git(join(root, 'alpha'), 'log', '-1', '--format=%s'), 'second from the phone')
+    assert.equal((await pull(root, 'alpha')).changed, false)
+  })
+  test('a pull never overwrites unsaved work', async () => {
+    writeFileSync(join(pusher, 'b.txt'), '3')
+    git(pusher, 'commit', '-qam', 'edit b')
+    git(pusher, 'push', '-q')
+    writeFileSync(join(root, 'alpha', 'b.txt'), 'my own unsaved edit')
+    const r = await pull(root, 'alpha')
+    assert.equal(r.ok, false)
+    assert.equal(execFileSync('cat', [join(root, 'alpha', 'b.txt')], { encoding: 'utf8' }), 'my own unsaved edit')
+    assert.equal((await describeProject(root, 'alpha', false)).dirty, 1)
+    git(join(root, 'alpha'), 'checkout', '--', '.')
+  })
+})
+
+describe('server', () => {
+  test('refuses a request with no key or a wrong key', async () => {
+    assert.equal((await call('/api/projects', {}, '')).status, 401)
+    assert.equal((await call('/api/projects', {}, 'x'.repeat(30))).status, 401)
+  })
+  test('lists projects for a paired phone', async () => {
+    const res = await call('/api/projects', { fetch: true })
+    assert.equal(res.status, 200)
+    assert.deepEqual((await res.json()).projects.map((p) => p.name), ['alpha', 'beta'])
+  })
+  test('only names it knows can be pulled (no paths)', async () => {
+    for (const name of ['../alpha', 'not-a-repo', '..', join(root, 'alpha'), '']) assert.equal((await call('/api/pull', { name })).status, 404, name)
+  })
+  test('pull works for a known project', async () => {
+    const res = await call('/api/pull', { name: 'alpha' })
+    assert.equal(res.status, 200)
+    assert.equal((await res.json()).result.ok, true)
+  })
+  test('pull-all reports each project', async () => {
+    const data = await (await call('/api/pull-all')).json()
+    assert.deepEqual(data.results.map((r) => r.name), ['alpha', 'beta'])
+  })
+  test('updating the hub itself asks the launcher to restart it', async () => {
+    const other = join(base, 'pusher-beta')
+    git(base, 'clone', '-q', 'beta.git', other)
+    writeFileSync(join(other, 'n.txt'), 'n')
+    git(other, 'add', '.')
+    git(other, 'commit', '-q', '-m', 'hub update')
+    git(other, 'push', '-q')
+    await call('/api/pull', { name: 'beta' })
+    await new Promise((r) => setTimeout(r, 800))
+    assert.deepEqual(exited, [75])
+  })
+  test('the page files and manifest are served, with a strict policy', async () => {
+    const res = await fetch(`http://127.0.0.1:${port}/`)
+    assert.equal(res.status, 200)
+    assert.match(res.headers.get('content-security-policy'), /default-src 'self'/)
+    const html = await res.text()
+    assert.match(html, /<title>Vibe Hub<\/title>/)
+    assert.match(await (await fetch(`http://127.0.0.1:${port}/app.js`)).text(), /Authorization: `Bearer/)
+    assert.match(await (await fetch(`http://127.0.0.1:${port}/app.css`)).text(), /--accent/)
+    assert.ok(!/<script>|onclick=|style=/.test(html), 'no inline code')
+    const m = await (await fetch(`http://127.0.0.1:${port}/manifest.webmanifest?k=${key}`)).json()
+    assert.equal(m.start_url, `/?k=${key}`)
+    assert.equal((await (await fetch(`http://127.0.0.1:${port}/manifest.webmanifest?k=bad`)).json()).start_url, '/')
+  })
+})
+
+describe('network and settings', () => {
+  test('classifies addresses', () => {
+    assert.equal(classifyAddress('100.101.102.103'), 'tailscale')
+    assert.equal(classifyAddress('::ffff:127.0.0.1'), 'loopback')
+    assert.equal(classifyAddress('192.168.1.5'), 'lan')
+    assert.equal(classifyAddress('8.8.8.8'), 'other')
+  })
+  test('settings fall back to safe defaults', () => {
+    const c = normalizeConfig({ port: 80, allow: ['everyone'], root: '  ' })
+    assert.equal(c.port, 8800)
+    assert.deepEqual(c.allow, ['loopback', 'tailscale'])
+    assert.ok(c.root.length > 3)
+  })
+})

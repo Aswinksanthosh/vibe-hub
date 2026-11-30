@@ -1,0 +1,10 @@
+{
+  "name": "vibe-hub",
+  "version": "0.1.0",
+  "description": "A page on your phone with one Pull button per project, so your laptop stays up to date with GitHub.",
+  "license": "UNLICENSED",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node bin/hub.mjs", "test": "node --test" }
+}
