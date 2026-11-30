@@ -25,6 +25,7 @@ const FILES = {
   '/services.js': ['services.js', 'text/javascript; charset=utf-8'],
   '/console.js': ['console.js', 'text/javascript; charset=utf-8'],
   '/away.js': ['away.js', 'text/javascript; charset=utf-8'],
+  '/everything.js': ['everything.js', 'text/javascript; charset=utf-8'],
   '/icon.svg': ['icon.svg', 'image/svg+xml'],
   '/icon-192.png': ['icon-192.png', 'image/png'],
   '/icon-512.png': ['icon-512.png', 'image/png'],
@@ -67,7 +68,7 @@ function readBody(req) {
 }
 
 /** `selfDir`: the folder this program runs from. Pulling it restarts the program (the launcher starts it again). */
-export function createHub({ config, auth, services = null, shell = null, adminCall = null, away = null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
+export function createHub({ config, auth, services = null, shell = null, adminCall = null, away = null, updateAll = null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
   const busy = new Set()
   const files = Object.fromEntries(Object.entries(FILES).map(([p, [f, type]]) => [p, { body: readFileSync(join(WEB, f)), type }]))
   const known = () => findProjects(config.root, config.hide)
@@ -118,6 +119,17 @@ export function createHub({ config, auth, services = null, shell = null, adminCa
       if (!who.ok) return send(res, who.status, { error: who.error })
       const body = await readBody(req)
 
+      if (url.pathname.startsWith('/api/everything/')) {
+        if (!updateAll) return send(res, 404, { error: 'Not available.' })
+        const op = url.pathname.slice('/api/everything/'.length)
+        if (op === 'start') {
+          const r = updateAll.start()
+          log(r.error ? `restart everything refused: ${r.error}\n` : 'restart everything started\n')
+          return send(res, r.error ? 409 : 200, r)
+        }
+        if (op === 'status') return send(res, 200, { state: updateAll.status() })
+        return send(res, 404, { error: 'Not found.' })
+      }
       if (url.pathname.startsWith('/api/away/')) {
         if (!away) return send(res, 404, { error: 'Not available.' })
         const op = url.pathname.slice('/api/away/'.length)

@@ -12,6 +12,12 @@
 </head>
 <body>
 <h1>Vibe Hub</h1>
+<button id="eall" type="button" class="primary wide">Restart everything</button>
+<p class="hint small-hint">Pulls the newest code for every project and restarts Remote PC, Remote TV, Vibe Edit and this hub.</p>
+<section id="eprog" class="card" hidden>
+  <ul id="esteps" class="steps"></ul>
+  <p id="enote" class="hint small-hint"></p>
+</section>
 <nav class="tabs" role="tablist">
   <button type="button" role="tab" data-tab="projects" aria-selected="true">Projects</button>
   <button type="button" role="tab" data-tab="services" aria-selected="false">Services</button>
@@ -120,5 +126,6 @@
 <script src="services.js"></script>
 <script src="console.js"></script>
 <script src="away.js"></script>
+<script src="everything.js"></script>
 </body>
 </html>

@@ -9,6 +9,9 @@ import { dataPaths } from '../src/paths.mjs'
 import { createHub } from '../src/server.mjs'
 import { createAway } from '../src/away.mjs'
 import { createServices, realRun } from '../src/services.mjs'
+import { basename } from 'node:path'
+import { findProjects, pull } from '../src/projects.mjs'
+import { createUpdateAll, findRemotePc } from '../src/updateall.mjs'
 import { createShell } from '../src/shell.mjs'
 import { existsSync } from 'node:fs'
 
@@ -30,7 +33,9 @@ const adminCall = async (op, body) => {
   }
 }
 const away = createAway({ run: realRun, statePath: join(paths.dir, 'away.json'), log })
-const server = createHub({ config, auth, services, shell, adminCall, away, log, selfDir })
+const names = () => findProjects(config.root, config.hide)
+const updateAll = createUpdateAll({ names, pull: (n) => pull(config.root, n), remotePc: () => findRemotePc(config.root, names()), services, statePath: join(paths.dir, 'update-all.json'), selfName: basename(selfDir), log })
+const server = createHub({ config, auth, services, shell, adminCall, away, updateAll, log, selfDir })
 server.on('error', (err) => {
   if (err.code === 'EADDRINUSE') process.exit(0)
   log(`server error: ${err.message}\n`)

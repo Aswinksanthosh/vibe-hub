@@ -18,3 +18,7 @@ The owner vibe-codes from a phone and wants short answers, few tokens, and quest
 ## Away mode
 
 - `src/away.mjs`: fixed powercfg/registry/schtasks commands only (the phone sends just a duration and a screen time from fixed lists). It saves the previous values to `away.json` BEFORE changing anything and never overwrites them while active; the timer and the hub's startup `resume()` restore them. The NVIDIA card is left ON by default (owner's choice); it is switched off only when the owner ticks the box or uses the separate NVIDIA button, and only through RemotePc's existing admin tasks (never touch RemotePc's code). Never remove the "other adapter exists" check. Never change a setting that could not be read first (it could not be restored). The Windows commands are untested on a real laptop (only tested against a pretend one): say so when you change them.
+
+## Restart everything
+
+- `src/updateall.mjs`: fixed steps only (pull --ff-only in the hub's own project list, Remote PC's OWN updater `bin/update.mjs` found by its package name, restart Remote TV / Vibe Edit, the hub last). Progress is written to `update-all.json` BEFORE the hub restarts itself so the phone can read the result afterwards; a stale "running" state from a cut-off run is closed on startup. Never change RemotePc's code from here; never restart Tailscale or the admin helper from this button.

@@ -9,6 +9,17 @@ A page on your phone with **one Pull button per project**, so the laptop gets wh
 - Pulling `vibe-hub` itself restarts it automatically.
 - Private: only your laptop and **Tailscale** can reach it, and only a paired phone (QR code) can use it. No accounts, no cloud, no npm packages.
 
+## Restart everything (the button at the top)
+
+One button: **pulls the newest code for every project, updates Remote PC, restarts the programs, then restarts the hub itself.** It runs on the laptop in the background and shows each step live (tick, cross, or dash); the page keeps watching while the hub restarts, and the last result stays readable afterwards.
+
+1. `git pull --ff-only` in every project folder (never overwrites your own unsaved work; a project that cannot pull shows a cross and the rest carry on).
+2. **Remote PC** runs from its own installed copy, not from the folder you pulled, so the hub runs **Remote PC's own updater** (the program behind its Update button; RemotePc itself is not changed). That updater restarts Remote PC, so it is not restarted twice. If its folder is not found or its updater fails, Remote PC is restarted the normal way instead.
+3. **Remote TV** and **Vibe Edit** are restarted (they run straight from their project folders, so they pick up the new code).
+4. **Vibe Hub** restarts last and comes back by itself.
+
+Not touched: Tailscale, and the **admin helper** (only an administrator can restart it). If the pull brought new admin helper code, a note says to run `vibe-hub`'s Install.cmd once. Everything is unavailable for about half a minute, so it asks first.
+
 ## Services tab: restart the background programs
 
 Shows a light for **Remote PC**, **Remote TV**, **Vibe Edit** and **Vibe Hub** (running / stopped / not installed) with a **Restart** (or **Start**) button each, and **Restart apps** for all three (the hub itself last, then it comes back by itself; the page waits and reconnects).

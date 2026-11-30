@@ -56,5 +56,8 @@ export async function pull(root, name) {
   const before = await git(dir, ['rev-parse', 'HEAD'])
   const r = await git(dir, ['pull', '--ff-only'], 90_000)
   const after = await git(dir, ['rev-parse', 'HEAD'])
-  return { name, ok: r.ok, changed: r.ok && before.out !== after.out, message: tidy(r.ok ? r.out : r.err || r.out) }
+  const changed = r.ok && before.out !== after.out
+  // Which files the pull changed (used to tell when the admin helper has new code).
+  const files = changed ? (await git(dir, ['diff', '--name-only', before.out, after.out])).out.split('\n').filter(Boolean).slice(0, 300) : []
+  return { name, ok: r.ok, changed, files, message: tidy(r.ok ? r.out : r.err || r.out) }
 }
