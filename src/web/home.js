@@ -37,7 +37,31 @@ async function loadServices() {
   const d = await api('/api/links/list')
   const box = $('hlist')
   box.replaceChildren()
+  const tiles = $('htiles')
+  d.items.sort((x, y) => ['vibeedit', 'remotepc', 'remotetv'].indexOf(x.id) - ['vibeedit', 'remotepc', 'remotetv'].indexOf(y.id))
+  tiles.replaceChildren()
   for (const s of d.items) {
+    const dot = s.url ? (s.running ? 'ok' : s.running === false ? 'down' : '') : ''
+    const label = s.url ? (s.running === false ? 'stopped' : 'running') : 'tap to set up'
+    const tile = document.createElement(s.url ? 'a' : 'button')
+    tile.className = `tile${s.url ? '' : ' off'}`
+    if (s.url) tile.href = s.url
+    else {
+      tile.type = 'button'
+      tile.addEventListener('click', () => {
+        $('hprog').open = true
+        $('hprog').scrollIntoView({ block: 'start' })
+      })
+    }
+    const nm = document.createElement('span')
+    nm.className = 'tile-name'
+    nm.textContent = s.name
+    const st = document.createElement('span')
+    st.className = `tile-state ${dot}`
+    st.textContent = label
+    tile.append(nm, st)
+    tiles.append(tile)
+
     const card = document.createElement('section')
     card.className = 'card'
     const top = document.createElement('div')
@@ -209,3 +233,12 @@ registerTab('home', () => {
   loadLaptop().catch((err) => hSay(err.message, true))
   loadServices().catch(() => {})
 })
+
+// the things used most, one tap from Home
+$('qpull').addEventListener('click', () => {
+  showTab('projects')
+  pullAll()
+})
+$('qrestart').addEventListener('click', () => $('eall').click())
+$('qaway').addEventListener('click', () => showTab('away'))
+$('qconsole').addEventListener('click', () => showTab('console'))

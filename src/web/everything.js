@@ -20,6 +20,7 @@ function paintE(state) {
     ul.append(li)
   }
   const bad = state.steps.filter((s) => s.status === 'failed').length
+  if (state.done && !state.steps.some((x) => x.status === 'failed')) setTimeout(() => ($('eprog').hidden = true), 8000) // all good: the strip goes away by itself
   $('enote').textContent = state.done ? (bad ? `Restart finished: ${bad} problem${bad === 1 ? '' : 's'}.` : 'Restart finished: all good.') : 'Restart: working... keep this page open.'
 }
 

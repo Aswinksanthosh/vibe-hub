@@ -12,36 +12,37 @@
 <link rel="manifest" href="manifest.webmanifest" id="manifest">
 </head>
 <body>
-<h1>Vibe Hub</h1>
+<header class="top-bar"><h1>Vibe Hub</h1><span id="hname" class="laptop-tag"></span></header>
 <section id="eprog" class="strip" hidden>
   <div class="strip-row"><span id="enote"></span><button id="etoggle" type="button" class="small">Details</button></div>
   <ul id="esteps" class="steps" hidden></ul>
 </section>
-<nav class="tabs" role="tablist">
-  <button type="button" role="tab" data-tab="home" aria-selected="true">Home</button>
-  <button type="button" role="tab" data-tab="projects" aria-selected="false">Projects</button>
-  <button type="button" role="tab" data-tab="services" aria-selected="false">Services</button>
-  <button type="button" role="tab" data-tab="away" aria-selected="false">Away</button>
-  <button type="button" role="tab" data-tab="console" aria-selected="false">Console</button>
-</nav>
 
 <div id="tab-home">
-  <h2 id="hname" class="laptop"></h2>
-  <p class="hint">One shortcut per laptop: open the other programs from here.</p>
-  <div id="hlist"></div>
-  <section class="card" id="hdev">
-    <div class="top"><span class="name">Paired phones</span></div>
+  <div id="htiles" class="tiles"></div>
+  <div class="quick">
+    <button id="qpull" type="button">Pull all projects</button>
+    <button id="qrestart" type="button">Restart everything</button>
+    <button id="qaway" type="button">Away mode</button>
+    <button id="qconsole" type="button">Console</button>
+  </div>
+  <details class="fold" id="hprog">
+    <summary>Programs: links and start-up</summary>
+    <div id="hlist"></div>
+  </details>
+  <details class="fold" id="hdev">
+    <summary>Paired phones</summary>
     <p class="hint small-hint">A forgotten phone stops working right away. To pair it again, run Pair-Phone on the laptop.</p>
     <div id="hdevlist"></div>
     <p id="hdevnote" class="hint small-hint"></p>
-  </section>
-  <section class="card" id="hme">
-    <div class="top"><span class="name">This laptop</span></div>
+  </details>
+  <details class="fold" id="hme">
+    <summary>This laptop: name and colour</summary>
     <input id="hnameinput" type="text" maxlength="16" autocomplete="off" placeholder="Name of this laptop (for example ROG)">
     <div id="hcolours" class="colours" role="radiogroup" aria-label="Colour"></div>
     <button id="hsave" type="button" class="primary wide">Save name and colour</button>
-    <p id="hnote" class="hint small-hint">The name and colour show on this page and on the shortcut icon. After saving, delete the old shortcut on your phone's home screen and add it again, once, to get the new icon.</p>
-  </section>
+    <p id="hnote" class="hint small-hint">The name and colour show on this page and on the shortcut icon (up to 3 letters, like TUF). After saving, delete the old shortcut on your phone's home screen and add it again, once, to get the new icon.</p>
+  </details>
 </div>
 
 <div id="tab-projects" hidden>
@@ -143,6 +144,13 @@
   </div>
 </div>
 <script src="app.js"></script>
+<nav class="tabs bottom" role="tablist">
+  <button type="button" role="tab" data-tab="home" aria-selected="true">Home</button>
+  <button type="button" role="tab" data-tab="projects" aria-selected="false">Projects</button>
+  <button type="button" role="tab" data-tab="services" aria-selected="false">Services</button>
+  <button type="button" role="tab" data-tab="away" aria-selected="false">Away</button>
+  <button type="button" role="tab" data-tab="console" aria-selected="false">Console</button>
+</nav>
 <script src="tabs.js"></script>
 <script src="home.js"></script>
 <script src="services.js"></script>
