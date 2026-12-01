@@ -11,7 +11,7 @@ import { createAway } from '../src/away.mjs'
 import { createServices, realRun } from '../src/services.mjs'
 import { basename } from 'node:path'
 import { homedir } from 'node:os'
-import { findProjects, pull } from '../src/projects.mjs'
+import { chooseRoot, findProjects, pull } from '../src/projects.mjs'
 import { createUpdateAll, findRemotePc } from '../src/updateall.mjs'
 import { createShell } from '../src/shell.mjs'
 import { existsSync } from 'node:fs'
@@ -21,6 +21,15 @@ const paths = dataPaths()
 if (!existsSync(paths.config)) saveConfig(paths.config, {})
 const config = loadConfig(paths.config)
 const log = (line) => appendLog(paths.log, `${new Date().toISOString()} ${line}`)
+// If the projects folder in the settings holds no Git projects (a different folder on this laptop), use the folder this hub itself
+// lives in: its sibling projects (vibe-edit, remote tv ...) are normally cloned next to it. Without this nothing is ever pulled.
+{
+  const picked = chooseRoot(config.root, config.hide, join(dirname(fileURLToPath(import.meta.url)), '..', '..'))
+  if (picked.changed) {
+    log(`no Git projects in ${config.root}; using ${picked.root} (where this hub lives) instead\n`)
+    config.root = picked.root
+  }
+}
 const auth = createAuth({ file: paths.phones })
 const selfDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 const services = createServices({ ports: { ...config.servicePorts, hub: config.port } })

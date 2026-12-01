@@ -7,7 +7,7 @@ import { after, before, describe, test } from 'node:test'
 import { createAuth } from '../src/auth.mjs'
 import { normalizeConfig } from '../src/config.mjs'
 import { classifyAddress } from '../src/net.mjs'
-import { describe as describeProject, findProjects, pull } from '../src/projects.mjs'
+import { chooseRoot, describe as describeProject, findProjects, pull } from '../src/projects.mjs'
 import { createHub } from '../src/server.mjs'
 
 const env = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' }
@@ -158,5 +158,15 @@ describe('network and settings', () => {
     assert.equal(c.port, 8800)
     assert.deepEqual(c.allow, ['loopback', 'tailscale'])
     assert.ok(c.root.length > 3)
+  })
+})
+
+describe('projects folder fallback', () => {
+  test('an empty or wrong projects folder falls back to the folder the hub lives in', () => {
+    const empty = mkdtempSync(join(tmpdir(), 'empty-'))
+    assert.deepEqual(chooseRoot(empty, [], root), { root, changed: true })
+    assert.deepEqual(chooseRoot(root, [], empty), { root, changed: false }, 'a folder with projects is kept')
+    assert.deepEqual(chooseRoot(empty, [], empty), { root: empty, changed: false }, 'nothing better to use')
+    assert.deepEqual(chooseRoot(join(empty, 'missing'), [], root), { root, changed: true })
   })
 })

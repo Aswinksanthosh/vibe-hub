@@ -61,3 +61,10 @@ export async function pull(root, name) {
   const files = changed ? (await git(dir, ['diff', '--name-only', before.out, after.out])).out.split('\n').filter(Boolean).slice(0, 300) : []
   return { name, ok: r.ok, changed, files, message: tidy(r.ok ? r.out : r.err || r.out) }
 }
+
+/** The folder whose Git projects are listed: the one in the settings, or - when that holds none - the folder this hub lives in
+ *  (its sibling projects are normally cloned next to it). Returns { root, changed }. */
+export function chooseRoot(root, hide, here) {
+  if (findProjects(root, hide).length || !findProjects(here, hide).length) return { root, changed: false }
+  return { root: here, changed: true }
+}
