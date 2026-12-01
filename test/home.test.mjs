@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 import { createAuth } from '../src/auth.mjs'
 import { normalizeConfig } from '../src/config.mjs'
-import { letterOf, makeIcon } from '../src/icon.mjs'
+import { iconText, makeIcon } from '../src/icon.mjs'
 import { createLinks, keyFromPaste } from '../src/links.mjs'
 import { THEMES, resolveTheme } from '../src/themes.mjs'
 import { createHub } from '../src/server.mjs'
@@ -31,14 +31,18 @@ describe('links and themes (pure)', () => {
     assert.ok(THEMES.some((t) => t.id === resolveTheme('nonsense', 'ASUS').id))
   })
   test('the icon is a real PNG of the right size, in the theme colour, with the letter', () => {
-    const png = makeIcon(192, '#ff2bd6', '#0c0716', 'R')
+    const png = makeIcon(192, '#ff2bd6', '#0c0716', 'ROG')
     assert.deepEqual([...png.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
     assert.equal(png.readUInt32BE(16), 192)
     assert.equal(png.readUInt32BE(20), 192)
     assert.notDeepEqual(makeIcon(192, '#9bb35b', '#0c100a', 'R'), png)
     assert.notDeepEqual(makeIcon(192, '#ff2bd6', '#0c0716', 'A'), png)
-    assert.equal(letterOf('  rog strix'), 'R')
-    assert.equal(letterOf('--'), 'V')
+    assert.equal(iconText('Tuf'), 'TUF')
+    assert.equal(iconText('ROG'), 'ROG')
+    assert.equal(iconText('rog strix g16'), 'RSG')
+    assert.equal(iconText('Zephyrus'), 'Z')
+    assert.equal(iconText('--'), 'V')
+    assert.notDeepEqual(makeIcon(192, '#ff8a3d', '#140d08', 'TUF'), makeIcon(192, '#ff8a3d', '#140d08', 'T'))
   })
 })
 

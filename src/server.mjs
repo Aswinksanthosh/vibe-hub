@@ -16,7 +16,7 @@ import { isAllowedAddress } from './net.mjs'
 import { describe as describeProject, findProjects, pull } from './projects.mjs'
 import { APP_ORDER } from './services.mjs'
 import { cleanName, laptopName } from './config.mjs'
-import { letterOf, makeIcon } from './icon.mjs'
+import { iconText, makeIcon } from './icon.mjs'
 import { THEMES, resolveTheme, themeCss } from './themes.mjs'
 import { keyFromPaste } from './links.mjs'
 
@@ -116,7 +116,7 @@ export function createHub({ config, auth, editAuth = null, links = null, saveSet
         const iconSize = { '/icon-192.png': 192, '/icon-512.png': 512, '/apple-touch-icon.png': 180 }[url.pathname]
         if (iconSize) {
           const t = theme()
-          return send(res, 200, makeIcon(iconSize, t.accent, t.bg, letterOf(laptopName(config))), 'image/png')
+          return send(res, 200, makeIcon(iconSize, t.accent, t.bg, iconText(laptopName(config))), 'image/png')
         }
         if (url.pathname === '/manifest.webmanifest') {
           const key = url.searchParams.get('k') ?? ''
