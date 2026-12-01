@@ -144,13 +144,14 @@ export function createHub({ config, auth, links = null, saveSettings = () => {},
         return send(res, 200, { ok: true })
       }
       if (url.pathname === '/api/links/list') {
-        const st = services && (await services.state()).services
+        const sv = services && (await services.state())
+        const st = sv?.services
         const host = String(req.headers.host ?? '').replace(/:\d+$/, '').replace(/^\[|\]$/g, '')
         const items = ['remotepc', 'remotetv', 'vibeedit'].map((id) => {
           const svc = services?.info?.(id)
           const key = links ? links.get(id) : ''
           const s = st?.find((x) => x.id === id)
-          return { id, name: svc?.name ?? id, port: svc?.port ?? 0, running: s ? s.running : null, installed: s ? s.installed : null, url: key && /^[\w.:-]+$/.test(host) && svc ? `http://${host.includes(':') ? `[${host}]` : host}:${svc.port}/?k=${key}` : '' }
+          return { id, name: svc?.name ?? id, port: svc?.port ?? 0, startup: sv?.startup?.[id] ?? null, running: s ? s.running : null, installed: s ? s.installed : null, url: key && /^[\w.:-]+$/.test(host) && svc ? `http://${host.includes(':') ? `[${host}]` : host}:${svc.port}/?k=${key}` : '' }
         })
         return send(res, 200, { items })
       }
@@ -235,6 +236,11 @@ export function createHub({ config, auth, links = null, saveSettings = () => {},
         if (!services) return send(res, 404, { error: 'Not available.' })
         const op = url.pathname.slice('/api/services/'.length)
         if (op === 'state') return send(res, 200, await services.state())
+        if (op === 'startup') {
+          const r = await services.setStartup(String(body.id ?? ''), body.on === true)
+          log(`startup ${body.id} -> ${body.on === true}: ${r.ok ? 'ok' : r.message}\n`)
+          return send(res, r.ok ? 200 : 400, r)
+        }
         if (op === 'restart' || op === 'restart-apps') {
           const r = await services.restartMany(op === 'restart' ? [String(body.id ?? '')] : APP_ORDER)
           if (r.error) return send(res, 409, r)

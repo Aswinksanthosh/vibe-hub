@@ -50,6 +50,28 @@ async function loadServices() {
     badge.textContent = s.running ? 'running' : s.running === false ? (s.installed ? 'stopped' : 'not installed') : ''
     top.append(name, badge)
     card.append(top)
+    if (s.startup !== null && s.startup !== undefined) {
+      const label = document.createElement('label')
+      label.className = 'switch'
+      const box = document.createElement('input')
+      box.type = 'checkbox'
+      box.checked = s.startup
+      const text = document.createElement('span')
+      text.textContent = 'Start when the laptop turns on'
+      label.append(box, text)
+      box.addEventListener('change', async () => {
+        box.disabled = true
+        try {
+          const r = await api('/api/services/startup', { id: s.id, on: box.checked })
+          hSay(r.message)
+        } catch (err) {
+          box.checked = !box.checked
+          hSay(err.message, true)
+        }
+        box.disabled = false
+      })
+      card.append(label)
+    }
     if (s.url) {
       const row = document.createElement('div')
       row.className = 'svc-row'
@@ -93,6 +115,10 @@ async function loadServices() {
     }
     box.append(card)
   }
+  const hub = document.createElement('p')
+  hub.className = 'hint small-hint'
+  hub.textContent = 'Vibe Hub (this page) always starts with the laptop. It has no switch.'
+  box.append(hub)
 }
 
 $('hsave').addEventListener('click', async () => {

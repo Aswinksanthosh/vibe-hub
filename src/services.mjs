@@ -58,7 +58,35 @@ export function createServices({ run = realRun, probe = realProbe, platform = pr
     return { ...base, installed: q.ok || up, running: up }
   }
 
-  const state = async () => ({ supported: platform === 'win32', services: platform === 'win32' ? await Promise.all(list.map(status)) : [] })
+  const switchable = () => list.filter((s) => s.kind !== 'self') // the hub itself is always on: it has no switch
+
+  /** Which programs start when the laptop turns on: { remotepc: true, remotetv: false, ... } (null = not installed / unknown). */
+  async function startup() {
+    const out = Object.fromEntries(switchable().map((s) => [s.id, null]))
+    if (platform !== 'win32') return out
+    const names = switchable().map((s) => psQuote(s.task)).join(',')
+    const r = await run('powershell.exe', psEncoded(`Get-ScheduledTask -TaskName ${names} -ErrorAction SilentlyContinue | ForEach-Object { $_.TaskName + '=' + $_.Settings.Enabled }`), 20_000)
+    if (!r.ok) return out
+    for (const line of r.out.split(/\r?\n/)) {
+      const m = /^(.+?)=(True|False)$/i.exec(line.trim())
+      const svc = m && switchable().find((s) => s.task.toLowerCase() === m[1].toLowerCase())
+      if (svc) out[svc.id] = m[2].toLowerCase() === 'true'
+    }
+    return out
+  }
+
+  /** Turns "start when the laptop turns on" on or off for one program (its scheduled task is enabled or disabled; a program that is running keeps running). */
+  async function setStartup(id, on) {
+    const s = byId(id)
+    if (!s || s.kind === 'self') return { ok: false, message: 'That program has no switch.' }
+    if (platform !== 'win32') return { ok: false, message: 'Only works on Windows.' }
+    const verb = on ? 'Enable' : 'Disable'
+    const r = await run('powershell.exe', psEncoded(`$ErrorActionPreference = 'Stop'\n${verb}-ScheduledTask -TaskName ${psQuote(s.task)} | Out-Null`), 20_000)
+    if (!r.ok) return { ok: false, message: /denied|access/i.test(r.err) ? `${s.name} was installed with administrator rights, so this switch needs them too. Use Console > Admin mode, or switch it in Task Scheduler.` : (r.err || 'Could not change it.').slice(0, 300) }
+    return { ok: true, enabled: on, message: `${s.name} will ${on ? 'start' : 'not start'} when the laptop turns on.` }
+  }
+
+  const state = async () => ({ supported: platform === 'win32', services: platform === 'win32' ? await Promise.all(list.map(status)) : [], startup: await startup() })
 
   async function waitUp(port, tries = 12) {
     for (let i = 0; i < tries; i++) {
@@ -96,5 +124,5 @@ export function createServices({ run = realRun, probe = realProbe, platform = pr
     }
   }
 
-  return { state, info: (id) => { const s = byId(id); return s ? { id: s.id, name: s.name, port: s.port } : null }, restartMany, restartSelf: () => setTimeout(() => exit(75), 500).unref?.(), ids: () => list.map((s) => s.id) }
+  return { state, setStartup, info: (id) => { const s = byId(id); return s ? { id: s.id, name: s.name, port: s.port } : null }, restartMany, restartSelf: () => setTimeout(() => exit(75), 500).unref?.(), ids: () => list.map((s) => s.id) }
 }

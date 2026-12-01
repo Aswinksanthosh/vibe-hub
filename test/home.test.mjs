@@ -51,7 +51,8 @@ describe('home routes', () => {
     saved = []
     config = normalizeConfig({ root: dir, allow: ['loopback'], name: 'ROG', theme: 'neon' })
     const services = {
-      state: async () => ({ supported: true, services: Object.keys(PORTS).map((id) => ({ id, name: NAMES[id], installed: true, running: id !== 'remotetv' })) }),
+      state: async () => ({ supported: true, services: Object.keys(PORTS).map((id) => ({ id, name: NAMES[id], installed: true, running: id !== 'remotetv' })), startup: { remotepc: true, remotetv: false, vibeedit: true } }),
+      setStartup: async (id, on) => (PORTS[id] ? { ok: true, enabled: on, message: 'done' } : { ok: false, message: 'That program has no switch.' }),
       info: (id) => (PORTS[id] ? { id, name: NAMES[id], port: PORTS[id] } : null),
     }
     server = createHub({ config, auth, services, links: createLinks({ file: join(dir, 'links.json') }), saveSettings: (p) => saved.push(p) })
@@ -85,7 +86,7 @@ describe('home routes', () => {
   })
   test('program links: paste once, rebuilt from the address the phone uses now, nothing else is accepted', async () => {
     let list = (await (await call('/api/links/list')).json()).items
-    assert.deepEqual(list.map((i) => [i.id, i.running, i.url]), [['remotepc', true, ''], ['remotetv', false, ''], ['vibeedit', true, '']])
+    assert.deepEqual(list.map((i) => [i.id, i.running, i.url, i.startup]), [['remotepc', true, '', true], ['remotetv', false, '', false], ['vibeedit', true, '', true]])
     const wrong = await call('/api/links/set', { id: 'vibeedit', url: `http://100.1.1.1:8791/?k=${KEY}` })
     assert.equal(wrong.status, 400)
     assert.equal((await call('/api/links/set', { id: 'hub', url: `http://x:8800/?k=${KEY}` })).status, 400)
@@ -96,6 +97,13 @@ describe('home routes', () => {
     assert.equal(readFileSync(join(dir, 'links.json'), 'utf8').includes('100.9.9.9'), false, 'only the key is stored')
     await call('/api/links/clear', { id: 'vibeedit' })
     assert.equal((await (await call('/api/links/list')).json()).items.find((i) => i.id === 'vibeedit').url, '')
+  })
+  test('the start-at-login switch works for programs, never for the hub', async () => {
+    const ok = await call('/api/services/startup', { id: 'remotetv', on: true })
+    assert.equal(ok.status, 200)
+    assert.equal((await ok.json()).enabled, true)
+    assert.equal((await call('/api/services/startup', { id: 'hub', on: false })).status, 400)
+    assert.equal((await call('/api/services/startup', { id: 'remotetv', on: false }, '')).status, 401)
   })
   test('the page has the Home tab, its script and the theme sheet', async () => {
     const html = await (await fetch(`http://127.0.0.1:${port}/`)).text()

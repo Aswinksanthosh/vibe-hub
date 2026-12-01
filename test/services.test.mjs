@@ -62,8 +62,30 @@ describe('services', () => {
   })
   test('not Windows: nothing to restart', async () => {
     const sv = createServices({ ...fake(), platform: 'linux' })
-    assert.deepEqual(await sv.state(), { supported: false, services: [] })
+    assert.deepEqual(await sv.state(), { supported: false, services: [], startup: { remotepc: null, remotetv: null, vibeedit: null } })
     assert.equal((await sv.restartMany(['remotepc'])).results[0].ok, false)
+  })
+  test('start-at-login switches: read from the tasks, set with Enable/Disable, never for the hub', async () => {
+    const calls = []
+    let fail = ''
+    const run = async (file, args) => {
+      const s = decode(args)
+      calls.push(s)
+      if (/Get-ScheduledTask/.test(s)) return { ok: true, out: 'RemortStartPc=True\r\nRemoteTv=False\r\nVibeEdit=True\r\nVibeHub=True', err: '' }
+      return fail ? { ok: false, out: '', err: fail } : { ok: true, out: '', err: '' }
+    }
+    const sv = createServices({ run, probe: async () => true, platform: 'win32' })
+    assert.deepEqual((await sv.state()).startup, { remotepc: true, remotetv: false, vibeedit: true }, 'the hub is not in the list')
+    assert.equal(calls.find((c) => /Get-ScheduledTask/.test(c)).includes('VibeHub'), false)
+    const off = await sv.setStartup('remotetv', false)
+    assert.equal(off.ok, true)
+    assert.match(calls.at(-1), /Disable-ScheduledTask -TaskName 'RemoteTv'/)
+    assert.match((await sv.setStartup('vibeedit', true)).message, /will start/)
+    assert.match(calls.at(-1), /Enable-ScheduledTask -TaskName 'VibeEdit'/)
+    assert.equal((await sv.setStartup('hub', false)).ok, false, 'the hub is always on')
+    assert.equal((await sv.setStartup('../x', false)).ok, false)
+    fail = 'Access is denied.'
+    assert.match((await sv.setStartup('remotepc', false)).message, /administrator/)
   })
   test('restarts a program and checks it answers again', async () => {
     const f = fake({ up: [] })
