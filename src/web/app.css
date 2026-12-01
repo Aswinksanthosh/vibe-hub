@@ -94,3 +94,8 @@ button.small { min-height:36px; padding:6px 12px; font-size:.9rem; }
 .file-info { flex:1; padding:10px 12px; background:var(--bg); border:1px solid var(--line); border-radius:10px; overflow-wrap:anywhere; }
 .rep-row button { width:auto; flex:none; align-self:center; margin-top:0; }
 .rep-row .file-info { min-width:0; }
+.strip { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:6px 8px 6px 12px; margin:8px 0; font-size:.85rem; color:var(--dim); }
+.strip-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.strip-row button { width:auto; flex:none; min-height:30px; padding:2px 10px; }
+.strip .steps { margin:6px 0 2px; font-size:.85rem; }
+.strip .steps li { padding:5px 0; }

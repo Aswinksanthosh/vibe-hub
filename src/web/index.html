@@ -13,11 +13,9 @@
 </head>
 <body>
 <h1>Vibe Hub</h1>
-<button id="eall" type="button" class="primary wide">Restart everything</button>
-<p class="hint small-hint">Pulls the newest code for every project and restarts Remote PC, Remote TV, Vibe Edit and this hub.</p>
-<section id="eprog" class="card" hidden>
-  <ul id="esteps" class="steps"></ul>
-  <p id="enote" class="hint small-hint"></p>
+<section id="eprog" class="strip" hidden>
+  <div class="strip-row"><span id="enote"></span><button id="etoggle" type="button" class="small">Details</button></div>
+  <ul id="esteps" class="steps" hidden></ul>
 </section>
 <nav class="tabs" role="tablist">
   <button type="button" role="tab" data-tab="home" aria-selected="true">Home</button>
@@ -56,6 +54,8 @@
 </div>
 
 <div id="tab-services" hidden>
+  <div class="bar"><button id="eall" type="button" class="primary small">Restart everything</button></div>
+  <p class="hint small-hint">Pulls the newest code for every project, then restarts Remote PC, Remote TV, Vibe Edit and this hub (about half a minute).</p>
   <p class="hint">The programs that run in the background on the laptop (Tailscale is left alone). They start by themselves when you sign in; restart them here if one stops answering.</p>
   <div class="bar"><button id="sapps" type="button" class="primary">Restart apps</button></div>
   <p id="sstatus" role="status"></p>

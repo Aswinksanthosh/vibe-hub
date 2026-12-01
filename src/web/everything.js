@@ -19,7 +19,8 @@ function paintE(state) {
     }
     ul.append(li)
   }
-  $('enote').textContent = state.done ? (state.notes?.length ? state.notes.join(' ') : state.steps.some((s) => s.status === 'failed') ? 'Finished, with problems (see the crosses).' : 'All done.') : 'Working... keep this page open.'
+  const bad = state.steps.filter((s) => s.status === 'failed').length
+  $('enote').textContent = state.done ? (bad ? `Restart finished: ${bad} problem${bad === 1 ? '' : 's'}.` : 'Restart finished: all good.') : 'Restart: working... keep this page open.'
 }
 
 async function watchE() {
@@ -36,7 +37,7 @@ async function watchE() {
       }
     } catch {
       lost++
-      $('enote').textContent = `Waiting for the laptop to answer again (the hub is restarting)... ${lost * 2}s`
+      $('enote').textContent = `Restart: waiting for the hub (${lost * 2}s)...`
       if (lost > 40) return void ($('enote').textContent = 'The hub did not answer for a while. Reload this page; if it stays down, check the laptop.')
     }
   }
@@ -56,8 +57,7 @@ async function startRun(body, question) {
   try {
     await api('/api/everything/start', body)
     $('eprog').hidden = false
-    $('enote').textContent = 'Starting...'
-    $('eprog').scrollIntoView({ block: 'start' })
+    $('enote').textContent = 'Restart: starting...'
     await watchE()
   } catch (err) {
     $('eprog').hidden = false
@@ -68,6 +68,10 @@ async function startRun(body, question) {
   eBusy = false
 }
 
+$('etoggle').addEventListener('click', () => {
+  $('esteps').hidden = !$('esteps').hidden
+  $('etoggle').textContent = $('esteps').hidden ? 'Details' : 'Hide'
+})
 $('eall').addEventListener('click', () => startRun({}, 'Pull the newest code for every project and restart Remote PC, Remote TV, Vibe Edit and this hub? They are unavailable for about half a minute.'))
 
 // If an update is already running (or just finished) when the page opens, show it.
