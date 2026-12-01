@@ -46,7 +46,25 @@ function paint(p) {
     btn.textContent = 'Pull'
     const result = document.createElement('div')
     result.className = 'result'
-    el.append(top, meta, btn, result)
+    el.append(top, meta, btn)
+    if (p.service) {
+      // A project that runs as a background program also gets Restart and Update & restart (shown in the progress card at the top).
+      const row = document.createElement('div')
+      row.className = 'row svc-row'
+      const restart = document.createElement('button')
+      restart.type = 'button'
+      restart.className = 'pbtn'
+      restart.textContent = 'Restart'
+      restart.addEventListener('click', () => startRun({ only: p.name, pull: false }, `Restart ${p.name}? It is unavailable for about half a minute.`))
+      const both = document.createElement('button')
+      both.type = 'button'
+      both.className = 'pbtn primary'
+      both.textContent = 'Update & restart'
+      both.addEventListener('click', () => startRun({ only: p.name }, `Pull the newest code for ${p.name} and restart it? It is unavailable for about half a minute.`))
+      row.append(restart, both)
+      el.append(row)
+    }
+    el.append(result)
     btn.addEventListener('click', () => pullOne(p.name))
     list.append(el)
     c = { el, name, badge, meta, btn, result }

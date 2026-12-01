@@ -20,6 +20,15 @@ One button: **pulls the newest code for every project, updates Remote PC, restar
 
 Not touched: Tailscale, and the **admin helper** (only an administrator can restart it). If the pull brought new admin helper code, a note says to run `vibe-hub`'s Install.cmd once. Everything is unavailable for about half a minute, so it asks first.
 
+### Per project: Restart and Update & restart
+
+Each project card has **Pull** (update the code only). A project that runs as a background program (**Remote PC**, **Remote TV**, **Vibe Edit**, **Vibe Hub**) also has:
+
+- **Restart**: restarts just that program (no pull).
+- **Update & restart**: pulls just that project, then restarts just that program. For Remote PC the update uses its own updater (which restarts it); for Vibe Hub the page reloads when it comes back.
+
+Both show their steps in the same progress panel at the top as "Restart everything". A project that is not a program (for example French-Notes) only has Pull.
+
 ## Services tab: restart the background programs
 
 Shows a light for **Remote PC**, **Remote TV**, **Vibe Edit** and **Vibe Hub** (running / stopped / not installed) with a **Restart** (or **Start**) button each, and **Restart apps** for all three (the hub itself last, then it comes back by itself; the page waits and reconnects).

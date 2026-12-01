@@ -44,6 +44,7 @@ function make({ pulls = {}, remotePcDir = '/rp', runOk = true, restartFail = [],
       return { ok: runOk, out: runOk ? 'Updated to abc1234.' : 'download failed' }
     },
     services, statePath, selfName: 'vibe-hub',
+    serviceOf: (n) => ({ RemotePc: 'remotepc', RemoteTv: 'remotetv', 'vibe-edit': 'vibeedit', 'vibe-hub': 'hub' })[n] ?? null,
   })
   return { ua, calls, statePath, stateAtHubRestart: () => stateAtHubRestart }
 }
@@ -140,6 +141,64 @@ describe('restart everything', () => {
   })
 })
 
+describe('restart or update one project', () => {
+  test('Update & restart for a normal program: pulls only that project and restarts only that program', async () => {
+    const { ua, calls } = make()
+    assert.deepEqual(ua.start({ only: 'RemoteTv' }), { started: true })
+    const st = await finished(ua)
+    assert.deepEqual(calls, ['pull:RemoteTv', 'restart:remotetv'])
+    assert.deepEqual(st.steps.map((x) => x.label), ['Pull RemoteTv', 'Restart Remote TV'])
+    assert.equal(st.only, 'RemoteTv')
+    assert.ok(!calls.includes('exit75'), 'the hub is not restarted')
+  })
+  test('Restart only: nothing is pulled', async () => {
+    const { ua, calls } = make()
+    ua.start({ only: 'vibe-edit', pull: false })
+    const st = await finished(ua)
+    assert.deepEqual(calls, ['restart:vibeedit'])
+    assert.deepEqual(st.steps.map((x) => x.label), ['Restart Vibe Edit'])
+  })
+  test('Remote PC: update uses its own updater (which restarts it); restart-only restarts it the normal way', async () => {
+    const a = make()
+    a.ua.start({ only: 'RemotePc' })
+    const sa = await finished(a.ua)
+    assert.deepEqual(a.calls, ['pull:RemotePc', `updater:${join('/rp', 'bin', 'update.mjs')}@/rp`])
+    assert.ok(sa.steps.some((x) => x.label === 'Restart Remote PC' && /updater restarted/.test(x.message)))
+    const b = make()
+    b.ua.start({ only: 'RemotePc', pull: false })
+    await finished(b.ua)
+    assert.deepEqual(b.calls, ['restart:remotepc'], 'no updater, no pull')
+    const c = make({ runOk: false })
+    c.ua.start({ only: 'RemotePc' })
+    await finished(c.ua)
+    assert.deepEqual(c.calls.slice(-1), ['restart:remotepc'], 'a failed updater still ends with a normal restart')
+  })
+  test('the hub itself: pulled, then restarted last (only after the result is saved)', async () => {
+    const m = make()
+    m.ua.start({ only: 'vibe-hub' })
+    const st = await finished(m.ua)
+    assert.deepEqual(m.calls, ['pull:vibe-hub', 'restart:hub', 'exit75'])
+    assert.equal(m.stateAtHubRestart().done, true)
+    assert.ok(st.steps.some((x) => /Restart Vibe Hub/.test(x.label)))
+  })
+  test('a project that is not a program is only pulled, with a clear note', async () => {
+    const { ua, calls } = make({ names: ['French-Notes', 'RemoteTv'] })
+    ua.start({ only: 'French-Notes' })
+    const st = await finished(ua)
+    assert.deepEqual(calls, ['pull:French-Notes'])
+    assert.equal(st.steps.at(-1).status, 'skipped')
+    assert.match(st.steps.at(-1).message, /nothing to restart/)
+  })
+  test('an unknown project is refused and nothing runs; one run at a time still applies', async () => {
+    const m = make({ delay: 60 })
+    assert.deepEqual(m.ua.start({ only: '../x' }), { error: 'Unknown project.' })
+    assert.deepEqual(m.ua.start({ only: 'RemoteTv' }), { started: true })
+    assert.deepEqual(m.ua.start({ only: 'vibe-edit' }), { error: 'Already running.' })
+    await finished(m.ua)
+    assert.deepEqual(m.calls, ['pull:RemoteTv', 'restart:remotetv'])
+  })
+})
+
 describe('finding Remote PC', () => {
   test('only the folder whose package is remortstartpc and that has the updater', () => {
     const root = tmp()
@@ -170,6 +229,11 @@ describe('restart everything api', () => {
   test('needs a paired phone', async () => {
     assert.equal((await call('/api/everything/start', '')).status, 401)
     assert.equal((await call('/api/everything/status', '')).status, 401)
+  })
+  test('one project: names are checked against the real project list', async () => {
+    const r = await fetch(`http://127.0.0.1:${port}/api/everything/start`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` }, body: JSON.stringify({ only: '../../etc' }) })
+    assert.equal(r.status, 409)
+    assert.match((await r.json()).error, /Unknown project/)
   })
   test('start, watch, and a second start while running is refused', async () => {
     assert.equal((await (await call('/api/everything/status')).json()).state, null)

@@ -1,5 +1,5 @@
 /**
- * "Restart everything": pull the newest code of every project, update Remote PC with its own updater, restart the
+ * "Restart everything" (or the same for ONE project): pull the newest code of every project, update Remote PC with its own updater, restart the
  * programs, and the hub itself last. It runs in the background and writes its progress to a file, so the phone can
  * keep watching it even while the hub restarts. Every command is a fixed one; the phone only presses the button.
  *
@@ -59,7 +59,7 @@ export function runNode(script, cwd, timeoutMs = 180_000) {
   })
 }
 
-export function createUpdateAll({ names, pull, remotePc, run = runNode, services, statePath, selfName = '', now = Date.now, log = () => {} }) {
+export function createUpdateAll({ names, pull, remotePc, run = runNode, services, statePath, selfName = '', serviceOf = () => null, now = Date.now, log = () => {} }) {
   let state = readJson(statePath, null)
   if (state?.running) {
     // A previous run was cut off (the hub or the laptop stopped): do not show "working" forever.
@@ -81,63 +81,76 @@ export function createUpdateAll({ names, pull, remotePc, run = runNode, services
     }
   }
 
-  async function go() {
+  const LABEL = { remotepc: 'Remote PC', remotetv: 'Remote TV', vibeedit: 'Vibe Edit', hub: 'Vibe Hub' }
+
+  /**
+   * opts.only = one project's folder name: do it for that project alone (pull it, then restart its program).
+   * opts.pull = false: only restart (no pull). With no `only` it is the whole "Restart everything".
+   */
+  async function go(opts = {}) {
+    const only = opts.only || ''
+    const doPull = opts.pull !== false
     const notes = []
     let remotePcHandled = false
-    for (const name of names()) {
-      const done = step(`Pull ${name}`)
-      let r
-      try {
-        r = await pull(name)
-      } catch (e) {
-        r = { ok: false, message: e.message }
+    const svc = only ? serviceOf(only) : null // the program this project runs as, if any
+
+    if (doPull) {
+      for (const name of only ? names().filter((n) => n === only) : names()) {
+        const done = step(`Pull ${name}`)
+        let r
+        try {
+          r = await pull(name)
+        } catch (e) {
+          r = { ok: false, message: e.message }
+        }
+        done(r.ok ? 'ok' : 'failed', r.ok ? (r.changed ? 'Updated.' : 'Already up to date.') : r.message)
+        if (r.ok && r.changed && name === selfName && (r.files ?? []).some(ADMIN_FILES)) notes.push('The admin helper has new code. Run vibe-hub\'s Install.cmd once on the laptop to load it (only an administrator can restart it).')
       }
-      done(r.ok ? 'ok' : 'failed', r.ok ? (r.changed ? 'Updated.' : 'Already up to date.') : r.message)
-      if (r.ok && r.changed && name === selfName && (r.files ?? []).some(ADMIN_FILES)) notes.push('The admin helper has new code. Run vibe-hub\'s Install.cmd once on the laptop to load it (only an administrator can restart it).')
-    }
-
-    const dir = remotePc()
-    const upd = step('Update Remote PC (its own updater)')
-    if (!dir) upd('skipped', 'The Remote PC folder was not found next to the other projects.')
-    else {
-      const r = await run(join(dir, 'bin', 'update.mjs'), dir)
-      remotePcHandled = r.ok
-      upd(r.ok ? 'ok' : 'failed', r.ok ? (r.out || 'Done.') : r.out || 'Its updater failed.')
-    }
-
-    const others = ['remotetv', 'vibeedit', ...(remotePcHandled ? [] : ['remotepc'])]
-    const restarted = await services.restartMany(others)
-    if (restarted.error) {
-      const s = step('Restart programs')
-      s('failed', restarted.error)
-    } else {
-      for (const r of restarted.results) {
-        const s = step(`Restart ${r.id === 'remotetv' ? 'Remote TV' : r.id === 'vibeedit' ? 'Vibe Edit' : r.id === 'remotepc' ? 'Remote PC' : r.id}`)
-        s(r.ok ? 'ok' : 'failed', r.message)
+      // Remote PC runs from its own installed copy, so it is updated with its own updater (which also restarts it).
+      if (!only || svc === 'remotepc') {
+        const dir = remotePc()
+        const upd = step('Update Remote PC (its own updater)')
+        if (!dir) upd('skipped', 'The Remote PC folder was not found next to the other projects.')
+        else {
+          const r = await run(join(dir, 'bin', 'update.mjs'), dir)
+          remotePcHandled = r.ok
+          upd(r.ok ? 'ok' : 'failed', r.ok ? (r.out || 'Done.') : r.out || 'Its updater failed.')
+        }
       }
     }
-    if (remotePcHandled) {
-      const s = step('Restart Remote PC')
-      s('ok', 'Its updater restarted it.')
+
+    let others
+    if (only) others = svc && svc !== 'hub' && !remotePcHandled ? [svc] : []
+    else others = ['remotetv', 'vibeedit', ...(remotePcHandled ? [] : ['remotepc'])]
+    if (others.length) {
+      const restarted = await services.restartMany(others)
+      if (restarted.error) step('Restart programs')('failed', restarted.error)
+      else for (const r of restarted.results) step(`Restart ${LABEL[r.id] ?? r.id}`)(r.ok ? 'ok' : 'failed', r.message)
     }
+    if (remotePcHandled) step('Restart Remote PC')('ok', 'Its updater restarted it.')
+    if (only && !svc) step('Restart')('skipped', 'This project is not a program that runs in the background, so there is nothing to restart.')
+
     state.notes = notes
-    const hub = step('Restart Vibe Hub (this page reloads in a few seconds)')
-    hub('ok', 'Restarting now.')
+    const restartsHub = !only || svc === 'hub'
+    if (restartsHub) step('Restart Vibe Hub (this page reloads in a few seconds)')('ok', 'Restarting now.')
     state.done = true
     state.finishedAt = now()
     save()
-    log(`update-all done: ${state.steps.map((x) => `${x.label}=${x.status}`).join(', ')}\n`)
-    const self = await services.restartMany(['hub'])
-    if (self.selfRestart) services.restartSelf()
+    log(`update-all${only ? ` (${only})` : ''} done: ${state.steps.map((x) => `${x.label}=${x.status}`).join(', ')}\n`)
+    if (restartsHub) {
+      const self = await services.restartMany(['hub'])
+      if (self.selfRestart) services.restartSelf()
+    }
   }
 
-  /** Starts it in the background. Returns { error } if one is already running. */
-  function start() {
+  /** Starts it in the background. Returns { error } if one is already running, or if `only` is not a project. */
+  function start(opts = {}) {
     if (running) return { error: 'Already running.' }
+    if (opts.only && !names().includes(opts.only)) return { error: 'Unknown project.' }
     running = true
-    state = { running: true, startedAt: now(), done: false, steps: [], notes: [] }
+    state = { running: true, startedAt: now(), done: false, only: opts.only || '', steps: [], notes: [] }
     save()
-    go()
+    go(opts)
       .catch((e) => {
         const s = step('Unexpected problem')
         s('failed', String(e.message).slice(0, 200))

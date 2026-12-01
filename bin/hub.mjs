@@ -34,8 +34,12 @@ const adminCall = async (op, body) => {
 }
 const away = createAway({ run: realRun, statePath: join(paths.dir, 'away.json'), log })
 const names = () => findProjects(config.root, config.hide)
-const updateAll = createUpdateAll({ names, pull: (n) => pull(config.root, n), remotePc: () => findRemotePc(config.root, names()), services, statePath: join(paths.dir, 'update-all.json'), selfName: basename(selfDir), log })
-const server = createHub({ config, auth, services, shell, adminCall, away, updateAll, log, selfDir })
+// Which program a project folder runs as (the folder names the owner's projects normally have; Remote PC is also found by its package).
+const SERVICE_BY_FOLDER = { remotepc: 'remotepc', remortstartpc: 'remotepc', remotetv: 'remotetv', 'vibe-edit': 'vibeedit', vibeedit: 'vibeedit', 'vibe-hub': 'hub', vibehub: 'hub' }
+const remotePcDir = () => findRemotePc(config.root, names())
+const serviceOf = (n) => SERVICE_BY_FOLDER[n.toLowerCase()] ?? (remotePcDir() && basename(remotePcDir()) === n ? 'remotepc' : null)
+const updateAll = createUpdateAll({ names, pull: (n) => pull(config.root, n), remotePc: remotePcDir, services, statePath: join(paths.dir, 'update-all.json'), selfName: basename(selfDir), serviceOf, log })
+const server = createHub({ config, auth, services, shell, adminCall, away, updateAll, serviceOf, log, selfDir })
 server.on('error', (err) => {
   if (err.code === 'EADDRINUSE') process.exit(0)
   log(`server error: ${err.message}\n`)

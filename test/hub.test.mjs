@@ -113,6 +113,18 @@ describe('server', () => {
     await new Promise((r) => setTimeout(r, 800))
     assert.deepEqual(exited, [75])
   })
+  test('each project says which background program it runs as (or none), so the page can show Restart buttons', async () => {
+    const auth2 = createAuth({ file: join(base, 'phones2.json') })
+    const key2 = auth2.add('t').key
+    const hub = createHub({ config: normalizeConfig({ root, allow: ['loopback'] }), auth: auth2, serviceOf: (n) => (n === 'alpha' ? 'remotetv' : null) })
+    await new Promise((r) => hub.listen(0, '127.0.0.1', r))
+    try {
+      const res = await fetch(`http://127.0.0.1:${hub.address().port}/api/projects`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key2}` }, body: '{}' })
+      assert.deepEqual((await res.json()).projects.map((p) => [p.name, p.service]), [['alpha', 'remotetv'], ['beta', null]])
+    } finally {
+      hub.close()
+    }
+  })
   test('the page files and manifest are served, with a strict policy', async () => {
     const res = await fetch(`http://127.0.0.1:${port}/`)
     assert.equal(res.status, 200)

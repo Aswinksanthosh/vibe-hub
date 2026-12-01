@@ -13,7 +13,7 @@ import { createServer } from 'node:http'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isAllowedAddress } from './net.mjs'
-import { describe, findProjects, pull } from './projects.mjs'
+import { describe as describeProject, findProjects, pull } from './projects.mjs'
 import { APP_ORDER } from './services.mjs'
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), 'web')
@@ -68,7 +68,7 @@ function readBody(req) {
 }
 
 /** `selfDir`: the folder this program runs from. Pulling it restarts the program (the launcher starts it again). */
-export function createHub({ config, auth, services = null, shell = null, adminCall = null, away = null, updateAll = null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
+export function createHub({ config, auth, services = null, shell = null, adminCall = null, away = null, updateAll = null, serviceOf = () => null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
   const busy = new Set()
   const files = Object.fromEntries(Object.entries(FILES).map(([p, [f, type]]) => [p, { body: readFileSync(join(WEB, f)), type }]))
   const known = () => findProjects(config.root, config.hide)
@@ -123,8 +123,9 @@ export function createHub({ config, auth, services = null, shell = null, adminCa
         if (!updateAll) return send(res, 404, { error: 'Not available.' })
         const op = url.pathname.slice('/api/everything/'.length)
         if (op === 'start') {
-          const r = updateAll.start()
-          log(r.error ? `restart everything refused: ${r.error}\n` : 'restart everything started\n')
+          const only = body.only === undefined ? '' : String(body.only)
+          const r = updateAll.start({ only, pull: body.pull !== false })
+          log(r.error ? `restart refused: ${r.error}\n` : `restart started${only ? ` for ${only}` : ' for everything'}${body.pull === false ? ' (no pull)' : ''}\n`)
           return send(res, r.error ? 409 : 200, r)
         }
         if (op === 'status') return send(res, 200, { state: updateAll.status() })
@@ -198,21 +199,21 @@ export function createHub({ config, auth, services = null, shell = null, adminCa
       if (url.pathname === '/api/projects') {
         const names = known()
         const list = []
-        for (let i = 0; i < names.length; i += 4) list.push(...(await Promise.all(names.slice(i, i + 4).map((n) => describe(config.root, n, body.fetch === true)))))
+        for (let i = 0; i < names.length; i += 4) list.push(...(await Promise.all(names.slice(i, i + 4).map(async (n) => ({ ...(await describeProject(config.root, n, body.fetch === true)), service: serviceOf(n) })))))
         return send(res, 200, { root: config.root, projects: list })
       }
       if (url.pathname === '/api/pull') {
         const name = String(body.name ?? '')
         if (!known().includes(name)) return send(res, 404, { error: 'Unknown project.' })
         const r = await pullOne(name)
-        const info = await describe(config.root, name, false)
+        const info = { ...(await describeProject(config.root, name, false)), service: serviceOf(name) }
         send(res, 200, { result: r, project: info })
         return restartSoon([r])
       }
       if (url.pathname === '/api/pull-all') {
         const results = []
         for (const name of known()) results.push(await pullOne(name))
-        const projects = await Promise.all(known().map((n) => describe(config.root, n, false)))
+        const projects = await Promise.all(known().map(async (n) => ({ ...(await describeProject(config.root, n, false)), service: serviceOf(n) })))
         send(res, 200, { results, projects })
         return restartSoon(results)
       }

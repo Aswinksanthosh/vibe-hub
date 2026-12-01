@@ -42,33 +42,42 @@ async function watchE() {
   }
 }
 
-$('eall').addEventListener('click', async () => {
+function lockE(on) {
+  $('eall').disabled = on
+  document.querySelectorAll('.pbtn').forEach((b) => (b.disabled = on))
+}
+
+/** Starts a run on the laptop: the whole thing (body {}) or one project (body { only, pull }). Shows the progress at the top. */
+async function startRun(body, question) {
   if (eBusy) return
-  if (!confirm('Pull the newest code for every project and restart Remote PC, Remote TV, Vibe Edit and this hub? They are unavailable for about half a minute.')) return
+  if (!confirm(question)) return
   eBusy = true
-  $('eall').disabled = true
+  lockE(true)
   try {
-    await api('/api/everything/start')
+    await api('/api/everything/start', body)
     $('eprog').hidden = false
     $('enote').textContent = 'Starting...'
+    $('eprog').scrollIntoView({ block: 'start' })
     await watchE()
   } catch (err) {
     $('eprog').hidden = false
     $('esteps').replaceChildren()
     $('enote').textContent = err.message
   }
-  $('eall').disabled = false
+  lockE(false)
   eBusy = false
-})
+}
+
+$('eall').addEventListener('click', () => startRun({}, 'Pull the newest code for every project and restart Remote PC, Remote TV, Vibe Edit and this hub? They are unavailable for about half a minute.'))
 
 // If an update is already running (or just finished) when the page opens, show it.
 api('/api/everything/status').then(({ state }) => {
   if (state && state.running) {
     eBusy = true
-    $('eall').disabled = true
+    lockE(true)
     paintE(state)
     watchE().then(() => {
-      $('eall').disabled = false
+      lockE(false)
       eBusy = false
     })
   } else if (state && state.done && Date.now() - state.finishedAt < 10 * 60_000) paintE(state)
