@@ -43,6 +43,7 @@ const HEADERS = {
   'Cache-Control': 'no-store',
 }
 const MAX_BODY = 4096
+const HUB_LINK_LABEL = 'Vibe Hub link'
 const SAME = process.platform === 'win32' ? (s) => s.toLowerCase() : (s) => s
 
 const send = (res, status, body, type = 'application/json; charset=utf-8') => {
@@ -140,7 +141,10 @@ export function createHub({ config, auth, editAuth = null, links = null, saveSet
         if (op === 'list') return send(res, 200, { thisId: who.id, apps: Object.entries(apps).map(([id, a]) => ({ id, name: id === 'hub' ? 'Vibe Hub' : 'Vibe Edit', phones: a ? a.list() : [] })) })
         if (op === 'forget' || op === 'forget-all') {
           if (!target) return send(res, 400, { error: 'Unknown program.' })
+          const before = body.app === 'edit' ? target.list() : []
           const n = op === 'forget' ? target.forget(String(body.id ?? '')) : target.forgetAll()
+          // the hub's own "Open Vibe Edit" key is one of Vibe Edit's paired phones: when it is forgotten the saved link is dead too
+          if (body.app === 'edit' && links && (op === 'forget-all' || before.some((p) => p.id === String(body.id ?? '') && p.label === HUB_LINK_LABEL))) links.clear('vibeedit')
           log(`devices: ${op} in ${body.app} (${n})\n`)
           return send(res, 200, { forgot: n })
         }
@@ -165,9 +169,21 @@ export function createHub({ config, auth, editAuth = null, links = null, saveSet
           const svc = services?.info?.(id)
           const key = links ? links.get(id) : ''
           const s = st?.find((x) => x.id === id)
-          return { id, name: svc?.name ?? id, port: svc?.port ?? 0, startup: sv?.startup?.[id] ?? null, running: s ? s.running : null, installed: s ? s.installed : null, url: key && /^[\w.:-]+$/.test(host) && svc ? `http://${host.includes(':') ? `[${host}]` : host}:${svc.port}/?k=${key}` : '' }
+          return { id, name: svc?.name ?? id, port: svc?.port ?? 0, startup: sv?.startup?.[id] ?? null, auto: id === 'vibeedit' && Boolean(editAuth), running: s ? s.running : null, installed: s ? s.installed : null, url: key && /^[\w.:-]+$/.test(host) && svc ? `http://${host.includes(':') ? `[${host}]` : host}:${svc.port}/?k=${key}` : '' }
         })
         return send(res, 200, { items })
+      }
+      if (url.pathname === '/api/links/auto') {
+        // Vibe Edit lives on this laptop: the hub pairs itself there, so its Open button works without pasting anything
+        if (!links || !editAuth || String(body.id ?? '') !== 'vibeedit') return send(res, 400, { error: 'This one cannot be set up automatically. Paste its address instead.' })
+        try {
+          const { key } = editAuth.add(HUB_LINK_LABEL)
+          links.set('vibeedit', key)
+        } catch (err) {
+          return send(res, 400, { error: err.message })
+        }
+        log('link set up automatically for vibeedit\n')
+        return send(res, 200, { ok: true })
       }
       if (url.pathname === '/api/links/set' || url.pathname === '/api/links/clear') {
         const id = String(body.id ?? '')

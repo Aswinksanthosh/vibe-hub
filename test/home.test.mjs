@@ -123,6 +123,21 @@ describe('home routes', () => {
     assert.equal(editAuth.list().length, 0)
     assert.equal(hubAuth.list().length, 1, 'the hub\'s own phones were not touched')
   })
+  test('Vibe Edit\'s Open button can be set up automatically (the hub pairs itself there), and dies with its pairing', async () => {
+    const items = (await (await call('/api/links/list')).json()).items
+    assert.deepEqual(items.map((i) => [i.id, i.auto]), [['remotepc', false], ['remotetv', false], ['vibeedit', true]])
+    assert.equal((await call('/api/links/auto', { id: 'remotepc' })).status, 400, 'only Vibe Edit')
+    const before = editAuth.list().length
+    assert.equal((await call('/api/links/auto', { id: 'vibeedit' })).status, 200)
+    assert.equal(editAuth.list().length, before + 1)
+    const url = (await (await call('/api/links/list')).json()).items.find((i) => i.id === 'vibeedit').url
+    assert.match(url, /^http:\/\/127\.0\.0\.1:8802\/\?k=[\w-]{20,}$/)
+    const k = url.split('k=')[1]
+    assert.equal(editAuth.verify('1.1.1.1', k).ok, true, 'the key really works in Vibe Edit')
+    const mine = editAuth.list().find((p) => p.label === 'Vibe Hub link')
+    await call('/api/devices/forget', { app: 'edit', id: mine.id })
+    assert.equal((await (await call('/api/links/list')).json()).items.find((i) => i.id === 'vibeedit').url, '', 'forgotten: the dead link is removed')
+  })
   test('the page has the Home tab, its script and the theme sheet', async () => {
     const html = await (await fetch(`http://127.0.0.1:${port}/`)).text()
     assert.match(html, /data-tab="home"/)

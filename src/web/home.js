@@ -91,6 +91,24 @@ async function loadServices() {
         loadServices()
       })
     } else {
+      if (s.auto) {
+        const auto = document.createElement('button')
+        auto.type = 'button'
+        auto.className = 'primary wide'
+        auto.textContent = `Set up the Open button for ${s.name} (automatic)`
+        auto.addEventListener('click', async () => {
+          auto.disabled = true
+          try {
+            await api('/api/links/auto', { id: s.id })
+            loadServices()
+            loadDevices().catch(() => {})
+          } catch (err) {
+            auto.disabled = false
+            hSay(err.message, true)
+          }
+        })
+        card.append(auto)
+      }
       const input = document.createElement('input')
       input.type = 'text'
       input.autocomplete = 'off'
