@@ -22,3 +22,8 @@ The owner vibe-codes from a phone and wants short answers, few tokens, and quest
 ## Restart everything
 
 - `src/updateall.mjs`: fixed steps only (pull --ff-only in the hub's own project list, Remote PC's OWN updater `bin/update.mjs` found by its package name, restart Remote TV / Vibe Edit, the hub last). Progress is written to `update-all.json` BEFORE the hub restarts itself so the phone can read the result afterwards; a stale "running" state from a cut-off run is closed on startup. Never change RemotePc's code from here; never restart Tailscale or the admin helper from this button. The same run can be limited to ONE project (`start({ only, pull })`: `only` must be a name from the hub's own project list; `serviceOf` in bin/hub.mjs maps folder names to programs); a project that is not a program is only pulled.
+
+## One icon per laptop (Home tab) and colour themes
+
+- Home tab (`src/web/home.js`, routes `/api/links/*`, `/api/laptop/*`): one shortcut per laptop. Buttons open Remote PC / Remote TV / Vibe Edit. Each program has its own pairing key, so the owner pastes its address ONCE; only the KEY is stored (`~/.vibehub/links.json`, never in GitHub) and only if the pasted address uses that program's own port (`links.keyFromPaste`). The link is rebuilt from the address the phone uses now + the program's fixed port (`services.info`), so a phone can never make the hub point anywhere else. The hub itself cannot be linked.
+- Name and colour of the laptop (`config.name`, `config.theme`; `src/themes.mjs`): `/theme.css`, the manifest name and the icons (`src/icon.mjs`, drawn from scratch: rounded square in the accent colour + the first letter) all follow them. `auto` picks a colour from the laptop name. Never edit RemotePc/RemoteTv for this.

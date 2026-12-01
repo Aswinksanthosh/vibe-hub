@@ -15,6 +15,10 @@ import { fileURLToPath } from 'node:url'
 import { isAllowedAddress } from './net.mjs'
 import { describe as describeProject, findProjects, pull } from './projects.mjs'
 import { APP_ORDER } from './services.mjs'
+import { cleanName, laptopName } from './config.mjs'
+import { letterOf, makeIcon } from './icon.mjs'
+import { THEMES, resolveTheme, themeCss } from './themes.mjs'
+import { keyFromPaste } from './links.mjs'
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), 'web')
 const FILES = {
@@ -26,6 +30,7 @@ const FILES = {
   '/console.js': ['console.js', 'text/javascript; charset=utf-8'],
   '/away.js': ['away.js', 'text/javascript; charset=utf-8'],
   '/everything.js': ['everything.js', 'text/javascript; charset=utf-8'],
+  '/home.js': ['home.js', 'text/javascript; charset=utf-8'],
   '/icon.svg': ['icon.svg', 'image/svg+xml'],
   '/icon-192.png': ['icon-192.png', 'image/png'],
   '/icon-512.png': ['icon-512.png', 'image/png'],
@@ -68,7 +73,7 @@ function readBody(req) {
 }
 
 /** `selfDir`: the folder this program runs from. Pulling it restarts the program (the launcher starts it again). */
-export function createHub({ config, auth, services = null, shell = null, adminCall = null, away = null, updateAll = null, serviceOf = () => null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
+export function createHub({ config, auth, links = null, saveSettings = () => {}, services = null, shell = null, adminCall = null, away = null, updateAll = null, serviceOf = () => null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
   const busy = new Set()
   const files = Object.fromEntries(Object.entries(FILES).map(([p, [f, type]]) => [p, { body: readFileSync(join(WEB, f)), type }]))
   const known = () => findProjects(config.root, config.hide)
@@ -105,10 +110,18 @@ export function createHub({ config, auth, services = null, shell = null, adminCa
       const ip = req.socket.remoteAddress ?? ''
       if (req.method === 'GET') {
         if (url.pathname === '/health') return send(res, 200, 'ok', 'text/plain')
+        const theme = () => resolveTheme(config.theme, laptopName(config))
+        if (url.pathname === '/theme.css') return send(res, 200, themeCss(theme()), 'text/css; charset=utf-8')
+        const iconSize = { '/icon-192.png': 192, '/icon-512.png': 512, '/apple-touch-icon.png': 180 }[url.pathname]
+        if (iconSize) {
+          const t = theme()
+          return send(res, 200, makeIcon(iconSize, t.accent, t.bg, letterOf(laptopName(config))), 'image/png')
+        }
         if (url.pathname === '/manifest.webmanifest') {
           const key = url.searchParams.get('k') ?? ''
           const paired = /^[A-Za-z0-9_-]{20,64}$/.test(key) && auth.verify(ip, key).ok
-          return send(res, 200, { name: 'Vibe Hub', short_name: 'Vibe Hub', display: 'standalone', background_color: '#0e1116', theme_color: '#0e1116', start_url: paired ? `/?k=${key}` : '/', icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] }, 'application/manifest+json')
+          const t = theme()
+          return send(res, 200, { name: `Vibe Hub · ${laptopName(config)}`, short_name: laptopName(config), display: 'standalone', background_color: t.bg, theme_color: t.bg, start_url: paired ? `/?k=${key}` : '/', icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] }, 'application/manifest+json')
         }
         const f = files[url.pathname]
         return f ? send(res, 200, f.body, f.type) : send(res, 404, { error: 'Not found.' })
@@ -119,6 +132,42 @@ export function createHub({ config, auth, services = null, shell = null, adminCa
       if (!who.ok) return send(res, who.status, { error: who.error })
       const body = await readBody(req)
 
+      if (url.pathname === '/api/laptop/get') return send(res, 200, { name: laptopName(config), theme: config.theme, themes: THEMES.map((t) => ({ id: t.id, label: t.label, accent: t.accent })), shown: resolveTheme(config.theme, laptopName(config)).id })
+      if (url.pathname === '/api/laptop/set') {
+        const name = cleanName(String(body.name ?? ''))
+        const theme = String(body.theme ?? 'auto')
+        if (theme !== 'auto' && !THEMES.some((t) => t.id === theme)) return send(res, 400, { error: 'Unknown colour.' })
+        config.name = name
+        config.theme = theme
+        saveSettings({ name, theme })
+        log(`laptop set: ${laptopName(config)} / ${theme}\n`)
+        return send(res, 200, { ok: true })
+      }
+      if (url.pathname === '/api/links/list') {
+        const st = services && (await services.state()).services
+        const host = String(req.headers.host ?? '').replace(/:\d+$/, '').replace(/^\[|\]$/g, '')
+        const items = ['remotepc', 'remotetv', 'vibeedit'].map((id) => {
+          const svc = services?.info?.(id)
+          const key = links ? links.get(id) : ''
+          const s = st?.find((x) => x.id === id)
+          return { id, name: svc?.name ?? id, port: svc?.port ?? 0, running: s ? s.running : null, installed: s ? s.installed : null, url: key && /^[\w.:-]+$/.test(host) && svc ? `http://${host.includes(':') ? `[${host}]` : host}:${svc.port}/?k=${key}` : '' }
+        })
+        return send(res, 200, { items })
+      }
+      if (url.pathname === '/api/links/set' || url.pathname === '/api/links/clear') {
+        const id = String(body.id ?? '')
+        const svc = services?.info?.(id)
+        if (!links || !svc || id === 'hub') return send(res, 400, { error: 'Unknown program.' })
+        if (url.pathname === '/api/links/clear') {
+          links.clear(id)
+          return send(res, 200, { ok: true })
+        }
+        const key = keyFromPaste(body.url, svc.port)
+        if (!key) return send(res, 400, { error: `That is not ${svc.name}'s address. Paste the whole address from its browser tab (it ends with ?k=... and uses port ${svc.port}).` })
+        links.set(id, key)
+        log(`link saved for ${id}\n`)
+        return send(res, 200, { ok: true })
+      }
       if (url.pathname.startsWith('/api/everything/')) {
         if (!updateAll) return send(res, 404, { error: 'Not available.' })
         const op = url.pathname.slice('/api/everything/'.length)

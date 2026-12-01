@@ -96,5 +96,5 @@ export function createServices({ run = realRun, probe = realProbe, platform = pr
     }
   }
 
-  return { state, restartMany, restartSelf: () => setTimeout(() => exit(75), 500).unref?.(), ids: () => list.map((s) => s.id) }
+  return { state, info: (id) => { const s = byId(id); return s ? { id: s.id, name: s.name, port: s.port } : null }, restartMany, restartSelf: () => setTimeout(() => exit(75), 500).unref?.(), ids: () => list.map((s) => s.id) }
 }

@@ -14,6 +14,7 @@ import { findProjects, pull } from '../src/projects.mjs'
 import { createUpdateAll, findRemotePc } from '../src/updateall.mjs'
 import { createShell } from '../src/shell.mjs'
 import { existsSync } from 'node:fs'
+import { createLinks } from '../src/links.mjs'
 
 const paths = dataPaths()
 if (!existsSync(paths.config)) saveConfig(paths.config, {})
@@ -39,7 +40,9 @@ const SERVICE_BY_FOLDER = { remotepc: 'remotepc', remortstartpc: 'remotepc', rem
 const remotePcDir = () => findRemotePc(config.root, names())
 const serviceOf = (n) => SERVICE_BY_FOLDER[n.toLowerCase()] ?? (remotePcDir() && basename(remotePcDir()) === n ? 'remotepc' : null)
 const updateAll = createUpdateAll({ names, pull: (n) => pull(config.root, n), remotePc: remotePcDir, services, statePath: join(paths.dir, 'update-all.json'), selfName: basename(selfDir), serviceOf, log })
-const server = createHub({ config, auth, services, shell, adminCall, away, updateAll, serviceOf, log, selfDir })
+const links = createLinks({ file: paths.links })
+const saveSettings = (patch) => saveConfig(paths.config, { ...loadConfig(paths.config), ...patch })
+const server = createHub({ config, auth, links, saveSettings, services, shell, adminCall, away, updateAll, serviceOf, log, selfDir })
 server.on('error', (err) => {
   if (err.code === 'EADDRINUSE') process.exit(0)
   log(`server error: ${err.message}\n`)

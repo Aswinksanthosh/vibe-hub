@@ -97,3 +97,7 @@ More phones: **Pair-Phone.cmd**. Remove everything: **Uninstall.cmd**. Run Insta
 ## How it works
 
 Same idea as RemotePc: a small Node server (`src/server.mjs`), a plain phone page (`src/web/`), a pairing key in the QR link (`src/auth.mjs`). A phone can only name a project; the folder always comes from the list the hub found itself. Tests: `node --test`.
+
+## One icon per laptop
+
+Keep only the Vibe Hub shortcut on your phone's home screen. Its **Home** tab has a button for Remote PC, Remote TV and Vibe Edit (paste each program's address once), and a **This laptop** card where you set the laptop's name and colour. The colour and the first letter of the name are drawn on the shortcut icon, so 3-4 laptops are easy to tell apart. After changing them, delete the old shortcut and add it again once to get the new icon.

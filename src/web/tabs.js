@@ -20,5 +20,5 @@ document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click
 // Wait until every script has registered its tab, so a link ending in #services opens it properly.
 document.addEventListener('DOMContentLoaded', () => {
   const hashTab = location.hash.slice(1)
-  if (document.getElementById(`tab-${hashTab}`)) showTab(hashTab)
+  showTab(document.getElementById(`tab-${hashTab}`) ? hashTab : 'home')
 })

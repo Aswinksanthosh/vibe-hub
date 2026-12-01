@@ -71,3 +71,17 @@ button.wide { width:100%; margin-top:10px; }
 .steps li.skip::before { content:"\2013  "; color:var(--dim); }
 .svc-row { margin-top:8px; }
 .svc-row button { flex:1; margin-top:0; width:auto; }
+h2.laptop { margin:14px 0 4px; font-size:1.5rem; color:var(--accent); overflow-wrap:anywhere; }
+.svc-row { display:flex; gap:8px; margin-top:10px; align-items:stretch; }
+.svc-row > * { flex:1; }
+a.btn { display:flex; align-items:center; justify-content:center; min-height:44px; padding:10px 14px; background:var(--accent); border:1px solid var(--accent); border-radius:10px; color:#0b0b0b; font-weight:600; text-decoration:none; }
+.svc-row button.small { flex:none; }
+#tab-home input { font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:12px; width:100%; min-height:44px; margin-top:10px; }
+.colours { display:flex; flex-wrap:wrap; gap:10px; margin:12px 0; }
+.colours button { width:44px; height:44px; padding:0; border-radius:50%; border:3px solid var(--line); }
+.colours button[aria-checked="true"] { border-color:#fff; }
+button.wide { width:100%; }
+.small-hint { font-size:.85rem; margin:10px 0 4px; }
+.hint { color:var(--dim); }
+.tabs { flex-wrap:wrap; }
+.tabs button { flex:1 1 auto; min-width:0; padding-inline:8px; }

@@ -1,0 +1,111 @@
+'use strict'
+// The Home tab: one shortcut per laptop. Buttons open the other programs; "This laptop" sets the name and colour.
+let pickedTheme = 'auto'
+
+function hSay(text, bad = false) {
+  $('hnote').textContent = text
+  $('hnote').className = bad ? 'hint small-hint bad' : 'hint small-hint'
+}
+
+async function loadLaptop() {
+  const d = await api('/api/laptop/get')
+  $('hname').textContent = d.name
+  document.title = `Vibe Hub · ${d.name}`
+  $('hnameinput').value = d.name
+  pickedTheme = d.theme
+  const box = $('hcolours')
+  box.replaceChildren()
+  const paint = () => box.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.id === (pickedTheme === 'auto' ? d.shown : pickedTheme))))
+  for (const t of d.themes) {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.dataset.id = t.id
+    b.title = t.label
+    b.setAttribute('role', 'radio')
+    b.setAttribute('aria-label', t.label)
+    b.style.background = t.accent
+    b.addEventListener('click', () => {
+      pickedTheme = t.id
+      paint()
+    })
+    box.append(b)
+  }
+  paint()
+}
+
+async function loadServices() {
+  const d = await api('/api/links/list')
+  const box = $('hlist')
+  box.replaceChildren()
+  for (const s of d.items) {
+    const card = document.createElement('section')
+    card.className = 'card'
+    const top = document.createElement('div')
+    top.className = 'top'
+    const name = document.createElement('span')
+    name.className = 'name'
+    name.textContent = s.name
+    const badge = document.createElement('span')
+    badge.className = `badge ${s.running ? 'ok' : s.running === false ? 'down' : ''}`
+    badge.textContent = s.running ? 'running' : s.running === false ? (s.installed ? 'stopped' : 'not installed') : ''
+    top.append(name, badge)
+    card.append(top)
+    if (s.url) {
+      const row = document.createElement('div')
+      row.className = 'svc-row'
+      const open = document.createElement('a')
+      open.className = 'btn'
+      open.href = s.url
+      open.textContent = `Open ${s.name}`
+      const change = document.createElement('button')
+      change.type = 'button'
+      change.className = 'small'
+      change.textContent = 'Change link'
+      row.append(open, change)
+      card.append(row)
+      change.addEventListener('click', async () => {
+        if (!confirm(`Forget the saved link for ${s.name}?`)) return
+        await api('/api/links/clear', { id: s.id }).catch(() => {})
+        loadServices()
+      })
+    } else {
+      const input = document.createElement('input')
+      input.type = 'text'
+      input.autocomplete = 'off'
+      input.placeholder = `Paste the address of ${s.name} (ends with ?k=...)`
+      const save = document.createElement('button')
+      save.type = 'button'
+      save.className = 'primary wide'
+      save.textContent = 'Save link'
+      const note = document.createElement('p')
+      note.className = 'hint small-hint'
+      note.textContent = `Open ${s.name} once the way you do now, copy its address from the browser, and paste it here. You only do this once.`
+      save.addEventListener('click', async () => {
+        try {
+          await api('/api/links/set', { id: s.id, url: input.value })
+          loadServices()
+        } catch (err) {
+          note.textContent = err.message
+          note.className = 'hint small-hint bad'
+        }
+      })
+      card.append(input, save, note)
+    }
+    box.append(card)
+  }
+}
+
+$('hsave').addEventListener('click', async () => {
+  try {
+    await api('/api/laptop/set', { name: $('hnameinput').value, theme: pickedTheme })
+    hSay('Saved. Reloading to show the new colour...')
+    setTimeout(() => location.reload(), 600)
+  } catch (err) {
+    hSay(err.message, true)
+  }
+})
+
+registerTab('home', () => {
+  loadLaptop().catch((err) => hSay(err.message, true))
+  loadServices().catch(() => {})
+})

@@ -8,6 +8,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="theme.css">
 <link rel="manifest" href="manifest.webmanifest" id="manifest">
 </head>
 <body>
@@ -19,13 +20,27 @@
   <p id="enote" class="hint small-hint"></p>
 </section>
 <nav class="tabs" role="tablist">
-  <button type="button" role="tab" data-tab="projects" aria-selected="true">Projects</button>
+  <button type="button" role="tab" data-tab="home" aria-selected="true">Home</button>
+  <button type="button" role="tab" data-tab="projects" aria-selected="false">Projects</button>
   <button type="button" role="tab" data-tab="services" aria-selected="false">Services</button>
   <button type="button" role="tab" data-tab="away" aria-selected="false">Away</button>
   <button type="button" role="tab" data-tab="console" aria-selected="false">Console</button>
 </nav>
 
-<div id="tab-projects">
+<div id="tab-home">
+  <h2 id="hname" class="laptop"></h2>
+  <p class="hint">One shortcut per laptop: open the other programs from here.</p>
+  <div id="hlist"></div>
+  <section class="card" id="hme">
+    <div class="top"><span class="name">This laptop</span></div>
+    <input id="hnameinput" type="text" maxlength="16" autocomplete="off" placeholder="Name of this laptop (for example ROG)">
+    <div id="hcolours" class="colours" role="radiogroup" aria-label="Colour"></div>
+    <button id="hsave" type="button" class="primary wide">Save name and colour</button>
+    <p id="hnote" class="hint small-hint">The name and colour show on this page and on the shortcut icon. After saving, delete the old shortcut on your phone's home screen and add it again, once, to get the new icon.</p>
+  </section>
+</div>
+
+<div id="tab-projects" hidden>
   <div class="bar">
     <button id="refresh" type="button">Refresh</button>
     <button id="all" type="button" class="primary">Pull all</button>
@@ -123,6 +138,7 @@
 </div>
 <script src="app.js"></script>
 <script src="tabs.js"></script>
+<script src="home.js"></script>
 <script src="services.js"></script>
 <script src="console.js"></script>
 <script src="away.js"></script>
