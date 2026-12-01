@@ -138,6 +138,191 @@ const sendPicture = (res, pic, maxAge) => {
 }
 
 /**
+ * The PC's phone API (state, buttons, clipboard, settings, PIN ...), without any web server of its own. `handle` answers one POST
+ * (path like '/api/state') for a phone that is ALREADY authenticated (`who`), and writes the answer to `res`. The separate Remote PC
+ * server below uses it, and so does Vibe Hub (which mounts it under /api/pc/ with its own pairing).
+ */
+export function createPcApi({ auth, pin = null, settings = null, pairing = null, diagnostics = null, actions = null, config = {}, others = () => ({}), wake = async () => {
+  throw new Error('Waking is not available here.')
+}, probe = async () => false, version = '', issuesUrl = '', coffeeUrl = '' }) {
+  const probes = new Map()
+  const probeCached = async (key, d) => {
+    const hit = probes.get(key)
+    if (hit && Date.now() - hit.at < 20_000) return hit.value
+    const value = await probe(d)
+    probes.set(key, { at: Date.now(), value })
+    return value
+  }
+  const knownActions = new Set(ACTIONS)
+
+  // A typed PIN gives this phone a session token for config.pinHours; it also stops working when the PIN changes.
+  const unlocks = new Map() // token -> { id, version, expires }
+  const unlocked = (token, id) => {
+    const u = unlocks.get(String(token ?? ''))
+    if (!u) return false
+    if (u.expires <= Date.now() || u.version !== pin.version()) {
+      unlocks.delete(token)
+      return false
+    }
+    // A token belongs to one phone. Another phone trying it is refused, and does not end the owner's session.
+    return u.id === id
+  }
+
+
+  async function handle(path, body, who, ip, xUnlock, res) {
+    if (path === '/api/unlock') {
+      if (!pin?.isSet()) return json(res, 200, { token: '' })
+      const r = pin.verify(ip, body.pin)
+      if (!r.ok) return json(res, r.status, { error: r.error })
+      const t = Date.now()
+      for (const [k, u] of unlocks) if (u.expires <= t) unlocks.delete(k)
+      while (unlocks.size >= 50) unlocks.delete(unlocks.keys().next().value)
+      const token = randomBytes(24).toString('base64url')
+      unlocks.set(token, { id: who.id, version: pin.version(), expires: t + (Number(config.pinHours) || 12) * 3600 * 1000 })
+      return json(res, 200, { token })
+    }
+    if (pin?.isSet() && !unlocked(xUnlock, who.id)) return json(res, 401, { error: 'Enter your PIN.', code: 'pin' })
+
+    if (path === '/api/windows') {
+      // The windows open on this PC (titles can be private, so only a paired phone, and its PIN if one is set, may see them).
+      if (!actions?.windows) return json(res, 404, { error: 'Windows are not available here.' })
+      try {
+        return json(res, 200, { windows: await actions.windows() })
+      } catch (err) {
+        return json(res, 502, { error: String(err?.message ?? err).slice(0, 200) })
+      }
+    }
+
+    if (path === '/api/diagnostics') {
+      // The Fix-It report, for the phone: a paired phone (and its PIN, if one is set) can read how this PC is doing.
+      if (!diagnostics) return json(res, 404, { error: 'Diagnostics are not available here.' })
+      try {
+        return json(res, 200, await diagnostics())
+      } catch (err) {
+        return json(res, 500, { error: String(err?.message ?? err).slice(0, 200) })
+      }
+    }
+
+    if (path === '/api/state') {
+      // If reading the PC's details fails, the page still opens with the buttons (and the problem is in the log).
+      const t0 = Date.now()
+      const info = actions
+        ? await actions.info().catch((err) => {
+            console.error('[remote] could not read the PC details:', err)
+            return { name: '' }
+          })
+        : { name: '' }
+      const took = Date.now() - t0
+      if (took > 2500) console.log(`[remote] slow page data: ${(took / 1000).toFixed(1)} s (Diagnostics shows which part is slow)`)
+      const list = others()
+      const pcs = await Promise.all(
+        Object.entries(list).map(async ([key, d]) => ({
+          key,
+          name: d.label,
+          canWake: Boolean(d.mac),
+          page: d.page,
+          theme: d.theme,
+          order: d.order,
+          // Only PCs that can be started show "on / not answering"; asking a PC that is off costs up to 1.5 s, so the answer is kept 20 s.
+          online: d.page && d.mac ? await probeCached(key, d) : null,
+        })),
+      )
+      return json(res, 200, {
+        pc: actions ? { ...info, name: config.name || info.name || 'This PC', accent: config.accent ?? '', theme: config.theme ?? '', order: config.order ?? 0, control: true } : { name: config.name || 'Helper', accent: config.accent ?? '', theme: config.theme ?? '', order: config.order ?? 0, control: false },
+        others: pcs,
+        phones: auth.list().map((p) => ({ id: p.id, label: p.label, current: p.id === who.id, lastSeen: p.lastSeen, connected: p.connected })),
+        version,
+        feedback: issuesUrl,
+        coffee: safeCoffeeUrl(coffeeUrl),
+      })
+    }
+
+    if (path === '/api/local/pair') {
+      // Owner decision (2026-11-19): the PC's own page AND an already paired phone may add a new phone. The link is the key to the PC.
+      if (!pairing) return json(res, 404, { error: 'Adding a phone is not available here.' })
+      try {
+        return json(res, 200, await pairing())
+      } catch (err) {
+        return json(res, 400, { error: String(err?.message ?? err).slice(0, 200) })
+      }
+    }
+
+    if (path.startsWith('/api/settings')) {
+      if (!settings) return json(res, 404, { error: 'No settings here.' })
+      try {
+        if (path === '/api/settings') return json(res, 200, { ...(await settings.get()), feedback: issuesUrl, coffee: safeCoffeeUrl(coffeeUrl) })
+        if (path === '/api/settings/save') {
+          const r = settings.save(body.changes)
+          return json(res, 200, { ...r, message: r.restart ? 'Saved. This one applies after the program restarts (use Restart in Settings, About).' : 'Saved.' })
+        }
+        if (path === '/api/settings/restart') {
+          if (!actions) return json(res, 400, { error: 'Nothing to restart here.' })
+          return json(res, 200, { message: await actions.run('restart_remote') })
+        }
+        if (path === '/api/settings/tool') {
+          // Opens a window on the PC itself, so only the PC's own Settings page may ask (never a phone).
+          if (!who.local) return json(res, 403, { error: 'Open Settings on the PC itself to use this.' })
+          return json(res, 200, { message: await settings.openTool(String(body.tool ?? '')) })
+        }
+        // Owner decision (2026-11-18): a paired phone may add and remove apps, picking from the laptop's own Start menu list.
+        if (path === '/api/settings/startapps') return json(res, 200, { names: await settings.startApps() })
+        if (path === '/api/settings/apps') return json(res, 200, settings.apps(body))
+        if (path === '/api/settings/task') return json(res, 200, { state: await settings.setTask(body.on === true) })
+        if (path === '/api/settings/pin') {
+          const r = settings.changePin(ip, String(body.current ?? ''), String(body.next ?? ''))
+          // A new PIN ends every PIN session, including this phone's: it has to type the new one.
+          return json(res, 200, { result: r, message: r === 'removed' ? 'The PIN was removed.' : 'The PIN was changed. Type it again on the phone pages.' })
+        }
+      } catch (err) {
+        return json(res, err?.status ?? 400, { error: String(err?.message ?? err).slice(0, 200) })
+      }
+      return json(res, 404, { error: 'Not found.' })
+    }
+
+    if (path === '/api/clipboard') {
+      // Text between the phone and this PC's clipboard. It may hold private things, so it is never logged or kept.
+      if (!actions?.clipboardGet) return json(res, 404, { error: 'The clipboard is not available here.' })
+      try {
+        if (typeof body.text === 'string') return json(res, 200, { message: await actions.clipboardSet(body.text) })
+        return json(res, 200, { text: await actions.clipboardGet() })
+      } catch (err) {
+        return json(res, 502, { error: String(err?.message ?? err).slice(0, 200) })
+      }
+    }
+    if (path === '/api/media') return json(res, 200, { media: actions?.media ? await actions.media().catch(() => null) : null })
+    if (path === '/api/cover') return sendPicture(res, actions?.cover ? await actions.cover().catch(() => null) : null, 30)
+    if (path === '/api/avatar') return sendPicture(res, actions ? await actions.avatar() : null, 60)
+    if (path === '/api/gameart') return sendPicture(res, actions ? await actions.gameArt(String(body.game ?? '').slice(0, 100)) : null, 300)
+
+    if (path === '/api/do') {
+      const action = String(body.action ?? '')
+      const arg = typeof body.arg === 'string' ? body.arg.slice(0, 100) : undefined
+      try {
+        if (action === 'wake') {
+          const pc = others()[String(body.pc ?? '').toLowerCase()]
+          if (!pc?.mac) return json(res, 400, { error: 'That PC has no wake-up address.' })
+          await wake(pc)
+          return json(res, 200, { message: `Wake-up signal sent to ${pc.label}. Give it up to a minute.` })
+        }
+        if (action === 'forget_phone') {
+          const n = auth.forget(String(arg ?? ''))
+          return json(res, 200, { message: n ? 'That phone was forgotten.' : 'That phone was not found.' })
+        }
+        if (!actions) return json(res, 400, { error: 'This device only starts other PCs.' })
+        if (!knownActions.has(action)) return json(res, 400, { error: 'Unknown action.' })
+        return json(res, 200, { message: (await actions.run(action, arg)) ?? 'Done.' })
+      } catch (err) {
+        return json(res, 502, { error: String(err?.message ?? err).slice(0, 200) })
+      }
+    }
+
+
+    return json(res, 404, { error: 'Not found.' })
+  }
+  return { handle }
+}
+
+/**
  * `actions` is { run, info, avatar, gameArt } (the real PC) or null (a helper that only starts other PCs).
  * `others()` lists the PCs from pcs.json, `wake(pc)` sends the magic packet and `probe(pc)` says if a PC answers.
  */
@@ -181,28 +366,7 @@ export async function startServer({
       }
     }
   }
-  const probes = new Map()
-  const probeCached = async (key, d) => {
-    const hit = probes.get(key)
-    if (hit && Date.now() - hit.at < 20_000) return hit.value
-    const value = await probe(d)
-    probes.set(key, { at: Date.now(), value })
-    return value
-  }
-  const knownActions = new Set(ACTIONS)
-
-  // A typed PIN gives this phone a session token for config.pinHours; it also stops working when the PIN changes.
-  const unlocks = new Map() // token -> { id, version, expires }
-  const unlocked = (token, id) => {
-    const u = unlocks.get(String(token ?? ''))
-    if (!u) return false
-    if (u.expires <= Date.now() || u.version !== pin.version()) {
-      unlocks.delete(token)
-      return false
-    }
-    // A token belongs to one phone. Another phone trying it is refused, and does not end the owner's session.
-    return u.id === id
-  }
+  const api = createPcApi({ auth, pin, settings, pairing, diagnostics, actions, config, others, wake, probe, version, issuesUrl, coffeeUrl })
 
   const server = createServer(async (req, res) => {
     const ip = req.socket.remoteAddress
@@ -266,153 +430,7 @@ export async function startServer({
       if (!who.ok) return json(res, who.status, { error: who.error })
       const body = await readBody(req, path === '/api/clipboard' ? MAX_CLIPBOARD_BODY : MAX_BODY)
 
-      if (path === '/api/unlock') {
-        if (!pin?.isSet()) return json(res, 200, { token: '' })
-        const r = pin.verify(ip, body.pin)
-        if (!r.ok) return json(res, r.status, { error: r.error })
-        const t = Date.now()
-        for (const [k, u] of unlocks) if (u.expires <= t) unlocks.delete(k)
-        while (unlocks.size >= 50) unlocks.delete(unlocks.keys().next().value)
-        const token = randomBytes(24).toString('base64url')
-        unlocks.set(token, { id: who.id, version: pin.version(), expires: t + (Number(config.pinHours) || 12) * 3600 * 1000 })
-        return json(res, 200, { token })
-      }
-      if (pin?.isSet() && !unlocked(req.headers['x-unlock'], who.id)) return json(res, 401, { error: 'Enter your PIN.', code: 'pin' })
-
-      if (path === '/api/windows') {
-        // The windows open on this PC (titles can be private, so only a paired phone, and its PIN if one is set, may see them).
-        if (!actions?.windows) return json(res, 404, { error: 'Windows are not available here.' })
-        try {
-          return json(res, 200, { windows: await actions.windows() })
-        } catch (err) {
-          return json(res, 502, { error: String(err?.message ?? err).slice(0, 200) })
-        }
-      }
-
-      if (path === '/api/diagnostics') {
-        // The Fix-It report, for the phone: a paired phone (and its PIN, if one is set) can read how this PC is doing.
-        if (!diagnostics) return json(res, 404, { error: 'Diagnostics are not available here.' })
-        try {
-          return json(res, 200, await diagnostics())
-        } catch (err) {
-          return json(res, 500, { error: String(err?.message ?? err).slice(0, 200) })
-        }
-      }
-
-      if (path === '/api/state') {
-        // If reading the PC's details fails, the page still opens with the buttons (and the problem is in the log).
-        const t0 = Date.now()
-        const info = actions
-          ? await actions.info().catch((err) => {
-              console.error('[remote] could not read the PC details:', err)
-              return { name: '' }
-            })
-          : { name: '' }
-        const took = Date.now() - t0
-        if (took > 2500) console.log(`[remote] slow page data: ${(took / 1000).toFixed(1)} s (Diagnostics shows which part is slow)`)
-        const list = others()
-        const pcs = await Promise.all(
-          Object.entries(list).map(async ([key, d]) => ({
-            key,
-            name: d.label,
-            canWake: Boolean(d.mac),
-            page: d.page,
-            theme: d.theme,
-            order: d.order,
-            // Only PCs that can be started show "on / not answering"; asking a PC that is off costs up to 1.5 s, so the answer is kept 20 s.
-            online: d.page && d.mac ? await probeCached(key, d) : null,
-          })),
-        )
-        return json(res, 200, {
-          pc: actions ? { ...info, name: config.name || info.name || 'This PC', accent: config.accent ?? '', theme: config.theme ?? '', order: config.order ?? 0, control: true } : { name: config.name || 'Helper', accent: config.accent ?? '', theme: config.theme ?? '', order: config.order ?? 0, control: false },
-          others: pcs,
-          phones: auth.list().map((p) => ({ id: p.id, label: p.label, current: p.id === who.id, lastSeen: p.lastSeen, connected: p.connected })),
-          version,
-          feedback: issuesUrl,
-          coffee: safeCoffeeUrl(coffeeUrl),
-        })
-      }
-
-      if (path === '/api/local/pair') {
-        // Owner decision (2026-11-19): the PC's own page AND an already paired phone may add a new phone. The link is the key to the PC.
-        if (!pairing) return json(res, 404, { error: 'Adding a phone is not available here.' })
-        try {
-          return json(res, 200, await pairing())
-        } catch (err) {
-          return json(res, 400, { error: String(err?.message ?? err).slice(0, 200) })
-        }
-      }
-
-      if (path.startsWith('/api/settings')) {
-        if (!settings) return json(res, 404, { error: 'No settings here.' })
-        try {
-          if (path === '/api/settings') return json(res, 200, { ...(await settings.get()), feedback: issuesUrl, coffee: safeCoffeeUrl(coffeeUrl) })
-          if (path === '/api/settings/save') {
-            const r = settings.save(body.changes)
-            return json(res, 200, { ...r, message: r.restart ? 'Saved. This one applies after the program restarts (use Restart in Settings, About).' : 'Saved.' })
-          }
-          if (path === '/api/settings/restart') {
-            if (!actions) return json(res, 400, { error: 'Nothing to restart here.' })
-            return json(res, 200, { message: await actions.run('restart_remote') })
-          }
-          if (path === '/api/settings/tool') {
-            // Opens a window on the PC itself, so only the PC's own Settings page may ask (never a phone).
-            if (!who.local) return json(res, 403, { error: 'Open Settings on the PC itself to use this.' })
-            return json(res, 200, { message: await settings.openTool(String(body.tool ?? '')) })
-          }
-          // Owner decision (2026-11-18): a paired phone may add and remove apps, picking from the laptop's own Start menu list.
-          if (path === '/api/settings/startapps') return json(res, 200, { names: await settings.startApps() })
-          if (path === '/api/settings/apps') return json(res, 200, settings.apps(body))
-          if (path === '/api/settings/task') return json(res, 200, { state: await settings.setTask(body.on === true) })
-          if (path === '/api/settings/pin') {
-            const r = settings.changePin(ip, String(body.current ?? ''), String(body.next ?? ''))
-            // A new PIN ends every PIN session, including this phone's: it has to type the new one.
-            return json(res, 200, { result: r, message: r === 'removed' ? 'The PIN was removed.' : 'The PIN was changed. Type it again on the phone pages.' })
-          }
-        } catch (err) {
-          return json(res, err?.status ?? 400, { error: String(err?.message ?? err).slice(0, 200) })
-        }
-        return json(res, 404, { error: 'Not found.' })
-      }
-
-      if (path === '/api/clipboard') {
-        // Text between the phone and this PC's clipboard. It may hold private things, so it is never logged or kept.
-        if (!actions?.clipboardGet) return json(res, 404, { error: 'The clipboard is not available here.' })
-        try {
-          if (typeof body.text === 'string') return json(res, 200, { message: await actions.clipboardSet(body.text) })
-          return json(res, 200, { text: await actions.clipboardGet() })
-        } catch (err) {
-          return json(res, 502, { error: String(err?.message ?? err).slice(0, 200) })
-        }
-      }
-      if (path === '/api/media') return json(res, 200, { media: actions?.media ? await actions.media().catch(() => null) : null })
-      if (path === '/api/cover') return sendPicture(res, actions?.cover ? await actions.cover().catch(() => null) : null, 30)
-      if (path === '/api/avatar') return sendPicture(res, actions ? await actions.avatar() : null, 60)
-      if (path === '/api/gameart') return sendPicture(res, actions ? await actions.gameArt(String(body.game ?? '').slice(0, 100)) : null, 300)
-
-      if (path === '/api/do') {
-        const action = String(body.action ?? '')
-        const arg = typeof body.arg === 'string' ? body.arg.slice(0, 100) : undefined
-        try {
-          if (action === 'wake') {
-            const pc = others()[String(body.pc ?? '').toLowerCase()]
-            if (!pc?.mac) return json(res, 400, { error: 'That PC has no wake-up address.' })
-            await wake(pc)
-            return json(res, 200, { message: `Wake-up signal sent to ${pc.label}. Give it up to a minute.` })
-          }
-          if (action === 'forget_phone') {
-            const n = auth.forget(String(arg ?? ''))
-            return json(res, 200, { message: n ? 'That phone was forgotten.' : 'That phone was not found.' })
-          }
-          if (!actions) return json(res, 400, { error: 'This device only starts other PCs.' })
-          if (!knownActions.has(action)) return json(res, 400, { error: 'Unknown action.' })
-          return json(res, 200, { message: (await actions.run(action, arg)) ?? 'Done.' })
-        } catch (err) {
-          return json(res, 502, { error: String(err?.message ?? err).slice(0, 200) })
-        }
-      }
-
-      return json(res, 404, { error: 'Not found.' })
+      return api.handle(path, body, who, ip, req.headers['x-unlock'], res)
     } catch (err) {
       return json(res, err?.status ?? 500, { error: err?.status ? err.message : 'Something went wrong.' })
     }

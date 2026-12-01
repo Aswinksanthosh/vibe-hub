@@ -1,12 +1,11 @@
 /**
- * "Restart everything" (or the same for ONE project): pull the newest code of every project, update Remote PC with its own updater, restart the
- * programs, and the hub itself last. It runs in the background and writes its progress to a file, so the phone can
+ * "Restart everything" (or the same for ONE project): pull the newest code of every project, restart the
+ * programs (Remote PC is part of the hub now), and the hub itself last. It runs in the background and writes its progress to a file, so the phone can
  * keep watching it even while the hub restarts. Every command is a fixed one; the phone only presses the button.
  *
  *  1. git pull --ff-only in every project (never overwrites your own unsaved work)
- *  2. Remote PC runs from its OWN installed copy, so its own updater (the one its Update button uses) is run
- *  3. restart Remote TV, Vibe Edit (and Remote PC, only if its updater did not already restart it)
- *  4. restart this hub (it comes back by itself)
+ *  2. restart Remote TV and Vibe Edit
+ *  3. restart this hub (it comes back by itself, with Remote PC inside it)
  * Tailscale and the admin helper are not touched (the admin helper needs Install.cmd to load new code; a note says so).
  */
 
@@ -16,19 +15,6 @@ import { join } from 'node:path'
 import { readJson, writeAtomic } from './fsutil.mjs'
 
 const ADMIN_FILES = (f) => f.startsWith('admin/') || f === 'bin/admin-agent.mjs' || f === 'src/shell.mjs'
-
-/** The folder of the cloned Remote PC project (the one with its updater), or null. */
-export function findRemotePc(root, names) {
-  for (const n of names) {
-    try {
-      const dir = join(root, n)
-      if (existsSync(join(dir, 'bin', 'update.mjs')) && JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).name === 'remortstartpc') return dir
-    } catch {
-      // not it
-    }
-  }
-  return null
-}
 
 /** Runs a node script in a folder and returns { ok, out }. A script path from this program's own folder scan, never from a phone. */
 export function runNode(script, cwd, timeoutMs = 180_000) {
@@ -59,7 +45,7 @@ export function runNode(script, cwd, timeoutMs = 180_000) {
   })
 }
 
-export function createUpdateAll({ names, pull, selfPull = null, remotePc, run = runNode, services, statePath, selfName = '', serviceOf = () => null, now = Date.now, log = () => {} }) {
+export function createUpdateAll({ names, pull, selfPull = null, run = runNode, services, statePath, selfName = '', serviceOf = () => null, now = Date.now, log = () => {} }) {
   let state = readJson(statePath, null)
   if (state?.running) {
     // A previous run was cut off (the hub or the laptop stopped): do not show "working" forever.
@@ -81,7 +67,7 @@ export function createUpdateAll({ names, pull, selfPull = null, remotePc, run = 
     }
   }
 
-  const LABEL = { remotepc: 'Remote PC', remotetv: 'Remote TV', vibeedit: 'Vibe Edit', hub: 'Vibe Hub' }
+  const LABEL = { remotetv: 'Remote TV', vibeedit: 'Vibe Edit', hub: 'Vibe Hub' }
 
   /**
    * opts.only = one project's folder name: do it for that project alone (pull it, then restart its program).
@@ -91,7 +77,6 @@ export function createUpdateAll({ names, pull, selfPull = null, remotePc, run = 
     const only = opts.only || ''
     const doPull = opts.pull !== false
     const notes = []
-    let remotePcHandled = false
     const svc = only ? serviceOf(only) : null // the program this project runs as, if any
 
     if (doPull) {
@@ -118,28 +103,16 @@ export function createUpdateAll({ names, pull, selfPull = null, remotePc, run = 
         done(r.ok ? 'ok' : 'failed', r.ok ? (r.changed ? 'Updated.' : 'Already up to date.') : r.message)
         if (r.ok && r.changed && (r.files ?? []).some(ADMIN_FILES)) notes.push('The admin helper has new code. Run vibe-hub\'s Install.cmd once on the laptop to load it (only an administrator can restart it).')
       }
-      // Remote PC runs from its own installed copy, so it is updated with its own updater (which also restarts it).
-      if (!only || svc === 'remotepc') {
-        const dir = remotePc()
-        const upd = step('Update Remote PC (its own updater)')
-        if (!dir) upd('skipped', 'The Remote PC folder was not found next to the other projects.')
-        else {
-          const r = await run(join(dir, 'bin', 'update.mjs'), dir)
-          remotePcHandled = r.ok
-          upd(r.ok ? 'ok' : 'failed', r.ok ? (r.out || 'Done.') : r.out || 'Its updater failed.')
-        }
-      }
     }
 
     let others
-    if (only) others = svc && svc !== 'hub' && !remotePcHandled ? [svc] : []
-    else others = ['remotetv', 'vibeedit', ...(remotePcHandled ? [] : ['remotepc'])]
+    if (only) others = svc && svc !== 'hub' ? [svc] : []
+    else others = ['remotetv', 'vibeedit']
     if (others.length) {
       const restarted = await services.restartMany(others)
       if (restarted.error) step('Restart programs')('failed', restarted.error)
       else for (const r of restarted.results) step(`Restart ${LABEL[r.id] ?? r.id}`)(r.ok ? 'ok' : 'failed', r.message)
     }
-    if (remotePcHandled) step('Restart Remote PC')('ok', 'Its updater restarted it.')
     if (only && !svc) step('Restart')('skipped', 'This project is not a program that runs in the background, so there is nothing to restart.')
 
     state.notes = notes

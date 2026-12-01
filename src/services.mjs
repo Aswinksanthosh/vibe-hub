@@ -1,5 +1,5 @@
 /**
- * Restarting the background programs from the phone: Remote PC, Remote TV, Vibe Edit and this hub (never Tailscale: it stays on).
+ * Restarting the background programs from the phone: Remote TV, Vibe Edit and this hub (Remote PC is part of the hub now) (never Tailscale: it stays on).
  * The phone only sends an id from the fixed list below; every command is built from these constants, never from phone text.
  * Each program is a Windows scheduled task (started hidden at sign-in) with its own launcher, so a restart is:
  * stop the task, end the program that can be left behind, start the task.
@@ -10,13 +10,12 @@ import { connect } from 'node:net'
 
 /** `match` is a regular expression for the program's command line. `port` is where its phone page listens. */
 export const SERVICES = [
-  { id: 'remotepc', name: 'Remote PC', kind: 'task', task: 'RemortStartPc', port: 8791, match: 'remortstartpc.*remote\\.mjs' },
   { id: 'remotetv', name: 'Remote TV', kind: 'task', task: 'RemoteTv', port: 8793, match: 'remotetv\\.mjs' },
   { id: 'vibeedit', name: 'Vibe Edit', kind: 'task', task: 'VibeEdit', port: 8802, match: 'phone.bin.edit\\.mjs' },
   { id: 'hub', name: 'Vibe Hub', kind: 'self', task: 'VibeHub', port: 8800, match: 'bin.hub\\.mjs' },
 ]
 /** Restarted by "Restart apps", in this order (the hub itself last). */
-export const APP_ORDER = ['remotepc', 'remotetv', 'vibeedit', 'hub']
+export const APP_ORDER = ['remotetv', 'vibeedit', 'hub']
 
 const SAFE = /^[\w .\\*-]+$/
 const psQuote = (s) => `'${String(s).replace(/'/g, "''")}'`
@@ -47,7 +46,7 @@ export const realProbe = (port, timeout = 800) =>
     s.on('error', () => done(false))
   })
 
-export function createServices({ run = realRun, probe = realProbe, platform = process.platform, ports = {}, builtIn = () => [], exit = (c) => process.exit(c), sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+export function createServices({ run = realRun, probe = realProbe, platform = process.platform, ports = {}, exit = (c) => process.exit(c), sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
   const list = SERVICES.map((s) => ({ ...s, port: ports[s.id] ?? s.port }))
   const byId = (id) => list.find((s) => s.id === String(id))
   let busy = false
@@ -103,7 +102,6 @@ export function createServices({ run = realRun, probe = realProbe, platform = pr
     if (platform !== 'win32') return { id: s.id, ok: false, message: 'Only works on Windows.' }
     if (s.kind === 'self') return { id: s.id, ok: true, message: 'Restarting. Reload this page in a few seconds.', self: true }
     const q = await run('schtasks.exe', ['/query', '/tn', s.task])
-    if (!q.ok && builtIn().includes(s.id)) return { id: s.id, ok: true, message: `${s.name} is built into Vibe Hub and restarts together with it.` }
     if (!q.ok) return { id: s.id, ok: false, message: `${s.name} is not installed on this laptop (no "${s.task}" task).` }
     const r = await run('powershell.exe', psEncoded(restartScript(s)), 60_000)
     if (!r.ok) return { id: s.id, ok: false, message: (r.err || 'Restart failed.').slice(0, 300) }

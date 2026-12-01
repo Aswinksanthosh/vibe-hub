@@ -12,11 +12,11 @@ import { createServices, realRun } from '../src/services.mjs'
 import { basename } from 'node:path'
 import { homedir } from 'node:os'
 import { chooseRoot, findProjects, pull } from '../src/projects.mjs'
-import { createUpdateAll, findRemotePc } from '../src/updateall.mjs'
+import { createUpdateAll } from '../src/updateall.mjs'
 import { createShell } from '../src/shell.mjs'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { createLinks } from '../src/links.mjs'
-import { startApp as startPc } from '../src/pc/app.mjs'
+import { createPc } from '../src/pc/module.mjs'
 import { dataPaths as pcDataPaths } from '../src/pc/paths.mjs'
 
 const paths = dataPaths()
@@ -34,7 +34,7 @@ const log = (line) => appendLog(paths.log, `${new Date().toISOString()} ${line}`
 }
 const auth = createAuth({ file: paths.phones })
 const selfDir = join(dirname(fileURLToPath(import.meta.url)), '..')
-const services = createServices({ ports: { ...config.servicePorts, hub: config.port }, builtIn: () => (config.remotePc ? ['remotepc'] : []) })
+const services = createServices({ ports: { ...config.servicePorts, hub: config.port } })
 const shell = createShell({ defaultDir: config.root })
 // The elevated admin helper (admin/agent.mjs) is a separate program on this PC; the hub only passes requests to it.
 const adminCall = async (op, body) => {
@@ -47,17 +47,18 @@ const adminCall = async (op, body) => {
 }
 const away = createAway({ run: realRun, statePath: join(paths.dir, 'away.json'), log })
 const names = () => findProjects(config.root, config.hide)
-// Which program a project folder runs as (the folder names the owner's projects normally have; Remote PC is also found by its package).
-const SERVICE_BY_FOLDER = { remotepc: 'remotepc', remortstartpc: 'remotepc', remotetv: 'remotetv', 'vibe-edit': 'vibeedit', vibeedit: 'vibeedit', 'vibe-hub': 'hub', vibehub: 'hub' }
-const remotePcDir = () => findRemotePc(config.root, names())
-const serviceOf = (n) => SERVICE_BY_FOLDER[n.toLowerCase()] ?? (remotePcDir() && basename(remotePcDir()) === n ? 'remotepc' : null)
-const updateAll = createUpdateAll({ names, pull: (n) => pull(config.root, n), remotePc: remotePcDir, selfPull: () => pull(dirname(selfDir), basename(selfDir)), services, statePath: join(paths.dir, 'update-all.json'), selfName: basename(selfDir), serviceOf, log })
-const pcPaths = pcDataPaths() // Remote PC's own settings folder (~/.remortstartpc): the built-in Remote PC keeps using it, so nothing has to be set up again
-const pcAuth = createAuth({ file: pcPaths.phones })
+// Which program a project folder runs as (the folder names the owner's projects normally have).
+const SERVICE_BY_FOLDER = { remotetv: 'remotetv', 'vibe-edit': 'vibeedit', vibeedit: 'vibeedit', 'vibe-hub': 'hub', vibehub: 'hub' }
+const serviceOf = (n) => SERVICE_BY_FOLDER[n.toLowerCase()] ?? null
+const updateAll = createUpdateAll({ names, pull: (n) => pull(config.root, n), selfPull: () => pull(dirname(selfDir), basename(selfDir)), services, statePath: join(paths.dir, 'update-all.json'), selfName: basename(selfDir), serviceOf, log })
+// The PC controls (formerly the separate Remote PC program) live inside the hub: same pairing, and they keep using Remote PC's own settings
+// folder (~/.remortstartpc: settings, PIN, buttons, apps, games), so nothing has to be set up again.
+const pcPaths = pcDataPaths()
+const pc = config.pc ? createPc({ auth, log: (m) => log(`${m}\n`), exit: (c) => process.exit(c), version: JSON.parse(readFileSync(join(selfDir, 'package.json'), 'utf8')).version, appDir: existsSync(pcPaths.app) ? pcPaths.app : '' }) : null
 const links = createLinks({ file: paths.links })
 const editAuth = createAuth({ file: join(homedir(), '.vibeedit', 'phones.json') }) // Vibe Edit's paired phones (same laptop)
 const saveSettings = (patch) => saveConfig(paths.config, { ...loadConfig(paths.config), ...patch })
-const server = createHub({ config, auth, editAuth, pcAuth, links, saveSettings, services, shell, adminCall, away, updateAll, serviceOf, log, selfDir })
+const server = createHub({ config, auth, editAuth, pc, links, saveSettings, services, shell, adminCall, away, updateAll, serviceOf, log, selfDir })
 server.on('error', (err) => {
   if (err.code === 'EADDRINUSE') process.exit(0)
   log(`server error: ${err.message}\n`)
@@ -67,11 +68,5 @@ server.listen(config.port, '0.0.0.0', () => {
   log(`ready on port ${config.port}, projects in ${config.root}\n`)
   // Away mode may have run out while the laptop or the hub was off: put the settings back now.
   away.resume().catch((e) => log(`away resume failed: ${e.message}\n`))
-  // Remote PC, built in. If the old separate Remote PC still runs it owns its port: this copy then stays out of the way until that one is stopped.
-  if (config.remotePc) {
-    startPc({ log: (l) => log(`${l}\n`), exit: (c) => process.exit(c) }).then(
-      () => log('built-in Remote PC started\n'),
-      (err) => log(err?.code === 'EADDRINUSE' ? 'built-in Remote PC not started: its port is in use (the old Remote PC is still running; stop or uninstall it to use the built-in one)\n' : `built-in Remote PC failed to start: ${err?.message}\n`),
-    )
-  }
+  pc?.start()
 })

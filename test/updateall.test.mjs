@@ -6,7 +6,7 @@ import { after, before, describe, test } from 'node:test'
 import { createAuth } from '../src/auth.mjs'
 import { normalizeConfig } from '../src/config.mjs'
 import { createHub } from '../src/server.mjs'
-import { createUpdateAll, findRemotePc } from '../src/updateall.mjs'
+import { createUpdateAll } from '../src/updateall.mjs'
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'ua-'))
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -38,11 +38,6 @@ function make({ pulls = {}, remotePcDir = '/rp', runOk = true, restartFail = [],
       if (delay) await wait(delay)
       return pulls[n] ?? { ok: true, changed: false, files: [], message: '' }
     },
-    remotePc: () => remotePcDir,
-    run: async (script, cwd) => {
-      calls.push(`updater:${script}@${cwd}`)
-      return { ok: runOk, out: runOk ? 'Updated to abc1234.' : 'download failed' }
-    },
     services, statePath, selfName: 'vibe-hub', selfPull,
     serviceOf: (n) => ({ RemotePc: 'remotepc', RemoteTv: 'remotetv', 'vibe-edit': 'vibeedit', 'vibe-hub': 'hub' })[n] ?? null,
   })
@@ -55,18 +50,17 @@ const finished = async (ua) => {
 }
 
 describe('restart everything', () => {
-  test('pulls every project, runs Remote PC\'s updater, restarts the rest, and the hub LAST', async () => {
+  test('pulls every project, restarts the programs, and the hub LAST', async () => {
     const { ua, calls } = make()
     assert.deepEqual(ua.start(), { started: true })
     const st = await finished(ua)
     assert.deepEqual(calls, [
       'pull:RemotePc', 'pull:RemoteTv', 'pull:vibe-edit', 'pull:vibe-hub',
-      `updater:${join('/rp', 'bin', 'update.mjs')}@/rp`,
-      'restart:remotetv+vibeedit', // Remote PC is NOT restarted again: its own updater already did
+      'restart:remotetv+vibeedit', // Remote PC lives inside the hub now: it comes back with it
       'restart:hub', 'exit75',
     ])
     assert.deepEqual(st.steps.map((s) => s.status).filter((x) => x !== 'ok'), [])
-    assert.ok(st.steps.some((s) => s.label === 'Restart Remote PC' && /updater restarted/.test(s.message)))
+    assert.ok(!st.steps.some((s) => /Remote PC/.test(s.label)), 'no separate Remote PC steps')
   })
   test('the hub\'s own folder is pulled even when it is not in the projects folder', async () => {
     const { ua, calls } = make({ names: ['vibe-edit'], selfPull: async () => (calls.push('pull:self'), { ok: true, changed: true, files: ['src/x.mjs'], message: '' }) })
@@ -87,7 +81,7 @@ describe('restart everything', () => {
     const atRestart = m.stateAtHubRestart()
     assert.equal(atRestart.done, true)
     assert.equal(atRestart.steps.at(-1).label.startsWith('Restart Vibe Hub'), true)
-    const fresh = createUpdateAll({ names: () => [], pull: async () => ({}), remotePc: () => null, services: {}, statePath: m.statePath })
+    const fresh = createUpdateAll({ names: () => [], pull: async () => ({}), services: {}, statePath: m.statePath })
     assert.equal(fresh.status().done, true, 'a new hub process reads the saved result')
   })
   test('a failing pull is reported but does not stop the rest', async () => {
@@ -107,18 +101,6 @@ describe('restart everything', () => {
     const st = await finished(ua)
     assert.equal(st.steps[0].status, 'failed')
     assert.match(st.steps[0].message, /git missing/)
-  })
-  test('Remote PC: no folder = skipped; failed updater = restarted the normal way instead', async () => {
-    const a = make({ remotePcDir: null })
-    a.ua.start()
-    const sa = await finished(a.ua)
-    assert.equal(sa.steps.find((s) => /Update Remote PC/.test(s.label)).status, 'skipped')
-    assert.ok(a.calls.includes('restart:remotetv+vibeedit+remotepc'))
-    const b = make({ runOk: false })
-    b.ua.start()
-    const sb = await finished(b.ua)
-    assert.equal(sb.steps.find((s) => /Update Remote PC/.test(s.label)).status, 'failed')
-    assert.ok(b.calls.includes('restart:remotetv+vibeedit+remotepc'), 'still restarted, so it is not left stopped')
   })
   test('a program that will not restart is shown as failed; the hub still restarts', async () => {
     const { ua, calls } = make({ restartFail: ['vibeedit'] })
@@ -170,21 +152,6 @@ describe('restart or update one project', () => {
     assert.deepEqual(calls, ['restart:vibeedit'])
     assert.deepEqual(st.steps.map((x) => x.label), ['Restart Vibe Edit'])
   })
-  test('Remote PC: update uses its own updater (which restarts it); restart-only restarts it the normal way', async () => {
-    const a = make()
-    a.ua.start({ only: 'RemotePc' })
-    const sa = await finished(a.ua)
-    assert.deepEqual(a.calls, ['pull:RemotePc', `updater:${join('/rp', 'bin', 'update.mjs')}@/rp`])
-    assert.ok(sa.steps.some((x) => x.label === 'Restart Remote PC' && /updater restarted/.test(x.message)))
-    const b = make()
-    b.ua.start({ only: 'RemotePc', pull: false })
-    await finished(b.ua)
-    assert.deepEqual(b.calls, ['restart:remotepc'], 'no updater, no pull')
-    const c = make({ runOk: false })
-    c.ua.start({ only: 'RemotePc' })
-    await finished(c.ua)
-    assert.deepEqual(c.calls.slice(-1), ['restart:remotepc'], 'a failed updater still ends with a normal restart')
-  })
   test('the hub itself: pulled, then restarted last (only after the result is saved)', async () => {
     const m = make()
     m.ua.start({ only: 'vibe-hub' })
@@ -208,19 +175,6 @@ describe('restart or update one project', () => {
     assert.deepEqual(m.ua.start({ only: 'vibe-edit' }), { error: 'Already running.' })
     await finished(m.ua)
     assert.deepEqual(m.calls, ['pull:RemoteTv', 'restart:remotetv'])
-  })
-})
-
-describe('finding Remote PC', () => {
-  test('only the folder whose package is remortstartpc and that has the updater', () => {
-    const root = tmp()
-    for (const [name, pkg, updater] of [['RemoteTv', 'remotetv', true], ['Other', 'remortstartpc', false], ['RemotePc', 'remortstartpc', true]]) {
-      mkdirSync(join(root, name, 'bin'), { recursive: true })
-      writeFileSync(join(root, name, 'package.json'), JSON.stringify({ name: pkg }))
-      if (updater) writeFileSync(join(root, name, 'bin', 'update.mjs'), '')
-    }
-    assert.equal(findRemotePc(root, ['RemoteTv', 'Other', 'RemotePc']), join(root, 'RemotePc'))
-    assert.equal(findRemotePc(root, ['RemoteTv', 'Other', 'missing']), null)
   })
 })
 

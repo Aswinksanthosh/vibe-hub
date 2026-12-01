@@ -43,6 +43,7 @@ const HEADERS = {
   'Cache-Control': 'no-store',
 }
 const MAX_BODY = 4096
+const MAX_CLIPBOARD = 16 * 1024 // text between the phone and the PC clipboard
 const HUB_LINK_LABEL = 'Vibe Hub link'
 const SAME = process.platform === 'win32' ? (s) => s.toLowerCase() : (s) => s
 
@@ -51,13 +52,13 @@ const send = (res, status, body, type = 'application/json; charset=utf-8') => {
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body))
 }
 
-function readBody(req) {
+function readBody(req, limit = MAX_BODY) {
   return new Promise((resolveBody, reject) => {
     let size = 0
     const chunks = []
     req.on('data', (c) => {
       size += c.length
-      if (size > MAX_BODY) {
+      if (size > limit) {
         reject(new Error('Too much data.'))
         req.destroy()
       } else chunks.push(c)
@@ -74,7 +75,7 @@ function readBody(req) {
 }
 
 /** `selfDir`: the folder this program runs from. Pulling it restarts the program (the launcher starts it again). */
-export function createHub({ config, auth, editAuth = null, pcAuth = null, links = null, saveSettings = () => {}, services = null, shell = null, adminCall = null, away = null, updateAll = null, serviceOf = () => null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
+export function createHub({ config, auth, editAuth = null, pc = null, links = null, saveSettings = () => {}, services = null, shell = null, adminCall = null, away = null, updateAll = null, serviceOf = () => null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
   const busy = new Set()
   const files = Object.fromEntries(Object.entries(FILES).map(([p, [f, type]]) => [p, { body: readFileSync(join(WEB, f)), type }]))
   const known = () => findProjects(config.root, config.hide)
@@ -131,16 +132,21 @@ export function createHub({ config, auth, editAuth = null, pcAuth = null, links 
       const bearer = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1]
       const who = auth.verify(ip, bearer)
       if (!who.ok) return send(res, who.status, { error: who.error })
-      const body = await readBody(req)
+      const body = await readBody(req, url.pathname === '/api/pc/clipboard' ? MAX_CLIPBOARD : MAX_BODY)
+      if (url.pathname.startsWith('/api/pc/')) {
+        // The PC controls (formerly Remote PC): same page, same pairing. Its own PIN (if set) is checked inside.
+        if (!pc) return send(res, 404, { error: 'The PC controls are not available here.' })
+        return pc.api.handle(`/api/${url.pathname.slice('/api/pc/'.length)}`, body, who, ip, req.headers['x-unlock'], res)
+      }
 
       if (url.pathname.startsWith('/api/devices/')) {
         // paired phones of the hub and of Vibe Edit (Vibe Edit's list is its own file on this laptop; its program notices the change by itself)
-        const apps = { hub: auth, edit: editAuth, pc: pcAuth }
-        const APP_NAME = { hub: 'Vibe Hub', edit: 'Vibe Edit', pc: 'Remote PC' }
-        const LINK_ID = { edit: 'vibeedit', pc: 'remotepc' }
+        const apps = { hub: auth, edit: editAuth }
+        const APP_NAME = { hub: 'Vibe Hub', edit: 'Vibe Edit' }
+        const LINK_ID = { edit: 'vibeedit' }
         const op = url.pathname.slice('/api/devices/'.length)
         const target = apps[String(body.app ?? '')]
-        if (op === 'list') return send(res, 200, { thisId: who.id, apps: Object.entries(apps).filter(([id, a]) => a || id !== 'pc').map(([id, a]) => ({ id, name: APP_NAME[id], phones: a ? a.list() : [] })) })
+        if (op === 'list') return send(res, 200, { thisId: who.id, apps: Object.entries(apps).map(([id, a]) => ({ id, name: APP_NAME[id], phones: a ? a.list() : [] })) })
         if (op === 'forget' || op === 'forget-all') {
           if (!target) return send(res, 400, { error: 'Unknown program.' })
           const before = LINK_ID[body.app] ? target.list() : []
@@ -167,18 +173,18 @@ export function createHub({ config, auth, editAuth = null, pcAuth = null, links 
         const sv = services && (await services.state())
         const st = sv?.services
         const host = String(req.headers.host ?? '').replace(/:\d+$/, '').replace(/^\[|\]$/g, '')
-        const items = ['remotepc', 'remotetv', 'vibeedit'].map((id) => {
+        const items = ['remotetv', 'vibeedit'].map((id) => {
           const svc = services?.info?.(id)
           const key = links ? links.get(id) : ''
           const s = st?.find((x) => x.id === id)
-          return { id, name: svc?.name ?? id, port: svc?.port ?? 0, startup: sv?.startup?.[id] ?? null, auto: (id === 'vibeedit' && Boolean(editAuth)) || (id === 'remotepc' && Boolean(pcAuth)), running: s ? s.running : null, installed: s ? s.installed : null, url: key && /^[\w.:-]+$/.test(host) && svc ? `http://${host.includes(':') ? `[${host}]` : host}:${svc.port}/?k=${key}` : '' }
+          return { id, name: svc?.name ?? id, port: svc?.port ?? 0, startup: sv?.startup?.[id] ?? null, auto: id === 'vibeedit' && Boolean(editAuth), running: s ? s.running : null, installed: s ? s.installed : null, url: key && /^[\w.:-]+$/.test(host) && svc ? `http://${host.includes(':') ? `[${host}]` : host}:${svc.port}/?k=${key}` : '' }
         })
         return send(res, 200, { items })
       }
       if (url.pathname === '/api/links/auto') {
         // Vibe Edit lives on this laptop: the hub pairs itself there, so its Open button works without pasting anything
         const autoId = String(body.id ?? '')
-        const autoAuth = autoId === 'vibeedit' ? editAuth : autoId === 'remotepc' ? pcAuth : null
+        const autoAuth = autoId === 'vibeedit' ? editAuth : null
         if (!links || !autoAuth) return send(res, 400, { error: 'This one cannot be set up automatically. Paste its address instead.' })
         try {
           const { key } = autoAuth.add(HUB_LINK_LABEL)

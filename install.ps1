@@ -7,8 +7,6 @@ $repo = $PSScriptRoot
 $port = 8800
 $task = 'VibeHub'
 $rule = 'VibeHub'
-$pcRule = 'VibeHub Remote PC'   # the Remote PC page built into the hub (port 8791, Tailscale only)
-$pcPort = 8791
 $tsTask = 'VibeHubRestartTailscale'
 $adminTask = 'VibeHubAdmin'
 $adminDir = Join-Path $env:ProgramData 'VibeHubAdmin'
@@ -43,7 +41,6 @@ try {
     if (Test-Path $adminDir) { Remove-Item $adminDir -Recurse -Force -ErrorAction SilentlyContinue }
     Unregister-ScheduledTask -TaskName $tsTask -Confirm:$false -ErrorAction SilentlyContinue
     netsh advfirewall firewall delete rule name=$rule | Out-Null
-    netsh advfirewall firewall delete rule name=$pcRule | Out-Null
     Write-Host "Removed the start tasks (hub and admin helper), the admin PIN and the firewall rule. Your settings and paired phones stay in $dataDir (delete that folder to forget them)."
     return
   }
@@ -66,8 +63,6 @@ try {
   # Only Tailscale addresses may reach the port.
   netsh advfirewall firewall delete rule name=$rule | Out-Null
   netsh advfirewall firewall add rule name=$rule dir=in action=allow protocol=TCP localport=$port remoteip=100.64.0.0/10 profile=any | Out-Null
-  netsh advfirewall firewall delete rule name=$pcRule | Out-Null
-  netsh advfirewall firewall add rule name=$pcRule dir=in action=allow protocol=TCP localport=$pcPort remoteip=100.64.0.0/10 profile=any | Out-Null
 
   # The launcher starts hub.mjs again after a crash (exit 75 = restart now after an update, exit 0 = stop: another copy runs).
   $launcher = Join-Path $dataDir 'start.ps1'

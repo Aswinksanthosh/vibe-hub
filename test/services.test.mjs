@@ -11,7 +11,7 @@ import { SERVICES, createServices, psEncoded, restartScript } from '../src/servi
 const decode = (args) => Buffer.from(args[args.indexOf('-EncodedCommand') + 1], 'base64').toString('utf16le')
 
 /** A pretend Windows: `installed` task names, `up` ports; PowerShell restarts "start" the program. */
-function fake({ installed = ['RemortStartPc', 'RemoteTv', 'VibeEdit', 'VibeHub'], up = [8791, 8793, 8802, 8800] } = {}) {
+function fake({ installed = ['RemoteTv', 'VibeEdit', 'VibeHub'], up = [8793, 8802, 8800] } = {}) {
   const calls = []
   const upSet = new Set(up)
   return {
@@ -33,7 +33,7 @@ function fake({ installed = ['RemortStartPc', 'RemoteTv', 'VibeEdit', 'VibeHub']
 
 describe('restart script', () => {
   test('stops the task, ends the leftover program, starts the task again', () => {
-    const s = restartScript(SERVICES[1])
+    const s = restartScript(SERVICES[0])
     assert.match(s, /Stop-ScheduledTask -TaskName 'RemoteTv'/)
     assert.match(s, /CommandLine -match 'remotetv\\.mjs'/)
     assert.ok(s.indexOf('Stop-ScheduledTask') < s.indexOf('Stop-Process') && s.indexOf('Stop-Process') < s.indexOf('Start-ScheduledTask'))
@@ -51,19 +51,19 @@ describe('restart script', () => {
 
 describe('services', () => {
   test('state shows running / stopped / not installed', async () => {
-    const f = fake({ installed: ['RemortStartPc', 'VibeHub'], up: [8800] })
+    const f = fake({ installed: ['RemoteTv', 'VibeHub'], up: [8800] })
     const st = await createServices({ ...f, platform: 'win32' }).state()
     const by = Object.fromEntries(st.services.map((s) => [s.id, s]))
-    assert.equal(by.remotepc.installed, true)
-    assert.equal(by.remotepc.running, false)
-    assert.equal(by.remotetv.installed, false)
+    assert.equal(by.remotetv.installed, true)
+    assert.equal(by.remotetv.running, false)
+    assert.equal(by.vibeedit.installed, false)
     assert.equal(by.hub.running, true)
     assert.equal(by.tailscale, undefined)
   })
   test('not Windows: nothing to restart', async () => {
     const sv = createServices({ ...fake(), platform: 'linux' })
-    assert.deepEqual(await sv.state(), { supported: false, services: [], startup: { remotepc: null, remotetv: null, vibeedit: null } })
-    assert.equal((await sv.restartMany(['remotepc'])).results[0].ok, false)
+    assert.deepEqual(await sv.state(), { supported: false, services: [], startup: { remotetv: null, vibeedit: null } })
+    assert.equal((await sv.restartMany(['remotetv'])).results[0].ok, false)
   })
   test('start-at-login switches: read from the tasks, set with Enable/Disable, never for the hub', async () => {
     const calls = []
@@ -71,11 +71,11 @@ describe('services', () => {
     const run = async (file, args) => {
       const s = decode(args)
       calls.push(s)
-      if (/Get-ScheduledTask/.test(s)) return { ok: true, out: 'RemortStartPc=True\r\nRemoteTv=False\r\nVibeEdit=True\r\nVibeHub=True', err: '' }
+      if (/Get-ScheduledTask/.test(s)) return { ok: true, out: 'RemoteTv=False\r\nVibeEdit=True\r\nVibeHub=True', err: '' }
       return fail ? { ok: false, out: '', err: fail } : { ok: true, out: '', err: '' }
     }
     const sv = createServices({ run, probe: async () => true, platform: 'win32' })
-    assert.deepEqual((await sv.state()).startup, { remotepc: true, remotetv: false, vibeedit: true }, 'the hub is not in the list')
+    assert.deepEqual((await sv.state()).startup, { remotetv: false, vibeedit: true }, 'the hub is not in the list')
     assert.equal(calls.find((c) => /Get-ScheduledTask/.test(c)).includes('VibeHub'), false)
     const off = await sv.setStartup('remotetv', false)
     assert.equal(off.ok, true)
@@ -85,20 +85,11 @@ describe('services', () => {
     assert.equal((await sv.setStartup('hub', false)).ok, false, 'the hub is always on')
     assert.equal((await sv.setStartup('../x', false)).ok, false)
     fail = 'Access is denied.'
-    assert.match((await sv.setStartup('remotepc', false)).message, /administrator/)
-  })
-  test('a program built into the hub is not "missing" when it has no task of its own', async () => {
-    const f = fake({ installed: ['RemoteTv', 'VibeEdit', 'VibeHub'] })
-    const sv = createServices({ ...f, platform: 'win32', builtIn: () => ['remotepc'], sleep: async () => {} })
-    const r = await sv.restartMany(['remotepc'])
-    assert.equal(r.results[0].ok, true)
-    assert.match(r.results[0].message, /built into Vibe Hub/)
-    const plain = await createServices({ ...f, platform: 'win32', sleep: async () => {} }).restartMany(['remotepc'])
-    assert.equal(plain.results[0].ok, false)
+    assert.match((await sv.setStartup('remotetv', false)).message, /administrator/)
   })
   test('restarts a program and checks it answers again', async () => {
     const f = fake({ up: [] })
-    const r = await createServices({ ...f, platform: 'win32', sleep: async () => {} }).restartMany(['remotepc'])
+    const r = await createServices({ ...f, platform: 'win32', sleep: async () => {} }).restartMany(['remotetv'])
     assert.equal(r.results[0].ok, true)
     assert.ok(f.calls.some((c) => c[0] === 'powershell.exe'))
   })
@@ -106,7 +97,7 @@ describe('services', () => {
     const f = fake({ up: [] })
     f.run = ((orig) => async (file, args) => (file === 'powershell.exe' ? { ok: true, out: '', err: '' } : orig(file, args)))(f.run)
     const sv = createServices({ ...f, platform: 'win32', sleep: async () => {} })
-    assert.match((await sv.restartMany(['remotepc'])).results[0].message, /not answering/)
+    assert.match((await sv.restartMany(['remotetv'])).results[0].message, /not answering/)
     const g = createServices({ ...fake({ installed: [] }), platform: 'win32' })
     assert.match((await g.restartMany(['remotetv'])).results[0].message, /not installed/)
   })
@@ -119,8 +110,8 @@ describe('services', () => {
   test('the hub restarts itself last, and only once the answer is out', async () => {
     const exits = []
     const sv = createServices({ ...fake({ up: [] }), platform: 'win32', sleep: async () => {}, exit: (c) => exits.push(c) })
-    const r = await sv.restartMany(['remotepc', 'remotetv', 'vibeedit', 'hub'])
-    assert.deepEqual(r.results.map((x) => x.id), ['remotepc', 'remotetv', 'vibeedit', 'hub'])
+    const r = await sv.restartMany(['remotetv', 'vibeedit', 'hub'])
+    assert.deepEqual(r.results.map((x) => x.id), ['remotetv', 'vibeedit', 'hub'])
     assert.equal(r.selfRestart, true)
     assert.deepEqual(exits, [])
     sv.restartSelf()
@@ -129,8 +120,8 @@ describe('services', () => {
   })
   test('a port override is used', async () => {
     const f = fake({ up: [9999] })
-    const st = await createServices({ ...f, platform: 'win32', ports: { remotepc: 9999 } }).state()
-    assert.equal(st.services.find((s) => s.id === 'remotepc').running, true)
+    const st = await createServices({ ...f, platform: 'win32', ports: { remotetv: 9999 } }).state()
+    assert.equal(st.services.find((s) => s.id === 'remotetv').running, true)
   })
 })
 
@@ -157,7 +148,7 @@ describe('services api', () => {
   })
   test('restart apps restarts the hub last and then exits for the launcher', async () => {
     const r = await (await call('/api/services/restart-apps')).json()
-    assert.deepEqual(r.results.map((x) => x.id), ['remotepc', 'remotetv', 'vibeedit', 'hub'])
+    assert.deepEqual(r.results.map((x) => x.id), ['remotetv', 'vibeedit', 'hub'])
     await new Promise((res) => setTimeout(res, 700))
     assert.deepEqual(exits, [75])
   })
