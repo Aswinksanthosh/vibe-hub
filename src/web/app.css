@@ -121,3 +121,4 @@ details.fold > summary::after { content:'\25BE'; float:right; color:var(--dim); 
 details.fold[open] > summary::after { content:'\25B4'; }
 details.fold > :last-child { margin-bottom:12px; }
 details.fold .card { background:var(--bg); }
+.badge-btn { min-height:28px; padding:0 10px; font-size:.8rem; border-radius:99px; background:#3a1517; border-color:var(--bad); color:#ffb4b0; margin-left:auto; margin-right:10px; }

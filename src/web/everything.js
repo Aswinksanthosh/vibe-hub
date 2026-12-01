@@ -3,9 +3,18 @@
 // background; this page only starts it and watches the progress (and keeps watching while the hub itself restarts).
 let eBusy = false
 
+let showDone = false // the finished log stays folded away until the little badge is tapped
 function paintE(state) {
-  $('eprog').hidden = !state
-  if (!state) return
+  if (!state) {
+    $('eprog').hidden = true
+    $('ebadge').hidden = true
+    return
+  }
+  const failedCount = state.steps.filter((x) => x.status === 'failed').length
+  // while it runs: a one-line strip. When it is over: nothing, or just a small badge in the header if something went wrong.
+  $('eprog').hidden = state.done && !showDone
+  $('ebadge').hidden = !(state.done && failedCount)
+  $('ebadge').textContent = `${failedCount} problem${failedCount === 1 ? '' : 's'}`
   const ul = $('esteps')
   ul.replaceChildren()
   for (const s of state.steps) {
@@ -20,7 +29,6 @@ function paintE(state) {
     ul.append(li)
   }
   const bad = state.steps.filter((s) => s.status === 'failed').length
-  if (state.done && !state.steps.some((x) => x.status === 'failed')) setTimeout(() => ($('eprog').hidden = true), 8000) // all good: the strip goes away by itself
   $('enote').textContent = state.done ? (bad ? `Restart finished: ${bad} problem${bad === 1 ? '' : 's'}.` : 'Restart finished: all good.') : 'Restart: working... keep this page open.'
 }
 
@@ -69,6 +77,12 @@ async function startRun(body, question) {
   eBusy = false
 }
 
+$('ebadge').addEventListener('click', () => {
+  showDone = !showDone
+  $('eprog').hidden = !showDone
+  $('esteps').hidden = false
+  $('etoggle').textContent = 'Hide'
+})
 $('etoggle').addEventListener('click', () => {
   $('esteps').hidden = !$('esteps').hidden
   $('etoggle').textContent = $('esteps').hidden ? 'Details' : 'Hide'
