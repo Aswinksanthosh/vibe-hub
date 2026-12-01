@@ -31,13 +31,17 @@ const FILES = {
   '/away.js': ['away.js', 'text/javascript; charset=utf-8'],
   '/everything.js': ['everything.js', 'text/javascript; charset=utf-8'],
   '/home.js': ['home.js', 'text/javascript; charset=utf-8'],
+  '/pc-common.js': ['pc-common.js', 'text/javascript; charset=utf-8'],
+  '/pc.js': ['pc.js', 'text/javascript; charset=utf-8'],
+  '/pc-settings.js': ['pc-settings.js', 'text/javascript; charset=utf-8'],
+  '/pc.css': ['pc.css', 'text/css; charset=utf-8'],
   '/icon.svg': ['icon.svg', 'image/svg+xml'],
   '/icon-192.png': ['icon-192.png', 'image/png'],
   '/icon-512.png': ['icon-512.png', 'image/png'],
   '/apple-touch-icon.png': ['apple-touch-icon.png', 'image/png'],
 }
 const HEADERS = {
-  'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'Cache-Control': 'no-store',
@@ -75,7 +79,7 @@ function readBody(req, limit = MAX_BODY) {
 }
 
 /** `selfDir`: the folder this program runs from. Pulling it restarts the program (the launcher starts it again). */
-export function createHub({ config, auth, editAuth = null, pc = null, links = null, saveSettings = () => {}, services = null, shell = null, adminCall = null, away = null, updateAll = null, serviceOf = () => null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
+export function createHub({ config, auth, editAuth = null, pc = null, pairing = null, links = null, saveSettings = () => {}, services = null, shell = null, adminCall = null, away = null, updateAll = null, serviceOf = () => null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
   const busy = new Set()
   const files = Object.fromEntries(Object.entries(FILES).map(([p, [f, type]]) => [p, { body: readFileSync(join(WEB, f)), type }]))
   const known = () => findProjects(config.root, config.hide)
@@ -157,6 +161,17 @@ export function createHub({ config, auth, editAuth = null, pc = null, links = nu
           return send(res, 200, { forgot: n })
         }
         return send(res, 404, { error: 'Not found.' })
+      }
+      if (url.pathname === '/api/phones/add') {
+        // A QR code for another phone: a NEW pairing key, so only a phone that is paired already can ask for it.
+        if (!pairing) return send(res, 404, { error: 'Adding a phone is not available here.' })
+        try {
+          const r = pairing(String(body.name ?? 'Phone'))
+          log('phone added from the page\n')
+          return send(res, 200, r)
+        } catch (err) {
+          return send(res, 400, { error: String(err?.message ?? err).slice(0, 200) })
+        }
       }
       if (url.pathname === '/api/laptop/get') return send(res, 200, { name: laptopName(config), theme: config.theme, themes: THEMES.map((t) => ({ id: t.id, label: t.label, accent: t.accent })), shown: resolveTheme(config.theme, laptopName(config)).id })
       if (url.pathname === '/api/laptop/set') {

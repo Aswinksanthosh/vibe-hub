@@ -101,3 +101,7 @@ Same idea as RemotePc: a small Node server (`src/server.mjs`), a plain phone pag
 ## One icon per laptop
 
 Keep only the Vibe Hub shortcut on your phone's home screen. Its **Home** tab has a button for Remote PC, Remote TV and Vibe Edit (paste each program's address once), and a **This laptop** card where you set the laptop's name and colour. The colour and the first letter of the name are drawn on the shortcut icon, so 3-4 laptops are easy to tell apart. After changing them, delete the old shortcut and add it again once to get the new icon.
+
+## One app: Remote PC is inside
+
+Remote PC (power menu, Steam and games, volume and sound output, Bluetooth, apps, clipboard, PIN) is now part of Vibe Hub: the **PC** tab. One pairing, one address, one icon per laptop. Bottom bar: **Home**, **PC**, **Code** (Projects, Services, Console), **Away**, **Settings**. Each laptop has its own name and look (neon for ROG, tactical for TUF, ...), set in Settings. Try it without a laptop: `node bin/demo.mjs`.

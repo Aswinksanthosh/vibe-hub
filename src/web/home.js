@@ -1,5 +1,5 @@
 'use strict'
-// The Home tab: one shortcut per laptop. Buttons open the other programs; "This laptop" sets the name and colour.
+// Home (tiles, quick buttons) and the hub's part of Settings (this laptop, phones, programs). One shortcut per laptop.
 let pickedTheme = 'auto'
 
 function hSay(text, bad = false) {
@@ -38,8 +38,21 @@ async function loadServices() {
   const box = $('hlist')
   box.replaceChildren()
   const tiles = $('htiles')
-  d.items.sort((x, y) => ['vibeedit', 'remotepc', 'remotetv'].indexOf(x.id) - ['vibeedit', 'remotepc', 'remotetv'].indexOf(y.id))
+  d.items.sort((x, y) => ['vibeedit', 'remotetv'].indexOf(x.id) - ['vibeedit', 'remotetv'].indexOf(y.id))
   tiles.replaceChildren()
+  // the PC controls are part of the hub: this tile just opens that tab
+  const pcTile = document.createElement('button')
+  pcTile.type = 'button'
+  pcTile.className = 'tile'
+  const pcName = document.createElement('span')
+  pcName.className = 'tile-name'
+  pcName.textContent = 'This PC'
+  const pcState = document.createElement('span')
+  pcState.className = 'tile-state ok'
+  pcState.textContent = 'controls'
+  pcTile.append(pcName, pcState)
+  pcTile.addEventListener('click', () => showTab('pc'))
+  tiles.append(pcTile)
   for (const s of d.items) {
     const dot = s.url ? (s.running ? 'ok' : s.running === false ? 'down' : '') : ''
     const label = s.url ? (s.running === false ? 'stopped' : 'running') : 'tap to set up'
@@ -229,16 +242,53 @@ async function loadDevices() {
 }
 
 registerTab('home', () => {
+  loadLaptop().catch((err) => hSay(err.message, true))
+  loadServices().catch(() => {})
+})
+registerTab('settings', () => {
   loadDevices().catch(() => {})
   loadLaptop().catch((err) => hSay(err.message, true))
   loadServices().catch(() => {})
 })
+$('hpc').addEventListener('toggle', () => {
+  if ($('hpc').open) window.PCSettings?.start()
+})
 
 // the things used most, one tap from Home
+async function pcQuick(action) {
+  try {
+    const j = await PCK.call('/api/do', { action })
+    PCK.say(j.message || 'Done.')
+  } catch (err) {
+    if (err.code === 'pin') {
+      PCK.say('The PC controls need your PIN: open the PC tab.', true)
+      showTab('pc')
+    } else PCK.say(err.message, true)
+  }
+}
+$('qlock').addEventListener('click', () => pcQuick('lock'))
+$('qscreen').addEventListener('click', () => pcQuick('screen_off'))
 $('qpull').addEventListener('click', () => {
   showTab('projects')
   pullAll()
 })
 $('qrestart').addEventListener('click', () => $('eall').click())
-$('qaway').addEventListener('click', () => showTab('away'))
-$('qconsole').addEventListener('click', () => showTab('console'))
+
+// add another phone: a QR code with a new pairing key (only a paired phone can ask for it)
+$('haddphone').addEventListener('click', async () => {
+  const out = $('hqr')
+  out.replaceChildren()
+  try {
+    const j = await api('/api/phones/add', { name: 'Phone' })
+    const img = document.createElement('img')
+    img.alt = 'QR code: scan it with the new phone\'s camera'
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(j.svg)}`
+    const note = document.createElement('p')
+    note.className = 'hint small-hint'
+    note.textContent = 'Scan this with the new phone and tap the link. Do not share this picture: it is the key to your laptop. It disappears when you leave this page.'
+    out.append(img, note)
+    loadDevices().catch(() => {})
+  } catch (err) {
+    out.textContent = err.message
+  }
+})

@@ -2,102 +2,61 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0e1116">
 <title>Vibe Hub</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="pc.css">
 <link rel="stylesheet" href="theme.css">
 <link rel="manifest" href="manifest.webmanifest" id="manifest">
 </head>
 <body>
+<main class="page">
 <header class="top-bar"><h1>Vibe Hub</h1><button id="ebadge" type="button" class="badge-btn" hidden></button><span id="hname" class="laptop-tag"></span></header>
 <section id="eprog" class="strip" hidden>
-  <div class="strip-row"><span id="enote"></span><button id="etoggle" type="button" class="small">Details</button></div>
+  <div class="strip-row"><span id="enote"></span><button id="etoggle" type="button">Details</button></div>
   <ul id="esteps" class="steps" hidden></ul>
 </section>
 
-<div id="tab-home">
+<section id="tab-home" class="hubtab">
+  <div id="hlive" class="live" hidden></div>
   <div id="htiles" class="tiles"></div>
-  <div class="quick">
+  <h2 class="page-h">Quick</h2>
+  <div class="qgrid">
+    <button id="qlock" type="button">Lock PC</button>
+    <button id="qscreen" type="button">Screen off</button>
     <button id="qpull" type="button">Pull all projects</button>
     <button id="qrestart" type="button">Restart everything</button>
-    <button id="qaway" type="button">Away mode</button>
-    <button id="qconsole" type="button">Console</button>
   </div>
-  <details class="fold" id="hprog">
-    <summary>Programs: links and start-up</summary>
-    <div id="hlist"></div>
-  </details>
-  <details class="fold" id="hdev">
-    <summary>Paired phones</summary>
-    <p class="hint small-hint">A forgotten phone stops working right away. To pair it again, run Pair-Phone on the laptop.</p>
-    <div id="hdevlist"></div>
-    <p id="hdevnote" class="hint small-hint"></p>
-  </details>
-  <details class="fold" id="hme">
-    <summary>This laptop: name and colour</summary>
-    <input id="hnameinput" type="text" maxlength="16" autocomplete="off" placeholder="Name of this laptop (for example ROG)">
-    <div id="hcolours" class="colours" role="radiogroup" aria-label="Colour"></div>
-    <button id="hsave" type="button" class="primary wide">Save name and colour</button>
-    <p id="hnote" class="hint small-hint">The name and colour show on this page and on the shortcut icon (up to 3 letters, like TUF). After saving, delete the old shortcut on your phone's home screen and add it again, once, to get the new icon.</p>
-  </details>
-</div>
+</section>
 
-<div id="tab-projects" hidden>
+<section id="tab-pc" hidden>
+  <div id="pc-root" class="pctab"><main id="pc-app"><p class="loading">Connecting to your PC…</p></main></div>
+</section>
+
+<section id="tab-code" class="hubtab" hidden>
+  <div class="subnav" role="tablist">
+    <button type="button" role="tab" data-sub="projects" aria-selected="true">Projects</button>
+    <button type="button" role="tab" data-sub="services" aria-selected="false">Services</button>
+    <button type="button" role="tab" data-sub="console" aria-selected="false">Console</button>
+  </div>
+  <div id="sub-projects">
   <div class="bar">
     <button id="refresh" type="button">Refresh</button>
     <button id="all" type="button" class="primary">Pull all</button>
   </div>
   <p id="status" role="status">Loading...</p>
   <main id="list"></main>
-</div>
-
-<div id="tab-services" hidden>
-  <div class="bar"><button id="eall" type="button" class="primary small">Restart everything</button></div>
-  <p class="hint small-hint">Pulls the newest code for every project, then restarts Remote PC, Remote TV, Vibe Edit and this hub (about half a minute).</p>
-  <p class="hint">The programs that run in the background on the laptop (Tailscale is left alone). They start by themselves when you sign in; restart them here if one stops answering.</p>
+  </div>
+  <div id="sub-services" hidden>
+  <p class="hint">The programs that run in the background on the laptop (Tailscale is left alone). They start by themselves when you sign in; restart them here if one stops answering. Remote PC is part of the hub now.</p>
   <div class="bar"><button id="sapps" type="button" class="primary">Restart apps</button></div>
   <p id="sstatus" role="status"></p>
   <div id="slist"></div>
-</div>
-<div id="tab-away" hidden>
-  <div id="abanner" class="banner away" hidden>
-    <span>AWAY MODE ON &middot; <span id="aleft"></span></span>
   </div>
-  <p class="hint">For when you are out and use the laptop from your phone. One button sets everything; one button puts it all back.</p>
-  <section class="card">
-    <h2 class="inner">Right now</h2>
-    <dl id="acurrent"></dl>
-  </section>
-  <section id="acontrols" class="card">
-    <div class="row">
-      <select id="ahours" aria-label="Away mode lasts">
-        <option value="1">1 hour</option><option value="2">2 hours</option><option value="3">3 hours</option>
-        <option value="5">5 hours</option><option value="6" selected>6 hours</option><option value="12">12 hours</option>
-        <option value="24">24 hours</option><option value="48">48 hours</option>
-      </select>
-      <select id="ascreen" aria-label="Screen off after">
-        <option value="1">Screen off: 1 min</option><option value="2" selected>Screen off: 2 min</option>
-        <option value="3">Screen off: 3 min</option><option value="5">Screen off: 5 min</option><option value="10">Screen off: 10 min</option>
-      </select>
-    </div>
-    <label class="check-line"><input id="agpuoff" type="checkbox"> Also turn the NVIDIA card off while away (saves battery and heat; speech-to-text then runs on the slower CPU)</label>
-    <button id="aon" type="button" class="primary wide">Turn on Away mode</button>
-    <p class="hint small-hint">Closing the lid does nothing, the laptop never sleeps, the screen turns off by itself, Efficiency power mode. The NVIDIA card stays on unless you tick the box. A closed laptop in a bag can get hot: use the shortest time you need.</p>
-    <button id="aoff" type="button" class="wide">Back home (turn everything off)</button>
-  </section>
-  <section class="card">
-    <h2 class="inner">NVIDIA graphics card</h2>
-    <p id="agpustate" class="hint small-hint"></p>
-    <button id="agpubtn" type="button" class="wide">Turn it off</button>
-    <p class="hint small-hint">Uses RemotePc's own switch (run RemotePc's Admin-Setup.cmd once). Away mode leaves the card on unless you tick the box above.</p>
-  </section>
-  <p id="astatus" role="status"></p>
-  <ul id="asteps" class="steps"></ul>
-</div>
-<div id="tab-console" hidden>
+  <div id="sub-console" hidden>
   <div class="seg">
     <button id="cmode-normal" type="button" aria-pressed="true">Normal</button>
     <button id="cmode-admin" type="button" aria-pressed="false">Admin</button>
@@ -142,16 +101,105 @@
     <h2>Recent</h2>
     <div id="crecent"></div>
   </div>
+  </div>
+</section>
+
+<section id="tab-away" class="hubtab" hidden>
+  <div id="abanner" class="banner away" hidden>
+    <span>AWAY MODE ON &middot; <span id="aleft"></span></span>
+  </div>
+  <p class="hint">For when you are out and use the laptop from your phone. One button sets everything; one button puts it all back.</p>
+  <section class="card">
+    <h2 class="inner">Right now</h2>
+    <dl id="acurrent"></dl>
+  </section>
+  <section id="acontrols" class="card">
+    <div class="row">
+      <select id="ahours" aria-label="Away mode lasts">
+        <option value="1">1 hour</option><option value="2">2 hours</option><option value="3">3 hours</option>
+        <option value="5">5 hours</option><option value="6" selected>6 hours</option><option value="12">12 hours</option>
+        <option value="24">24 hours</option><option value="48">48 hours</option>
+      </select>
+      <select id="ascreen" aria-label="Screen off after">
+        <option value="1">Screen off: 1 min</option><option value="2" selected>Screen off: 2 min</option>
+        <option value="3">Screen off: 3 min</option><option value="5">Screen off: 5 min</option><option value="10">Screen off: 10 min</option>
+      </select>
+    </div>
+    <label class="check-line"><input id="agpuoff" type="checkbox"> Also turn the NVIDIA card off while away (saves battery and heat; speech-to-text then runs on the slower CPU)</label>
+    <button id="aon" type="button" class="primary wide">Turn on Away mode</button>
+    <p class="hint small-hint">Closing the lid does nothing, the laptop never sleeps, the screen turns off by itself, Efficiency power mode. The NVIDIA card stays on unless you tick the box. A closed laptop in a bag can get hot: use the shortest time you need.</p>
+    <button id="aoff" type="button" class="wide">Back home (turn everything off)</button>
+  </section>
+  <section class="card">
+    <h2 class="inner">NVIDIA graphics card</h2>
+    <p id="agpustate" class="hint small-hint"></p>
+    <button id="agpubtn" type="button" class="wide">Turn it off</button>
+    <p class="hint small-hint">Uses the NVIDIA switch that Remote PC's Admin-Setup made once on this laptop. Away mode leaves the card on unless you tick the box above.</p>
+  </section>
+  <p id="astatus" role="status"></p>
+  <ul id="asteps" class="steps"></ul>
+</section>
+
+<section id="tab-settings" class="hubtab" hidden>
+  <details class="fold" id="hme" open>
+    <summary>This laptop: name and colour</summary>
+    <input id="hnameinput" type="text" maxlength="16" autocomplete="off" placeholder="Name of this laptop (for example TUF)">
+    <div id="hcolours" class="colours" role="radiogroup" aria-label="Colour"></div>
+    <button id="hsave" type="button" class="primary wide">Save name and colour</button>
+    <p id="hnote" class="hint small-hint">The name and colour show on every page and on the shortcut icon (up to 3 letters, like TUF). After saving, delete the old shortcut on your phone's home screen and add it again, once, to get the new icon.</p>
+  </details>
+  <details class="fold" id="hdev">
+    <summary>Phones</summary>
+    <p class="hint small-hint">A forgotten phone stops working right away. To pair it again, add it with the button below or run Pair-Phone on the laptop.</p>
+    <div id="hdevlist"></div>
+    <button id="haddphone" type="button" class="primary wide">Add a phone (show a QR code)</button>
+    <div id="hqr" class="qrbox"></div>
+    <p id="hdevnote" class="hint small-hint"></p>
+  </details>
+  <details class="fold" id="hprog">
+    <summary>Programs: links and start-up</summary>
+    <div id="hlist"></div>
+  </details>
+  <details class="fold" id="hpc">
+    <summary>PC controls: Steam at start-up, your apps, PIN</summary>
+    <div id="pc-settings" class="pctab"></div>
+  </details>
+  <details class="fold" id="hupd">
+    <summary>Updates</summary>
+    <p class="hint small-hint">Pulls the newest code for every project, then restarts Remote TV, Vibe Edit and this hub (which has the PC controls inside). About half a minute.</p>
+    <button id="eall" type="button" class="primary wide">Restart everything</button>
+  </details>
+</section>
+</main>
+
+<div id="pc-global" class="pctab">
+  <div id="pc-overlay"></div>
+  <div id="pc-msg" class="msg" role="status" aria-live="polite"></div>
+  <div id="pc-banner" class="banner" hidden></div>
+  <div id="pc-ask" class="ask" hidden>
+    <div class="askbox" role="dialog" aria-modal="true" aria-labelledby="pc-asktitle">
+      <h2 id="pc-asktitle"></h2>
+      <p id="pc-asktext"></p>
+      <div class="row">
+        <button type="button" id="pc-askcancel" class="b">Cancel</button>
+        <button type="button" id="pc-askgo" class="b danger"></button>
+      </div>
+    </div>
+  </div>
 </div>
-<script src="app.js"></script>
+
 <nav class="tabs bottom" role="tablist">
-  <button type="button" role="tab" data-tab="home" aria-selected="true">Home</button>
-  <button type="button" role="tab" data-tab="projects" aria-selected="false">Projects</button>
-  <button type="button" role="tab" data-tab="services" aria-selected="false">Services</button>
-  <button type="button" role="tab" data-tab="away" aria-selected="false">Away</button>
-  <button type="button" role="tab" data-tab="console" aria-selected="false">Console</button>
+  <button type="button" role="tab" data-tab="home" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></svg><span>Home</span></button>
+  <button type="button" role="tab" data-tab="pc" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v11H3z"/><path d="M9 20h6"/><path d="M12 16v4"/></svg><span>PC</span></button>
+  <button type="button" role="tab" data-tab="code" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5"/><path d="M16 7l5 5-5 5"/><path d="M14 4l-4 16"/></svg><span>Code</span></button>
+  <button type="button" role="tab" data-tab="away" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span>Away</span></button>
+  <button type="button" role="tab" data-tab="settings" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/></svg><span>Settings</span></button>
 </nav>
+<script src="app.js"></script>
 <script src="tabs.js"></script>
+<script src="pc-common.js"></script>
+<script src="pc.js"></script>
+<script src="pc-settings.js"></script>
 <script src="home.js"></script>
 <script src="services.js"></script>
 <script src="console.js"></script>

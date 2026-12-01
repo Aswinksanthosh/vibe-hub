@@ -11,7 +11,7 @@ function sSay(text, bad = false) {
 
 function sLock(on) {
   working = on
-  document.querySelectorAll('#tab-services button').forEach((b) => (b.disabled = on || b.dataset.off === '1'))
+  document.querySelectorAll('#sub-services button').forEach((b) => (b.disabled = on || b.dataset.off === '1'))
 }
 
 function paintServices(data) {

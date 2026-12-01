@@ -72,7 +72,7 @@ describe('home routes', () => {
 
   test('the theme, icons and shortcut name follow the laptop\'s own settings', async () => {
     const css = await (await fetch(`http://127.0.0.1:${port}/theme.css`)).text()
-    assert.match(css, /--accent:#ff2bd6/)
+    assert.match(css, /--accent:#ff5fae/)
     const icon = await fetch(`http://127.0.0.1:${port}/icon-192.png`)
     assert.equal(icon.headers.get('content-type'), 'image/png')
     assert.equal(Buffer.from(await icon.arrayBuffer()).readUInt32BE(16), 192)

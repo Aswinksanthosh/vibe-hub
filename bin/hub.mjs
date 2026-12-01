@@ -10,7 +10,9 @@ import { createHub } from '../src/server.mjs'
 import { createAway } from '../src/away.mjs'
 import { createServices, realRun } from '../src/services.mjs'
 import { basename } from 'node:path'
-import { homedir } from 'node:os'
+import { homedir, networkInterfaces } from 'node:os'
+import { listAddresses, phoneUrl } from '../src/net.mjs'
+import { qrToSvg } from '../src/qr.mjs'
 import { chooseRoot, findProjects, pull } from '../src/projects.mjs'
 import { createUpdateAll } from '../src/updateall.mjs'
 import { createShell } from '../src/shell.mjs'
@@ -58,7 +60,14 @@ const pc = config.pc ? createPc({ auth, log: (m) => log(`${m}\n`), exit: (c) => 
 const links = createLinks({ file: paths.links })
 const editAuth = createAuth({ file: join(homedir(), '.vibeedit', 'phones.json') }) // Vibe Edit's paired phones (same laptop)
 const saveSettings = (patch) => saveConfig(paths.config, { ...loadConfig(paths.config), ...patch })
-const server = createHub({ config, auth, editAuth, pc, links, saveSettings, services, shell, adminCall, away, updateAll, serviceOf, log, selfDir })
+const pairing = (label) => {
+  const url0 = phoneUrl(listAddresses(networkInterfaces()), config.port, 'x', config.allow)
+  if (!url0) throw new Error('No Tailscale address found. Open the Tailscale app, sign in, and try again.')
+  const { key } = auth.add(label)
+  const url = phoneUrl(listAddresses(networkInterfaces()), config.port, key, config.allow)
+  return { url, svg: qrToSvg(url) }
+}
+const server = createHub({ config, auth, editAuth, pc, pairing, links, saveSettings, services, shell, adminCall, away, updateAll, serviceOf, log, selfDir })
 server.on('error', (err) => {
   if (err.code === 'EADDRINUSE') process.exit(0)
   log(`server error: ${err.message}\n`)
