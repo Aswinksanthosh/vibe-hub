@@ -87,6 +87,15 @@ describe('services', () => {
     fail = 'Access is denied.'
     assert.match((await sv.setStartup('remotepc', false)).message, /administrator/)
   })
+  test('a program built into the hub is not "missing" when it has no task of its own', async () => {
+    const f = fake({ installed: ['RemoteTv', 'VibeEdit', 'VibeHub'] })
+    const sv = createServices({ ...f, platform: 'win32', builtIn: () => ['remotepc'], sleep: async () => {} })
+    const r = await sv.restartMany(['remotepc'])
+    assert.equal(r.results[0].ok, true)
+    assert.match(r.results[0].message, /built into Vibe Hub/)
+    const plain = await createServices({ ...f, platform: 'win32', sleep: async () => {} }).restartMany(['remotepc'])
+    assert.equal(plain.results[0].ok, false)
+  })
   test('restarts a program and checks it answers again', async () => {
     const f = fake({ up: [] })
     const r = await createServices({ ...f, platform: 'win32', sleep: async () => {} }).restartMany(['remotepc'])

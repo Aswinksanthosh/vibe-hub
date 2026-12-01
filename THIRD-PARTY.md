@@ -19,3 +19,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 ## RemotePc
 
 `src/auth.mjs`, `src/net.mjs`, `src/fsutil.mjs` and `src/qr.mjs` are copied from the owner's RemotePc project (MIT). Its licence text, with the original copyright notice, is in `LICENSE-RemotePc.txt`.
+
+## Remote PC (copied into src/pc)
+
+The folder `src/pc/` is a copy of the owner's RemotePc program (github.com/Aswinksanthosh/RemotePc, MIT licence, see LICENSE-RemotePc.txt), which now runs inside Vibe Hub. Small changes: no self-update (Vibe Hub updates it), the version and links come from Vibe Hub. Tests copied to `test/pc/`.

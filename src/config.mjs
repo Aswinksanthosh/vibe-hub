@@ -11,6 +11,7 @@ export const defaults = () => ({
   allow: ['loopback', 'tailscale'], // add 'lan' to also allow your home Wi-Fi
   console: true, // the Console tab (normal-rights commands). false = switched off
   adminPort: 8809, // where the elevated admin helper listens (this PC only)
+  remotePc: true, // run Remote PC inside the hub (false = leave it to its own program)
   name: '', // this laptop's name on the Home tab and the shortcut icon; empty = the computer's own name
   theme: 'auto', // colour theme of this laptop (see themes.mjs); auto = picked from the name
   servicePorts: {}, // only if a program uses another port, e.g. { "remotepc": 8791 }
@@ -33,6 +34,7 @@ export function normalizeConfig(raw) {
     allow: allow.length ? allow : d.allow,
     console: c.console !== false,
     adminPort: Number.isInteger(Number(c.adminPort)) && Number(c.adminPort) >= 1024 && Number(c.adminPort) <= 65535 ? Number(c.adminPort) : d.adminPort,
+    remotePc: c.remotePc !== false,
     name: typeof c.name === 'string' ? cleanName(c.name) : '',
     theme: typeof c.theme === 'string' && /^[a-z]{3,12}$/.test(c.theme) ? c.theme : 'auto',
     servicePorts: Object.fromEntries(Object.entries(c.servicePorts && typeof c.servicePorts === 'object' ? c.servicePorts : {}).filter(([, v]) => Number.isInteger(v) && v >= 1 && v <= 65535)),

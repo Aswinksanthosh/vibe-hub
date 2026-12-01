@@ -47,13 +47,15 @@ describe('links and themes (pure)', () => {
 })
 
 describe('home routes', () => {
-  let server, port, key, saved, dir, config, editAuth, hubAuth
+  let server, port, key, saved, dir, config, editAuth, hubAuth, pcAuth
   before(async () => {
     dir = mkdtempSync(join(tmpdir(), 'home-'))
     const auth = createAuth({ file: join(dir, 'phones.json') })
     key = auth.add('t').key
     hubAuth = auth
     editAuth = createAuth({ file: join(dir, 'edit-phones.json') })
+    pcAuth = createAuth({ file: join(dir, 'pc-phones.json') })
+    pcAuth.add('Old phone')
     editAuth.add('Pixel')
     editAuth.add('iPad')
     saved = []
@@ -63,7 +65,7 @@ describe('home routes', () => {
       setStartup: async (id, on) => (PORTS[id] ? { ok: true, enabled: on, message: 'done' } : { ok: false, message: 'That program has no switch.' }),
       info: (id) => (PORTS[id] ? { id, name: NAMES[id], port: PORTS[id] } : null),
     }
-    server = createHub({ config, auth, editAuth, services, links: createLinks({ file: join(dir, 'links.json') }), saveSettings: (p) => saved.push(p) })
+    server = createHub({ config, auth, editAuth, pcAuth, services, links: createLinks({ file: join(dir, 'links.json') }), saveSettings: (p) => saved.push(p) })
     await new Promise((r) => server.listen(0, '127.0.0.1', r))
     port = server.address().port
   })
@@ -115,7 +117,7 @@ describe('home routes', () => {
   })
   test('paired phones of the hub and of Vibe Edit can be forgotten (one or all), and the current phone is marked', async () => {
     const d = await (await call('/api/devices/list')).json()
-    assert.deepEqual(d.apps.map((a) => [a.id, a.phones.length]), [['hub', 1], ['edit', 2]])
+    assert.deepEqual(d.apps.map((a) => [a.id, a.phones.length]), [['hub', 1], ['edit', 2], ['pc', 1]])
     assert.equal(d.thisId, d.apps[0].phones[0].id)
     assert.equal(JSON.stringify(d).includes('hash'), false, 'no key fingerprints are sent')
     const pixel = d.apps[1].phones.find((p) => p.label === 'Pixel')
@@ -129,8 +131,8 @@ describe('home routes', () => {
   })
   test('Vibe Edit\'s Open button can be set up automatically (the hub pairs itself there), and dies with its pairing', async () => {
     const items = (await (await call('/api/links/list')).json()).items
-    assert.deepEqual(items.map((i) => [i.id, i.auto]), [['remotepc', false], ['remotetv', false], ['vibeedit', true]])
-    assert.equal((await call('/api/links/auto', { id: 'remotepc' })).status, 400, 'only Vibe Edit')
+    assert.deepEqual(items.map((i) => [i.id, i.auto]), [['remotepc', true], ['remotetv', false], ['vibeedit', true]])
+    assert.equal((await call('/api/links/auto', { id: 'remotetv' })).status, 400, 'Remote TV is a separate program')
     const before = editAuth.list().length
     assert.equal((await call('/api/links/auto', { id: 'vibeedit' })).status, 200)
     assert.equal(editAuth.list().length, before + 1)
@@ -141,6 +143,17 @@ describe('home routes', () => {
     const mine = editAuth.list().find((p) => p.label === 'Vibe Hub link')
     await call('/api/devices/forget', { app: 'edit', id: mine.id })
     assert.equal((await (await call('/api/links/list')).json()).items.find((i) => i.id === 'vibeedit').url, '', 'forgotten: the dead link is removed')
+  })
+  test('the built-in Remote PC gets its Open button the same way, and forgetting its phones works', async () => {
+    const before = pcAuth.list().length
+    assert.equal((await call('/api/links/auto', { id: 'remotepc' })).status, 200)
+    assert.equal(pcAuth.list().length, before + 1)
+    const item = (await (await call('/api/links/list')).json()).items.find((i) => i.id === 'remotepc')
+    assert.match(item.url, /^http:\/\/127\.0\.0\.1:8791\/\?k=[\w-]{20,}$/)
+    assert.equal(pcAuth.verify('1.1.1.1', item.url.split('k=')[1]).ok, true)
+    assert.equal((await (await call('/api/devices/forget-all', { app: 'pc' })).json()).forgot, before + 1)
+    assert.equal(pcAuth.list().length, 0)
+    assert.equal((await (await call('/api/links/list')).json()).items.find((i) => i.id === 'remotepc').url, '', 'its saved link is removed with its pairing')
   })
   test('the page has the Home tab, its script and the theme sheet', async () => {
     const html = await (await fetch(`http://127.0.0.1:${port}/`)).text()

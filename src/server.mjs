@@ -74,7 +74,7 @@ function readBody(req) {
 }
 
 /** `selfDir`: the folder this program runs from. Pulling it restarts the program (the launcher starts it again). */
-export function createHub({ config, auth, editAuth = null, links = null, saveSettings = () => {}, services = null, shell = null, adminCall = null, away = null, updateAll = null, serviceOf = () => null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
+export function createHub({ config, auth, editAuth = null, pcAuth = null, links = null, saveSettings = () => {}, services = null, shell = null, adminCall = null, away = null, updateAll = null, serviceOf = () => null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
   const busy = new Set()
   const files = Object.fromEntries(Object.entries(FILES).map(([p, [f, type]]) => [p, { body: readFileSync(join(WEB, f)), type }]))
   const known = () => findProjects(config.root, config.hide)
@@ -135,16 +135,18 @@ export function createHub({ config, auth, editAuth = null, links = null, saveSet
 
       if (url.pathname.startsWith('/api/devices/')) {
         // paired phones of the hub and of Vibe Edit (Vibe Edit's list is its own file on this laptop; its program notices the change by itself)
-        const apps = { hub: auth, edit: editAuth }
+        const apps = { hub: auth, edit: editAuth, pc: pcAuth }
+        const APP_NAME = { hub: 'Vibe Hub', edit: 'Vibe Edit', pc: 'Remote PC' }
+        const LINK_ID = { edit: 'vibeedit', pc: 'remotepc' }
         const op = url.pathname.slice('/api/devices/'.length)
         const target = apps[String(body.app ?? '')]
-        if (op === 'list') return send(res, 200, { thisId: who.id, apps: Object.entries(apps).map(([id, a]) => ({ id, name: id === 'hub' ? 'Vibe Hub' : 'Vibe Edit', phones: a ? a.list() : [] })) })
+        if (op === 'list') return send(res, 200, { thisId: who.id, apps: Object.entries(apps).filter(([id, a]) => a || id !== 'pc').map(([id, a]) => ({ id, name: APP_NAME[id], phones: a ? a.list() : [] })) })
         if (op === 'forget' || op === 'forget-all') {
           if (!target) return send(res, 400, { error: 'Unknown program.' })
-          const before = body.app === 'edit' ? target.list() : []
+          const before = LINK_ID[body.app] ? target.list() : []
           const n = op === 'forget' ? target.forget(String(body.id ?? '')) : target.forgetAll()
           // the hub's own "Open Vibe Edit" key is one of Vibe Edit's paired phones: when it is forgotten the saved link is dead too
-          if (body.app === 'edit' && links && (op === 'forget-all' || before.some((p) => p.id === String(body.id ?? '') && p.label === HUB_LINK_LABEL))) links.clear('vibeedit')
+          if (LINK_ID[body.app] && links && (op === 'forget-all' || before.some((p) => p.id === String(body.id ?? '') && p.label === HUB_LINK_LABEL))) links.clear(LINK_ID[body.app])
           log(`devices: ${op} in ${body.app} (${n})\n`)
           return send(res, 200, { forgot: n })
         }
@@ -169,20 +171,22 @@ export function createHub({ config, auth, editAuth = null, links = null, saveSet
           const svc = services?.info?.(id)
           const key = links ? links.get(id) : ''
           const s = st?.find((x) => x.id === id)
-          return { id, name: svc?.name ?? id, port: svc?.port ?? 0, startup: sv?.startup?.[id] ?? null, auto: id === 'vibeedit' && Boolean(editAuth), running: s ? s.running : null, installed: s ? s.installed : null, url: key && /^[\w.:-]+$/.test(host) && svc ? `http://${host.includes(':') ? `[${host}]` : host}:${svc.port}/?k=${key}` : '' }
+          return { id, name: svc?.name ?? id, port: svc?.port ?? 0, startup: sv?.startup?.[id] ?? null, auto: (id === 'vibeedit' && Boolean(editAuth)) || (id === 'remotepc' && Boolean(pcAuth)), running: s ? s.running : null, installed: s ? s.installed : null, url: key && /^[\w.:-]+$/.test(host) && svc ? `http://${host.includes(':') ? `[${host}]` : host}:${svc.port}/?k=${key}` : '' }
         })
         return send(res, 200, { items })
       }
       if (url.pathname === '/api/links/auto') {
         // Vibe Edit lives on this laptop: the hub pairs itself there, so its Open button works without pasting anything
-        if (!links || !editAuth || String(body.id ?? '') !== 'vibeedit') return send(res, 400, { error: 'This one cannot be set up automatically. Paste its address instead.' })
+        const autoId = String(body.id ?? '')
+        const autoAuth = autoId === 'vibeedit' ? editAuth : autoId === 'remotepc' ? pcAuth : null
+        if (!links || !autoAuth) return send(res, 400, { error: 'This one cannot be set up automatically. Paste its address instead.' })
         try {
-          const { key } = editAuth.add(HUB_LINK_LABEL)
-          links.set('vibeedit', key)
+          const { key } = autoAuth.add(HUB_LINK_LABEL)
+          links.set(autoId, key)
         } catch (err) {
           return send(res, 400, { error: err.message })
         }
-        log('link set up automatically for vibeedit\n')
+        log(`link set up automatically for ${autoId}\n`)
         return send(res, 200, { ok: true })
       }
       if (url.pathname === '/api/links/set' || url.pathname === '/api/links/clear') {

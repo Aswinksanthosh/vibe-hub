@@ -47,7 +47,7 @@ export const realProbe = (port, timeout = 800) =>
     s.on('error', () => done(false))
   })
 
-export function createServices({ run = realRun, probe = realProbe, platform = process.platform, ports = {}, exit = (c) => process.exit(c), sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+export function createServices({ run = realRun, probe = realProbe, platform = process.platform, ports = {}, builtIn = () => [], exit = (c) => process.exit(c), sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
   const list = SERVICES.map((s) => ({ ...s, port: ports[s.id] ?? s.port }))
   const byId = (id) => list.find((s) => s.id === String(id))
   let busy = false
@@ -103,6 +103,7 @@ export function createServices({ run = realRun, probe = realProbe, platform = pr
     if (platform !== 'win32') return { id: s.id, ok: false, message: 'Only works on Windows.' }
     if (s.kind === 'self') return { id: s.id, ok: true, message: 'Restarting. Reload this page in a few seconds.', self: true }
     const q = await run('schtasks.exe', ['/query', '/tn', s.task])
+    if (!q.ok && builtIn().includes(s.id)) return { id: s.id, ok: true, message: `${s.name} is built into Vibe Hub and restarts together with it.` }
     if (!q.ok) return { id: s.id, ok: false, message: `${s.name} is not installed on this laptop (no "${s.task}" task).` }
     const r = await run('powershell.exe', psEncoded(restartScript(s)), 60_000)
     if (!r.ok) return { id: s.id, ok: false, message: (r.err || 'Restart failed.').slice(0, 300) }
