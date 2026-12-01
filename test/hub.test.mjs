@@ -170,3 +170,40 @@ describe('projects folder fallback', () => {
     assert.deepEqual(chooseRoot(join(empty, 'missing'), [], root), { root, changed: true })
   })
 })
+
+describe('pull explains itself and links an unlinked branch', () => {
+  const clone = (name) => {
+    const dir = join(base, `c-${name}`)
+    git(base, 'clone', '-q', 'alpha.git', dir)
+    return dir
+  }
+  test('a branch with no link to GitHub gets linked to the same-named branch, then pulls', async () => {
+    const dir = clone('nolink')
+    git(dir, 'branch', '--unset-upstream')
+    const r = await pull(base, 'c-nolink')
+    assert.equal(r.ok, true, r.message)
+    assert.equal(git(dir, 'rev-parse', '--abbrev-ref', '@{u}'), 'origin/main')
+  })
+  test('a branch that is not on GitHub says which branches are', async () => {
+    const dir = clone('nobranch')
+    git(dir, 'checkout', '-q', '-b', 'lonely')
+    const r = await pull(base, 'c-nobranch')
+    assert.equal(r.ok, false)
+    assert.match(r.message, /"lonely" does not exist on GitHub.*GitHub has: main/s)
+  })
+  test('unsaved changes in the way are explained in plain words', async () => {
+    const dir = clone('dirty')
+    git(dir, 'reset', '-q', '--hard', 'HEAD~1')
+    writeFileSync(join(dir, 'b.txt'), 'my own edit')
+    const r = await pull(base, 'c-dirty')
+    assert.equal(r.ok, false)
+    assert.match(r.message, /not saved in Git/)
+  })
+  test('explain recognises the usual Git messages', async () => {
+    const { explain } = await import('../src/projects.mjs')
+    assert.match(explain('fatal: Not possible to fast-forward, aborting.'), /commits on the laptop/)
+    assert.match(explain('fatal: unable to access: Could not resolve host: github.com'), /reach GitHub/)
+    assert.match(explain('fatal: detected dubious ownership in repository'), /safe\.directory/)
+    assert.equal(explain('all fine'), '')
+  })
+})

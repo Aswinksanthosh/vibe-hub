@@ -49,7 +49,7 @@ const names = () => findProjects(config.root, config.hide)
 const SERVICE_BY_FOLDER = { remotepc: 'remotepc', remortstartpc: 'remotepc', remotetv: 'remotetv', 'vibe-edit': 'vibeedit', vibeedit: 'vibeedit', 'vibe-hub': 'hub', vibehub: 'hub' }
 const remotePcDir = () => findRemotePc(config.root, names())
 const serviceOf = (n) => SERVICE_BY_FOLDER[n.toLowerCase()] ?? (remotePcDir() && basename(remotePcDir()) === n ? 'remotepc' : null)
-const updateAll = createUpdateAll({ names, pull: (n) => pull(config.root, n), remotePc: remotePcDir, services, statePath: join(paths.dir, 'update-all.json'), selfName: basename(selfDir), serviceOf, log })
+const updateAll = createUpdateAll({ names, pull: (n) => pull(config.root, n), remotePc: remotePcDir, selfPull: () => pull(dirname(selfDir), basename(selfDir)), services, statePath: join(paths.dir, 'update-all.json'), selfName: basename(selfDir), serviceOf, log })
 const links = createLinks({ file: paths.links })
 const editAuth = createAuth({ file: join(homedir(), '.vibeedit', 'phones.json') }) // Vibe Edit's paired phones (same laptop)
 const saveSettings = (patch) => saveConfig(paths.config, { ...loadConfig(paths.config), ...patch })

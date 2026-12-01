@@ -20,7 +20,7 @@ async function until(fn, ms = 3000) {
 }
 
 /** Pretend programs: records the order of everything that happens. */
-function make({ pulls = {}, remotePcDir = '/rp', runOk = true, restartFail = [], statePath = join(tmp(), 'u.json'), names = ['RemotePc', 'RemoteTv', 'vibe-edit', 'vibe-hub'], delay = 0 } = {}) {
+function make({ pulls = {}, remotePcDir = '/rp', runOk = true, restartFail = [], statePath = join(tmp(), 'u.json'), names = ['RemotePc', 'RemoteTv', 'vibe-edit', 'vibe-hub'], delay = 0, selfPull = null } = {}) {
   const calls = []
   let stateAtHubRestart = null
   const services = {
@@ -43,7 +43,7 @@ function make({ pulls = {}, remotePcDir = '/rp', runOk = true, restartFail = [],
       calls.push(`updater:${script}@${cwd}`)
       return { ok: runOk, out: runOk ? 'Updated to abc1234.' : 'download failed' }
     },
-    services, statePath, selfName: 'vibe-hub',
+    services, statePath, selfName: 'vibe-hub', selfPull,
     serviceOf: (n) => ({ RemotePc: 'remotepc', RemoteTv: 'remotetv', 'vibe-edit': 'vibeedit', 'vibe-hub': 'hub' })[n] ?? null,
   })
   return { ua, calls, statePath, stateAtHubRestart: () => stateAtHubRestart }
@@ -67,6 +67,18 @@ describe('restart everything', () => {
     ])
     assert.deepEqual(st.steps.map((s) => s.status).filter((x) => x !== 'ok'), [])
     assert.ok(st.steps.some((s) => s.label === 'Restart Remote PC' && /updater restarted/.test(s.message)))
+  })
+  test('the hub\'s own folder is pulled even when it is not in the projects folder', async () => {
+    const { ua, calls } = make({ names: ['vibe-edit'], selfPull: async () => (calls.push('pull:self'), { ok: true, changed: true, files: ['src/x.mjs'], message: '' }) })
+    ua.start()
+    const st = await finished(ua)
+    assert.ok(calls.indexOf('pull:self') > calls.indexOf('pull:vibe-edit'), 'after the listed projects')
+    assert.ok(st.steps.some((s) => s.label === 'Pull vibe-hub' && s.status === 'ok'))
+    // and not twice when it IS in the list
+    const m = make({ selfPull: async () => ({ ok: true, changed: false, files: [], message: '' }) })
+    m.ua.start()
+    const st2 = await finished(m.ua)
+    assert.equal(st2.steps.filter((x) => x.label === 'Pull vibe-hub').length, 1)
   })
   test('the final result is on disk BEFORE the hub restarts itself, so the phone can read it afterwards', async () => {
     const m = make()

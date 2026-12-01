@@ -59,7 +59,7 @@ export function runNode(script, cwd, timeoutMs = 180_000) {
   })
 }
 
-export function createUpdateAll({ names, pull, remotePc, run = runNode, services, statePath, selfName = '', serviceOf = () => null, now = Date.now, log = () => {} }) {
+export function createUpdateAll({ names, pull, selfPull = null, remotePc, run = runNode, services, statePath, selfName = '', serviceOf = () => null, now = Date.now, log = () => {} }) {
   let state = readJson(statePath, null)
   if (state?.running) {
     // A previous run was cut off (the hub or the laptop stopped): do not show "working" forever.
@@ -105,6 +105,18 @@ export function createUpdateAll({ names, pull, remotePc, run = runNode, services
         }
         done(r.ok ? 'ok' : 'failed', r.ok ? (r.changed ? 'Updated.' : 'Already up to date.') : r.message)
         if (r.ok && r.changed && name === selfName && (r.files ?? []).some(ADMIN_FILES)) notes.push('The admin helper has new code. Run vibe-hub\'s Install.cmd once on the laptop to load it (only an administrator can restart it).')
+      }
+      // The hub's own folder is always pulled, even when it is not inside the projects folder (otherwise it could never update itself).
+      if (!only && selfPull && selfName && !names().includes(selfName)) {
+        const done = step(`Pull ${selfName}`)
+        let r
+        try {
+          r = await selfPull()
+        } catch (e) {
+          r = { ok: false, message: e.message }
+        }
+        done(r.ok ? 'ok' : 'failed', r.ok ? (r.changed ? 'Updated.' : 'Already up to date.') : r.message)
+        if (r.ok && r.changed && (r.files ?? []).some(ADMIN_FILES)) notes.push('The admin helper has new code. Run vibe-hub\'s Install.cmd once on the laptop to load it (only an administrator can restart it).')
       }
       // Remote PC runs from its own installed copy, so it is updated with its own updater (which also restarts it).
       if (!only || svc === 'remotepc') {
