@@ -43,11 +43,15 @@ describe('links and themes (pure)', () => {
 })
 
 describe('home routes', () => {
-  let server, port, key, saved, dir, config
+  let server, port, key, saved, dir, config, editAuth, hubAuth
   before(async () => {
     dir = mkdtempSync(join(tmpdir(), 'home-'))
     const auth = createAuth({ file: join(dir, 'phones.json') })
     key = auth.add('t').key
+    hubAuth = auth
+    editAuth = createAuth({ file: join(dir, 'edit-phones.json') })
+    editAuth.add('Pixel')
+    editAuth.add('iPad')
     saved = []
     config = normalizeConfig({ root: dir, allow: ['loopback'], name: 'ROG', theme: 'neon' })
     const services = {
@@ -55,7 +59,7 @@ describe('home routes', () => {
       setStartup: async (id, on) => (PORTS[id] ? { ok: true, enabled: on, message: 'done' } : { ok: false, message: 'That program has no switch.' }),
       info: (id) => (PORTS[id] ? { id, name: NAMES[id], port: PORTS[id] } : null),
     }
-    server = createHub({ config, auth, services, links: createLinks({ file: join(dir, 'links.json') }), saveSettings: (p) => saved.push(p) })
+    server = createHub({ config, auth, editAuth, services, links: createLinks({ file: join(dir, 'links.json') }), saveSettings: (p) => saved.push(p) })
     await new Promise((r) => server.listen(0, '127.0.0.1', r))
     port = server.address().port
   })
@@ -104,6 +108,20 @@ describe('home routes', () => {
     assert.equal((await ok.json()).enabled, true)
     assert.equal((await call('/api/services/startup', { id: 'hub', on: false })).status, 400)
     assert.equal((await call('/api/services/startup', { id: 'remotetv', on: false }, '')).status, 401)
+  })
+  test('paired phones of the hub and of Vibe Edit can be forgotten (one or all), and the current phone is marked', async () => {
+    const d = await (await call('/api/devices/list')).json()
+    assert.deepEqual(d.apps.map((a) => [a.id, a.phones.length]), [['hub', 1], ['edit', 2]])
+    assert.equal(d.thisId, d.apps[0].phones[0].id)
+    assert.equal(JSON.stringify(d).includes('hash'), false, 'no key fingerprints are sent')
+    const pixel = d.apps[1].phones.find((p) => p.label === 'Pixel')
+    assert.equal((await (await call('/api/devices/forget', { app: 'edit', id: pixel.id })).json()).forgot, 1)
+    assert.deepEqual(editAuth.list().map((p) => p.label), ['iPad'])
+    assert.equal((await call('/api/devices/forget', { app: 'nope', id: 'x' })).status, 400)
+    assert.equal((await call('/api/devices/list', {}, '')).status, 401)
+    assert.equal((await (await call('/api/devices/forget-all', { app: 'edit' })).json()).forgot, 1)
+    assert.equal(editAuth.list().length, 0)
+    assert.equal(hubAuth.list().length, 1, 'the hub\'s own phones were not touched')
   })
   test('the page has the Home tab, its script and the theme sheet', async () => {
     const html = await (await fetch(`http://127.0.0.1:${port}/`)).text()

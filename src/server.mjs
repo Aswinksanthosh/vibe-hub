@@ -73,7 +73,7 @@ function readBody(req) {
 }
 
 /** `selfDir`: the folder this program runs from. Pulling it restarts the program (the launcher starts it again). */
-export function createHub({ config, auth, links = null, saveSettings = () => {}, services = null, shell = null, adminCall = null, away = null, updateAll = null, serviceOf = () => null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
+export function createHub({ config, auth, editAuth = null, links = null, saveSettings = () => {}, services = null, shell = null, adminCall = null, away = null, updateAll = null, serviceOf = () => null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
   const busy = new Set()
   const files = Object.fromEntries(Object.entries(FILES).map(([p, [f, type]]) => [p, { body: readFileSync(join(WEB, f)), type }]))
   const known = () => findProjects(config.root, config.hide)
@@ -132,6 +132,20 @@ export function createHub({ config, auth, links = null, saveSettings = () => {},
       if (!who.ok) return send(res, who.status, { error: who.error })
       const body = await readBody(req)
 
+      if (url.pathname.startsWith('/api/devices/')) {
+        // paired phones of the hub and of Vibe Edit (Vibe Edit's list is its own file on this laptop; its program notices the change by itself)
+        const apps = { hub: auth, edit: editAuth }
+        const op = url.pathname.slice('/api/devices/'.length)
+        const target = apps[String(body.app ?? '')]
+        if (op === 'list') return send(res, 200, { thisId: who.id, apps: Object.entries(apps).map(([id, a]) => ({ id, name: id === 'hub' ? 'Vibe Hub' : 'Vibe Edit', phones: a ? a.list() : [] })) })
+        if (op === 'forget' || op === 'forget-all') {
+          if (!target) return send(res, 400, { error: 'Unknown program.' })
+          const n = op === 'forget' ? target.forget(String(body.id ?? '')) : target.forgetAll()
+          log(`devices: ${op} in ${body.app} (${n})\n`)
+          return send(res, 200, { forgot: n })
+        }
+        return send(res, 404, { error: 'Not found.' })
+      }
       if (url.pathname === '/api/laptop/get') return send(res, 200, { name: laptopName(config), theme: config.theme, themes: THEMES.map((t) => ({ id: t.id, label: t.label, accent: t.accent })), shown: resolveTheme(config.theme, laptopName(config)).id })
       if (url.pathname === '/api/laptop/set') {
         const name = cleanName(String(body.name ?? ''))

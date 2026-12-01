@@ -131,7 +131,63 @@ $('hsave').addEventListener('click', async () => {
   }
 })
 
+const ago = (ms) => {
+  if (!ms) return 'never seen'
+  const m = Math.round((Date.now() - ms) / 60000)
+  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`
+}
+
+async function loadDevices() {
+  const d = await api('/api/devices/list')
+  const box = $('hdevlist')
+  box.replaceChildren()
+  for (const app of d.apps) {
+    const h = document.createElement('h3')
+    h.textContent = app.name
+    box.append(h)
+    if (!app.phones.length) {
+      const none = document.createElement('p')
+      none.className = 'hint small-hint'
+      none.textContent = 'No paired phones.'
+      box.append(none)
+      continue
+    }
+    for (const p of app.phones) {
+      const row = document.createElement('div')
+      row.className = 'rep-row planline'
+      const info = document.createElement('div')
+      info.className = 'file-info'
+      const mine = app.id === 'hub' && p.id === d.thisId
+      info.textContent = `${p.label}${mine ? ' (this phone)' : ''} · ${p.connected ? 'connected' : ago(p.lastSeen)}`
+      const del = document.createElement('button')
+      del.type = 'button'
+      del.className = 'small danger'
+      del.textContent = 'Forget'
+      del.addEventListener('click', async () => {
+        const warn = mine ? '\n\nThis is the phone you are using now. The hub will stop answering it until you pair it again.' : ''
+        if (!confirm(`Forget "${p.label}" in ${app.name}?${warn}`)) return
+        await api('/api/devices/forget', { app: app.id, id: p.id }).catch(() => {})
+        loadDevices().catch(() => {})
+      })
+      row.append(info, del)
+      box.append(row)
+    }
+    const all = document.createElement('button')
+    all.type = 'button'
+    all.className = 'small danger wide'
+    all.textContent = `Forget all in ${app.name}`
+    all.addEventListener('click', async () => {
+      const warn = app.id === 'hub' ? '\n\nThis includes the phone you are using now: the hub will stop answering it until you pair it again.' : ''
+      if (!confirm(`Forget ALL phones in ${app.name}?${warn}`)) return
+      await api('/api/devices/forget-all', { app: app.id }).catch(() => {})
+      loadDevices().catch(() => {})
+    })
+    box.append(all)
+  }
+}
+
 registerTab('home', () => {
+  loadDevices().catch(() => {})
   loadLaptop().catch((err) => hSay(err.message, true))
   loadServices().catch(() => {})
 })
