@@ -40,19 +40,6 @@ async function loadServices() {
   const tiles = $('htiles')
   d.items.sort((x, y) => ['vibeedit', 'remotetv'].indexOf(x.id) - ['vibeedit', 'remotetv'].indexOf(y.id))
   tiles.replaceChildren()
-  // the PC controls are part of the hub: this tile just opens that tab
-  const pcTile = document.createElement('button')
-  pcTile.type = 'button'
-  pcTile.className = 'tile'
-  const pcName = document.createElement('span')
-  pcName.className = 'tile-name'
-  pcName.textContent = 'This PC'
-  const pcState = document.createElement('span')
-  pcState.className = 'tile-state ok'
-  pcState.textContent = 'controls'
-  pcTile.append(pcName, pcState)
-  pcTile.addEventListener('click', () => showTab('pc'))
-  tiles.append(pcTile)
   for (const s of d.items) {
     const dot = s.url ? (s.running ? 'ok' : s.running === false ? 'down' : '') : ''
     const label = s.url ? (s.running === false ? 'stopped' : 'running') : 'tap to set up'

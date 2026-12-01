@@ -501,6 +501,11 @@ gear.setAttribute('aria-label', 'Settings')
 gear.append(icon('gear'))
 gear.addEventListener('click', () => {
   if (window.showTab) showTab('settings')
+  const fold = document.getElementById('hpc')
+  if (fold) {
+    fold.open = true
+    fold.scrollIntoView({ block: 'start' })
+  }
 })
 top.append(gear)
 if (!helper) {

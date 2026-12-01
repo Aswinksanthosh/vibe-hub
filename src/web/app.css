@@ -28,8 +28,8 @@ h1{margin:0;font-size:1.3rem}
 .tabs.bottom button[aria-selected="true"]{color:var(--text);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
 .hubtab *{box-sizing: border-box;}
 .hubtab .bar{display:flex; gap:8px; justify-content:flex-end; margin-top:12px;}
-.hubtab button{font:inherit; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 14px; min-height:44px; cursor:pointer;}
-.hubtab button.primary{background:var(--accent); border-color:var(--accent); color:#fff;}
+.hubtab button{font:inherit; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:var(--rb); padding:10px 14px; min-height:44px; cursor:pointer;}
+.hubtab button.primary{background:var(--accent); border-color:var(--accent); color:#06121c; font-weight:600;}
 .hubtab button:disabled{opacity:.5; cursor:default;}
 .hubtab #status{color:var(--dim); min-height:1.4em; margin:12px 0;}
 .hubtab #status.bad{color:var(--bad);}
@@ -48,7 +48,7 @@ h1{margin:0;font-size:1.3rem}
 .hubtab h2{font-size:1rem; color:var(--dim); margin:22px 0 8px; font-weight:600;}
 .hubtab #sstatus{white-space:pre-wrap;}
 .hubtab .hint{color:var(--dim); font-size:.95rem; margin:14px 0 10px;}
-.hubtab input, .hubtab select{font:inherit; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; min-height:44px; width:100%;}
+.hubtab input, .hubtab select{font:inherit; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:min(var(--rt),22px); padding:12px; min-height:44px; width:100%;}
 .hubtab .row{display:flex; gap:8px; margin-top:8px;}
 .hubtab .row select{flex:1;}
 .hubtab .row button{flex:1;}
@@ -58,14 +58,14 @@ h1{margin:0;font-size:1.3rem}
 .hubtab .rep small{display:block; color:var(--dim);}
 .hubtab .seg{display:flex; gap:8px; margin-top:12px;}
 .hubtab .seg button{flex:1;}
-.hubtab .seg button[aria-pressed="true"]{border-color:var(--accent); background:#1d2a44; color:#fff;}
+.hubtab .seg button[aria-pressed="true"]{border-color:var(--accent); background:color-mix(in srgb,var(--accent) 22%,transparent); color:var(--text);}
 .hubtab button.danger{background:var(--bad); border-color:var(--bad); color:#fff;}
 .hubtab .banner{display:flex; align-items:center; justify-content:space-between; gap:10px; margin:12px 0; padding:10px 12px; border:1px solid var(--bad); border-radius:12px; background:#3a1517; color:#ffb4b0; font-weight:600;}
 .hubtab #crun input, .hubtab #crun select, .hubtab #cadminbox input, .hubtab #cadminbox select{margin-top:8px;}
 .hubtab #crun .row{margin-top:8px;}
 .hubtab #cstatus{color:var(--dim); min-height:1.4em; margin:10px 0 6px; overflow-wrap:anywhere;}
 .hubtab #cstatus.bad{color:var(--bad);}
-.hubtab #cout{background:#0a0d12; border:1px solid var(--line); border-radius:10px; padding:10px; max-height:46vh; overflow:auto; margin:0 0 10px;}
+.hubtab #cout{background:rgba(0,0,0,.4); border:1px solid var(--line); border-radius:10px; padding:10px; max-height:46vh; overflow:auto; margin:0 0 10px;}
 .hubtab .quick button{flex:1;}
 .hubtab .recent{display:block; width:100%; text-align:left; margin-bottom:8px; overflow-wrap:anywhere; font-family:ui-monospace, Consolas, monospace; font-size:.85rem;}
 .hubtab .recent small{display:block; color:var(--dim); font-family:system-ui, sans-serif;}
@@ -111,7 +111,7 @@ h1{margin:0;font-size:1.3rem}
 .hubtab .rep-row button{width:auto; flex:none; align-self:center; margin-top:0;}
 .hubtab .rep-row .file-info{min-width:0;}
 .hubtab .tiles{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0;}
-.hubtab .tile{display:flex; flex-direction:column; justify-content:center; gap:4px; min-height:92px; padding:12px 14px; border-radius:16px; border:1px solid var(--accent); background:var(--card); color:var(--text); text-decoration:none; text-align:left; font:inherit; cursor:pointer;}
+.hubtab .tile{display:flex; flex-direction:column; justify-content:center; gap:4px; min-height:92px; padding:12px 14px; border-radius:var(--rt); border:1px solid var(--accent); background:var(--card); color:var(--text); text-decoration:none; text-align:left; font:inherit; cursor:pointer;}
 .hubtab .tile.off{border-style:dashed; border-color:var(--line);}
 .hubtab .tile-name{font-size:1.15rem; font-weight:700;}
 .hubtab .tile-state{font-size:.85rem; color:var(--dim);}
@@ -138,3 +138,4 @@ body.admin .hubtab .seg button#cmode-admin[aria-pressed="true"]{border-color:var
 .hubtab .qrbox{margin-top:12px;text-align:center}
 .hubtab .qrbox img{width:min(86vw,300px);height:auto;background:#fff;border-radius:14px;padding:8px;display:block;margin:0 auto 8px}
 .hubtab .pctab .loading, #pc-settings .loading{padding:14px 0;text-align:center;color:var(--muted)}
+.hubtab .card > .top{margin-bottom:10px}

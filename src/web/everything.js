@@ -1,5 +1,5 @@
 'use strict'
-// "Restart everything": pull all projects, update Remote PC, restart the programs and the hub. Runs on the laptop in the
+// "Restart everything": pull all projects, restart the programs and the hub (Remote PC is inside the hub). Runs on the laptop in the
 // background; this page only starts it and watches the progress (and keeps watching while the hub itself restarts).
 let eBusy = false
 
@@ -87,7 +87,7 @@ $('etoggle').addEventListener('click', () => {
   $('esteps').hidden = !$('esteps').hidden
   $('etoggle').textContent = $('esteps').hidden ? 'Details' : 'Hide'
 })
-$('eall').addEventListener('click', () => startRun({}, 'Pull the newest code for every project and restart Remote PC, Remote TV, Vibe Edit and this hub? They are unavailable for about half a minute.'))
+$('eall').addEventListener('click', () => startRun({}, 'Pull the newest code for every project and restart Remote TV, Vibe Edit and this hub (the PC controls are inside it)? They are unavailable for about half a minute.'))
 
 // If an update is already running (or just finished) when the page opens, show it.
 api('/api/everything/status').then(({ state }) => {

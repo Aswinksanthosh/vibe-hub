@@ -20,7 +20,7 @@ const { key } = auth.add('Demo phone')
 const info = {
   name: process.argv[4] || 'ROG', model: 'ROG Strix G16', games: ['Counter-Strike 2', 'Hades', 'Portal 2'], gameArt: [], buttons: ['my tests'],
   headphones: ['OnePlus Buds Pro', 'AirPods Pro'], btConnected: ['OnePlus Buds Pro'], outputs: ['Speakers (Realtek Audio)', 'OnePlus Buds Pro Stereo', 'Monitor (HDMI)'],
-  apps: ['Discord', 'Spotify', 'Chrome', 'OBS Studio'], volume: 42, muted: false, mode: 'balanced',
+  apps: ['Discord', 'Spotify', 'Chrome', 'OBS Studio'], volume: { level: 42, muted: false }, mode: 'balanced',
   steam: { user: 'DemoPlayer', playing: '', id: '1', avatar: false, accounts: [{ id: '1', name: 'DemoPlayer' }, { id: '2', name: 'Second Account' }] },
 }
 const actions = { info: async () => info, run: async (a, arg) => `Demo: ${a}${arg ? ` (${arg})` : ''}. Nothing was really done.`, avatar: async () => null, gameArt: async () => null }
