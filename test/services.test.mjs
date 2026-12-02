@@ -157,3 +157,30 @@ describe('services api', () => {
     assert.equal(r.results[0].ok, false)
   })
 })
+
+describe('availability with a pretend Windows', () => {
+  test('a program that is not installed is reported as off, with its name in the reason', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'avl-'))
+    const auth = createAuth({ file: join(dir, 'p.json') })
+    const k = auth.add('x').key
+    const sv = createServices({ ...fake({ installed: ['VibeHub'], up: [8800] }), platform: 'win32' })
+    const s = createHub({ config: normalizeConfig({ root: dir, allow: ['loopback'], console: false }), auth, services: sv, away: {} })
+    await new Promise((r) => s.listen(0, '127.0.0.1', r))
+    const { items } = await (await fetch(`http://127.0.0.1:${s.address().port}/api/availability`, { method: 'POST', headers: { Authorization: `Bearer ${k}`, 'Content-Type': 'application/json' }, body: '{}' })).json()
+    assert.deepEqual([items.edit.ok, items.tv.ok, items.away.ok, items.services.ok, items.console.ok], [false, false, true, true, false])
+    assert.match(items.edit.reason, /Vibe Edit is not installed/)
+    assert.match(items.console.reason, /switched off/)
+    s.close()
+  })
+  test('on a laptop without Windows, the Windows-only parts are off', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'avl2-'))
+    const auth = createAuth({ file: join(dir, 'p.json') })
+    const k = auth.add('x').key
+    const sv = createServices({ ...fake(), platform: 'linux' })
+    const s = createHub({ config: normalizeConfig({ root: dir, allow: ['loopback'] }), auth, services: sv, away: {} })
+    await new Promise((r) => s.listen(0, '127.0.0.1', r))
+    const { items } = await (await fetch(`http://127.0.0.1:${s.address().port}/api/availability`, { method: 'POST', headers: { Authorization: `Bearer ${k}`, 'Content-Type': 'application/json' }, body: '{}' })).json()
+    assert.deepEqual([items.away.ok, items.services.ok], [false, false])
+    s.close()
+  })
+})

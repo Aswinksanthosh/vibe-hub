@@ -38,9 +38,11 @@ async function loadServices() {
   const box = $('hlist')
   box.replaceChildren()
   d.items.sort((x, y) => ['vibeedit', 'remotetv'].indexOf(x.id) - ['vibeedit', 'remotetv'].indexOf(y.id))
+  let cardNo = 0
   for (const s of d.items) {
     const card = document.createElement('section')
     card.className = 'card'
+    Gate.item(card, s.installed !== false || s.running, `${s.name} is not installed on this laptop.`, cardNo++ * 220)
     const top = document.createElement('div')
     top.className = 'top'
     const name = document.createElement('span')

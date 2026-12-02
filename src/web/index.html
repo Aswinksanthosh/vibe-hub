@@ -16,9 +16,9 @@
 <main class="page">
 <header class="top-bar"><h1 id="hname" class="laptop-name">Vibe Hub</h1><button id="ebadge" type="button" class="badge-btn" hidden></button></header>
 <nav class="apps" role="tablist" aria-label="Program">
-  <button type="button" role="tab" data-app="hub" aria-selected="true">Vibe Hub</button>
-  <button type="button" role="tab" data-app="pc" aria-selected="false">Remote PC</button>
-  <button type="button" role="tab" data-app="edit" aria-selected="false">Vibe Edit</button>
+  <button type="button" role="tab" data-gate="hub" data-app="hub" aria-selected="true">Vibe Hub</button>
+  <button type="button" role="tab" data-gate="pc" data-app="pc" aria-selected="false">Remote PC</button>
+  <button type="button" role="tab" data-gate="edit" data-app="edit" aria-selected="false">Vibe Edit</button>
 </nav>
 <section id="eprog" class="strip" hidden>
   <div class="strip-row"><span id="enote"></span><button id="etoggle" type="button">Details</button></div>
@@ -40,10 +40,10 @@
 </section>
 
 <section id="tab-code" class="hubtab" hidden>
-  <div class="subnav" role="tablist">
-    <button type="button" role="tab" data-sub="projects" aria-selected="true">Projects</button>
-    <button type="button" role="tab" data-sub="services" aria-selected="false">Services</button>
-    <button type="button" role="tab" data-sub="console" aria-selected="false">Console</button>
+  <div id="subnav" class="subnav" role="tablist">
+    <button type="button" role="tab" data-gate="projects" data-sub="projects" aria-selected="true">Projects</button>
+    <button type="button" role="tab" data-gate="services" data-sub="services" aria-selected="false">Services</button>
+    <button type="button" role="tab" data-gate="console" data-sub="console" aria-selected="false">Console</button>
   </div>
   <div id="sub-projects">
   <div class="bar">
@@ -192,12 +192,13 @@
 </div>
 
 <nav id="bottombar" class="tabs bottom" role="tablist" aria-label="Vibe Hub sections">
-  <button type="button" role="tab" data-tab="code" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5"/><path d="M16 7l5 5-5 5"/><path d="M14 4l-4 16"/></svg><span>Code</span></button>
-  <button type="button" role="tab" data-tab="away" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span>Away</span></button>
-  <button type="button" role="tab" data-tab="settings" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/></svg><span>Settings</span></button>
+  <button type="button" role="tab" data-gate="code" data-tab="code" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5"/><path d="M16 7l5 5-5 5"/><path d="M14 4l-4 16"/></svg><span>Code</span></button>
+  <button type="button" role="tab" data-gate="away" data-tab="away" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span>Away</span></button>
+  <button type="button" role="tab" data-gate="settings" data-tab="settings" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/></svg><span>Settings</span></button>
 </nav>
 <script src="app.js"></script>
 <script src="tabs.js"></script>
+<script src="gate.js"></script>
 <script src="pc-common.js"></script>
 <script src="pc.js"></script>
 <script src="pc-settings.js"></script>

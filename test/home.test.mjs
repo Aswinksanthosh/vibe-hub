@@ -142,6 +142,15 @@ describe('home routes', () => {
     await call('/api/devices/forget', { app: 'edit', id: mine.id })
     assert.equal((await (await call('/api/links/list')).json()).items.find((i) => i.id === 'vibeedit').url, '', 'forgotten: the dead link is removed')
   })
+  test('availability: which buttons work on this laptop, with the reason when one does not', async () => {
+    assert.equal((await call('/api/availability', {}, '')).status, 401)
+    const { items } = await (await call('/api/availability')).json()
+    assert.equal(items.hub.ok, true)
+    assert.equal(items.edit.ok, true)
+    assert.equal(items.pc.ok, false, 'this test hub has no PC module')
+    assert.match(items.pc.reason, /switched off/)
+    assert.equal(items.console.ok, true)
+  })
   test('the page has the top menu, the Vibe Edit page and the theme sheet', async () => {
     const html = await (await fetch(`http://127.0.0.1:${port}/`)).text()
     assert.match(html, /data-app="edit"/)

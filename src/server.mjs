@@ -32,6 +32,7 @@ const FILES = {
   '/everything.js': ['everything.js', 'text/javascript; charset=utf-8'],
   '/home.js': ['home.js', 'text/javascript; charset=utf-8'],
   '/edit.js': ['edit.js', 'text/javascript; charset=utf-8'],
+  '/gate.js': ['gate.js', 'text/javascript; charset=utf-8'],
   '/pc-common.js': ['pc-common.js', 'text/javascript; charset=utf-8'],
   '/pc.js': ['pc.js', 'text/javascript; charset=utf-8'],
   '/pc-settings.js': ['pc-settings.js', 'text/javascript; charset=utf-8'],
@@ -165,6 +166,27 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
           return send(res, 200, { forgot: n })
         }
         return send(res, 404, { error: 'Not found.' })
+      }
+      if (url.pathname === '/api/availability') {
+        // Which buttons work on THIS laptop (a program may not be installed here, or needs Windows). The page shows the others switched off.
+        const sv = services ? await services.state().catch(() => null) : null
+        const by = (id) => sv?.services?.find((s) => s.id === id)
+        const yes = { ok: true }
+        const win = !sv || sv.supported
+        const prog = (id, name) => {
+          const s = by(id)
+          return !sv || !win || s?.installed || s?.running ? yes : { ok: false, reason: `${name} is not installed on this laptop.` }
+        }
+        const items = {
+          hub: yes, code: yes, settings: yes, projects: yes,
+          services: win ? yes : { ok: false, reason: 'Services can only be restarted on the Windows laptop.' },
+          console: config.console === false ? { ok: false, reason: 'The Console is switched off on this laptop.' } : yes,
+          away: !away ? { ok: false, reason: 'Away mode is not available here.' } : win ? yes : { ok: false, reason: 'Away mode needs the Windows laptop.' },
+          pc: !pc ? { ok: false, reason: 'The PC controls are switched off on this laptop.' } : pc.control ? yes : { ok: false, reason: 'The PC controls need Windows.' },
+          edit: prog('vibeedit', 'Vibe Edit'),
+          tv: prog('remotetv', 'Remote TV'),
+        }
+        return send(res, 200, { items })
       }
       if (url.pathname === '/api/phones/add') {
         // A QR code for another phone: a NEW pairing key, so only a phone that is paired already can ask for it.

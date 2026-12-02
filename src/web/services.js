@@ -20,9 +20,11 @@ function paintServices(data) {
     sSay('Services can only be restarted on the Windows laptop.', true)
     return
   }
+  let n = 0
   for (const s of data.services) {
     const card = document.createElement('section')
     card.className = 'card'
+    Gate.item(card, s.installed || s.running, `${s.name} is not installed on this laptop.`, n++ * 220)
     const top = document.createElement('div')
     top.className = 'top'
     const name = document.createElement('span')

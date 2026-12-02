@@ -64,10 +64,12 @@ function showTab(name) {
   window.scrollTo(0, 0)
 }
 
-document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)))
-document.querySelectorAll('[data-sub]').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.sub)))
+// a button that is off (not installed here, or still waiting for the laptop's answer) does not switch page; it only says why
+document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => !Gate.blocked(b) && showTab(b.dataset.tab)))
+document.querySelectorAll('[data-sub]').forEach((b) => b.addEventListener('click', () => !Gate.blocked(b) && showTab(b.dataset.sub)))
 document.querySelectorAll('[data-app]').forEach((b) =>
   b.addEventListener('click', () => {
+    if (Gate.blocked(b)) return
     const app = b.dataset.app
     showTab(app === 'hub' ? (lastHub === 'code' ? currentSub : lastHub) : app)
   }),

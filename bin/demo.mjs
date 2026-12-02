@@ -29,7 +29,7 @@ const pcConfig = { allow: ['loopback'] }
 const settings = createSettings({ file: join(dir, 'pc-config.json'), appsFile: join(dir, 'apps.json'), config: pcConfig, pin, run: async () => ({ ok: true, out: '' }), platform: 'linux', version: 'demo' })
 const pc = { api: createPcApi({ auth, pin, settings, actions, config: pcConfig, version: 'demo' }) }
 const services = {
-  state: async () => ({ supported: true, services: [{ id: 'remotetv', name: 'Remote TV', installed: true, running: false }, { id: 'vibeedit', name: 'Vibe Edit', installed: true, running: true }, { id: 'hub', name: 'Vibe Hub', installed: true, running: true }], startup: { remotetv: false, vibeedit: true } }),
+  state: async () => ({ supported: true, services: [{ id: 'remotetv', name: 'Remote TV', installed: true, running: false }, { id: 'vibeedit', name: 'Vibe Edit', installed: !process.env.DEMO_NO_EDIT, running: !process.env.DEMO_NO_EDIT }, { id: 'hub', name: 'Vibe Hub', installed: true, running: true }], startup: { remotetv: false, vibeedit: true } }),
   info: (id) => ({ remotetv: { id, name: 'Remote TV', port: 8793 }, vibeedit: { id, name: 'Vibe Edit', port: 8802 } })[id] ?? null,
   setStartup: async (id, on) => ({ ok: true, enabled: on, message: `Demo: ${id} ${on ? 'will' : 'will not'} start with the laptop.` }),
   restartMany: async (ids) => ({ results: ids.map((id) => ({ id, ok: true, message: 'Demo.' })), selfRestart: false }),
