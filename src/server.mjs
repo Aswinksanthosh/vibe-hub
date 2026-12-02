@@ -336,6 +336,7 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
         const names = known()
         const list = []
         for (let i = 0; i < names.length; i += 4) list.push(...(await Promise.all(names.slice(i, i + 4).map(async (n) => ({ ...(await describeProject(config.root, n, body.fetch === true)), service: serviceOf(n) })))))
+        list.sort((a, b) => (b.ct ?? 0) - (a.ct ?? 0) || a.name.localeCompare(b.name)) // the project edited most recently first
         return send(res, 200, { root: config.root, projects: list })
       }
       if (url.pathname === '/api/pull') {
@@ -350,6 +351,7 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
         const results = []
         for (const name of known()) results.push(await pullOne(name))
         const projects = await Promise.all(known().map(async (n) => ({ ...(await describeProject(config.root, n, false)), service: serviceOf(n) })))
+        projects.sort((a, b) => (b.ct ?? 0) - (a.ct ?? 0) || a.name.localeCompare(b.name))
         send(res, 200, { results, projects })
         return restartSoon(results)
       }

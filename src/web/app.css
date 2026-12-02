@@ -174,3 +174,14 @@ body.admin .hubtab .seg button#cmode-admin[aria-pressed="true"]{border-color:var
 .hubtab input.switch:checked::after{transform:translateX(22px)}
 .hubtab input.switch:disabled{opacity:.55;cursor:default}
 .hubtab #edit-note:empty{display:none}
+
+/* logs are folded away: one quiet line, the rest opens on a tap */
+.hubtab details.log{margin:6px 0 10px;color:var(--dim);font-size:.88rem}
+.hubtab details.log > summary{cursor:pointer;list-style:none;padding:2px 0;overflow-wrap:anywhere}
+.hubtab details.log > summary::-webkit-details-marker{display:none}
+.hubtab details.log > summary::after{content:' \25BE';opacity:.7}
+.hubtab details.log[open] > summary::after{content:' \25B4'}
+.hubtab details.log .log-body{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 2px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.25);color:var(--text)}
+.hubtab details.log.result.ok > summary{color:var(--ok)}
+.hubtab details.log.result.bad > summary{color:var(--bad)}
+.hubtab details.log .log-body:empty{display:none}

@@ -38,15 +38,16 @@ export async function describe(root, name, doFetch) {
   const fetched = doFetch ? (await git(dir, ['fetch', '--quiet'])).ok : null
   const [branch, last, counts, status] = await Promise.all([
     git(dir, ['rev-parse', '--abbrev-ref', 'HEAD']),
-    git(dir, ['log', '-1', '--format=%s%x1f%cr']),
+    git(dir, ['log', '-1', '--format=%s%x1f%cr%x1f%ct']),
     git(dir, ['rev-list', '--left-right', '--count', 'HEAD...@{u}']),
     git(dir, ['status', '--porcelain']),
   ])
   let ahead = null
   let behind = null
   if (counts.ok) [ahead, behind] = counts.out.split(/\s+/).map(Number)
-  const [subject = '', when = ''] = last.out.split('\x1f')
-  return { name, branch: branch.out, subject: subject.slice(0, 120), when, ahead, behind, dirty: status.out ? status.out.split('\n').length : 0, fetched }
+  const [subject = '', when = '', ct = '0'] = last.out.split('\x1f')
+  // the whole commit title is kept (the page folds it away, it is never cut); `ct` = when the last commit was made (seconds), for sorting
+  return { name, branch: branch.out, subject: subject.slice(0, 500), when, ct: Number(ct) || 0, ahead, behind, dirty: status.out ? status.out.split('\n').length : 0, fetched }
 }
 
 const tidy = (text) => text.split('\n').filter(Boolean).slice(-4).join('\n').slice(0, 300)

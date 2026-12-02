@@ -207,3 +207,31 @@ describe('pull explains itself and links an unlinked branch', () => {
     assert.equal(explain('all fine'), '')
   })
 })
+
+describe('projects: newest edit first, whole commit title kept', () => {
+  test('the list is sorted by the last commit, and a long commit title is not cut', async () => {
+    const root2 = mkdtempSync(join(tmpdir(), 'sort-'))
+    const make = (name, date, title) => {
+      const dir = join(root2, name)
+      mkdirSync(dir)
+      git(dir, 'init', '-q', '-b', 'main')
+      writeFileSync(join(dir, 'a.txt'), '1')
+      git(dir, 'add', '.')
+      execFileSync('git', ['-C', dir, 'commit', '-q', '-m', title], { env: { ...env, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date } })
+    }
+    const longTitle = `A very long commit title ${'that goes on and on '.repeat(10)}the end`
+    make('old-project', '2024-01-01T10:00:00Z', 'old')
+    make('new-project', '2026-06-01T10:00:00Z', longTitle)
+    make('middle-project', '2025-03-01T10:00:00Z', 'middle')
+    const a2 = createAuth({ file: join(root2, 'phones.json') })
+    const k2 = a2.add('t').key
+    const s2 = createHub({ config: normalizeConfig({ root: root2, allow: ['loopback'] }), auth: a2 })
+    await new Promise((r) => s2.listen(0, '127.0.0.1', r))
+    const res = await (await fetch(`http://127.0.0.1:${s2.address().port}/api/projects`, { method: 'POST', headers: { Authorization: `Bearer ${k2}`, 'Content-Type': 'application/json' }, body: '{}' })).json()
+    assert.deepEqual(res.projects.map((p) => p.name), ['new-project', 'middle-project', 'old-project'])
+    assert.equal(res.projects[0].subject, longTitle, 'the whole title, not cut')
+    assert.ok(res.projects[0].subject.length > 120)
+    assert.ok(res.projects[0].ct > res.projects[1].ct && res.projects[1].ct > res.projects[2].ct)
+    s2.close()
+  })
+})

@@ -39,13 +39,24 @@ function paint(p) {
     const badge = document.createElement('span')
     badge.className = 'badge'
     top.append(name, badge)
-    const meta = document.createElement('div')
-    meta.className = 'meta'
+    // the last commit: one short line (branch, when); tap it for the whole message (folded away, never cut)
+    const meta = document.createElement('details')
+    meta.className = 'log meta'
+    const metaSum = document.createElement('summary')
+    const metaBody = document.createElement('div')
+    metaBody.className = 'log-body'
+    meta.append(metaSum, metaBody)
     const btn = document.createElement('button')
     btn.type = 'button'
     btn.textContent = 'Pull'
-    const result = document.createElement('div')
-    result.className = 'result'
+    // what a pull printed: also folded away (its first words are the headline, the rest opens on a tap)
+    const result = document.createElement('details')
+    result.className = 'log result'
+    result.hidden = true
+    const resultSum = document.createElement('summary')
+    const resultBody = document.createElement('div')
+    resultBody.className = 'log-body'
+    result.append(resultSum, resultBody)
     el.append(top, meta, btn)
     if (p.service) {
       // A project that runs as a background program also gets Restart and Update & restart (shown in the progress card at the top).
@@ -67,24 +78,29 @@ function paint(p) {
     el.append(result)
     btn.addEventListener('click', () => pullOne(p.name))
     list.append(el)
-    c = { el, name, badge, meta, btn, result }
+    c = { el, name, badge, meta, metaSum, metaBody, btn, result, resultSum, resultBody }
     cards.set(p.name, c)
   }
   const [text, cls] = badgeFor(p)
   c.name.textContent = p.name
   c.badge.textContent = text
   c.badge.className = `badge ${cls}`
-  const parts = [p.branch, p.subject && `"${p.subject}"`, p.when]
-  if (p.dirty) parts.push(`${p.dirty} unsaved change${p.dirty > 1 ? 's' : ''} on the laptop`)
-  if (p.ahead > 0) parts.push(`${p.ahead} not pushed`)
-  c.meta.textContent = parts.filter(Boolean).join(' · ')
+  const flags = []
+  if (p.dirty) flags.push(`${p.dirty} unsaved change${p.dirty > 1 ? 's' : ''}`)
+  if (p.ahead > 0) flags.push(`${p.ahead} not pushed`)
+  c.metaSum.textContent = [p.when ? `edited ${p.when}` : '', ...flags].filter(Boolean).join(' · ') || p.branch
+  c.metaBody.textContent = [p.branch, p.subject].filter(Boolean).join('\n')
 }
 
 function show(name, r) {
   const c = cards.get(name)
   if (!c) return
-  c.result.className = `result ${r.ok ? 'ok' : 'bad'}`
-  c.result.textContent = r.ok ? (r.changed ? 'Updated.\n' : 'Already up to date.') + (r.changed ? r.message : '') : r.message
+  c.result.hidden = false
+  c.result.className = `log result ${r.ok ? 'ok' : 'bad'}`
+  const lines = String(r.message ?? '').split('\n').filter(Boolean)
+  c.resultSum.textContent = r.ok ? (r.changed ? 'Updated.' : 'Already up to date.') : lines[0] || 'The pull did not work.'
+  c.resultBody.textContent = r.ok ? (r.changed ? r.message : '') : lines.slice(1).join('\n')
+  c.result.open = !r.ok && lines.length > 1 // a problem opens by itself so the reason is seen; everything else stays folded
 }
 
 const buttons = () => document.querySelectorAll('#sub-projects button')
@@ -96,6 +112,7 @@ async function load(fetchFirst) {
   try {
     const data = await api('/api/projects', { fetch: fetchFirst })
     data.projects.forEach(paint)
+    data.projects.forEach((p) => list.append(cards.get(p.name).el)) // the most recently edited project first
     setStatus(data.projects.length ? `${data.projects.length} projects in ${data.root}` : `No Git projects found in ${data.root}`)
   } catch (err) {
     setStatus(err.message, true)
