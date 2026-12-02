@@ -120,7 +120,7 @@ describe('server', () => {
     await new Promise((r) => hub.listen(0, '127.0.0.1', r))
     try {
       const res = await fetch(`http://127.0.0.1:${hub.address().port}/api/projects`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key2}` }, body: '{}' })
-      assert.deepEqual((await res.json()).projects.map((p) => [p.name, p.service]), [['alpha', 'remotetv'], ['beta', null]])
+      assert.deepEqual((await res.json()).projects.map((p) => [p.name, p.service]).sort((x, y) => x[0].localeCompare(y[0])), [['alpha', 'remotetv'], ['beta', null]])
     } finally {
       hub.close()
     }

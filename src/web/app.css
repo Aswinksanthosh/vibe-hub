@@ -185,3 +185,12 @@ body.admin .hubtab .seg button#cmode-admin[aria-pressed="true"]{border-color:var
 .hubtab details.log.result.ok > summary{color:var(--ok)}
 .hubtab details.log.result.bad > summary{color:var(--bad)}
 .hubtab details.log .log-body:empty{display:none}
+
+/* the one button that updates and restarts everything: always in the header */
+.update-btn{font:inherit;font-size:.85rem;font-weight:700;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:var(--rb);border:1px solid var(--a);background:var(--a);color:#06121c;cursor:pointer;flex:none;box-shadow:0 0 16px -4px var(--a)}
+.update-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.update-btn:disabled{opacity:.55;cursor:default;box-shadow:none}
+.update-btn:disabled svg{animation:updSpin 1.2s linear infinite}
+@keyframes updSpin{to{transform:rotate(360deg)}}
+.top-bar .badge-btn{margin-left:auto}
+.top-bar .laptop-name{flex:1}
