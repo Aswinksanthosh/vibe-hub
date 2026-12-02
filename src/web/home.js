@@ -1,5 +1,5 @@
 'use strict'
-// Home (tiles, quick buttons) and the hub's part of Settings (this laptop, phones, programs). One shortcut per laptop.
+// The hub's Settings (this laptop, phones, programs) and the laptop name in the page header. One shortcut per laptop.
 let pickedTheme = 'auto'
 
 function hSay(text, bad = false) {
@@ -37,31 +37,8 @@ async function loadServices() {
   const d = await api('/api/links/list')
   const box = $('hlist')
   box.replaceChildren()
-  const tiles = $('htiles')
   d.items.sort((x, y) => ['vibeedit', 'remotetv'].indexOf(x.id) - ['vibeedit', 'remotetv'].indexOf(y.id))
-  tiles.replaceChildren()
   for (const s of d.items) {
-    const dot = s.url ? (s.running ? 'ok' : s.running === false ? 'down' : '') : ''
-    const label = s.url ? (s.running === false ? 'stopped' : 'running') : 'tap to set up'
-    const tile = document.createElement(s.url ? 'a' : 'button')
-    tile.className = `tile${s.url ? '' : ' off'}`
-    if (s.url) tile.href = s.url
-    else {
-      tile.type = 'button'
-      tile.addEventListener('click', () => {
-        $('hprog').open = true
-        $('hprog').scrollIntoView({ block: 'start' })
-      })
-    }
-    const nm = document.createElement('span')
-    nm.className = 'tile-name'
-    nm.textContent = s.name
-    const st = document.createElement('span')
-    st.className = `tile-state ${dot}`
-    st.textContent = label
-    tile.append(nm, st)
-    tiles.append(tile)
-
     const card = document.createElement('section')
     card.className = 'card'
     const top = document.createElement('div')
@@ -228,10 +205,6 @@ async function loadDevices() {
   }
 }
 
-registerTab('home', () => {
-  loadLaptop().catch((err) => hSay(err.message, true))
-  loadServices().catch(() => {})
-})
 registerTab('settings', () => {
   loadDevices().catch(() => {})
   loadLaptop().catch((err) => hSay(err.message, true))
@@ -240,26 +213,6 @@ registerTab('settings', () => {
 $('hpc').addEventListener('toggle', () => {
   if ($('hpc').open) window.PCSettings?.start()
 })
-
-// the things used most, one tap from Home
-async function pcQuick(action) {
-  try {
-    const j = await PCK.call('/api/do', { action })
-    PCK.say(j.message || 'Done.')
-  } catch (err) {
-    if (err.code === 'pin') {
-      PCK.say('The PC controls need your PIN: open the PC tab.', true)
-      showTab('pc')
-    } else PCK.say(err.message, true)
-  }
-}
-$('qlock').addEventListener('click', () => pcQuick('lock'))
-$('qscreen').addEventListener('click', () => pcQuick('screen_off'))
-$('qpull').addEventListener('click', () => {
-  showTab('projects')
-  pullAll()
-})
-$('qrestart').addEventListener('click', () => $('eall').click())
 
 // add another phone: a QR code with a new pairing key (only a paired phone can ask for it)
 $('haddphone').addEventListener('click', async () => {
@@ -279,3 +232,6 @@ $('haddphone').addEventListener('click', async () => {
     out.textContent = err.message
   }
 })
+
+// the laptop's name is the page heading: load it right away, on every page
+loadLaptop().catch(() => {})

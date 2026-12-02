@@ -14,25 +14,29 @@
 </head>
 <body>
 <main class="page">
-<header class="top-bar"><h1>Vibe Hub</h1><button id="ebadge" type="button" class="badge-btn" hidden></button><span id="hname" class="laptop-tag"></span></header>
+<header class="top-bar"><h1 id="hname" class="laptop-name">Vibe Hub</h1><button id="ebadge" type="button" class="badge-btn" hidden></button></header>
+<nav class="apps" role="tablist" aria-label="Program">
+  <button type="button" role="tab" data-app="hub" aria-selected="true">Vibe Hub</button>
+  <button type="button" role="tab" data-app="pc" aria-selected="false">Remote PC</button>
+  <button type="button" role="tab" data-app="edit" aria-selected="false">Vibe Edit</button>
+</nav>
 <section id="eprog" class="strip" hidden>
   <div class="strip-row"><span id="enote"></span><button id="etoggle" type="button">Details</button></div>
   <ul id="esteps" class="steps" hidden></ul>
 </section>
 
-<section id="tab-home" class="hubtab">
-  <div id="htiles" class="tiles"></div>
-  <h2 class="page-h">Quick</h2>
-  <div class="qgrid">
-    <button id="qlock" type="button">Lock PC</button>
-    <button id="qscreen" type="button">Screen off</button>
-    <button id="qpull" type="button">Pull all projects</button>
-    <button id="qrestart" type="button">Restart everything</button>
-  </div>
-</section>
-
 <section id="tab-pc" hidden>
   <div id="pc-root" class="pctab"><main id="pc-app"><p class="loading">Connecting to your PC…</p></main></div>
+</section>
+
+<section id="tab-edit" class="hubtab" hidden>
+  <p id="edit-note" class="hint small-hint"></p>
+  <div id="edit-setup" class="card" hidden>
+    <p class="hint">Vibe Edit shows here once the hub is paired with it. This is done once.</p>
+    <button id="edit-auto" type="button" class="primary wide">Set up Vibe Edit (automatic)</button>
+  </div>
+  <iframe id="edit-frame" title="Vibe Edit" hidden></iframe>
+  <p id="edit-open" class="hint small-hint" hidden><a id="edit-link" target="_blank" rel="noopener">Open Vibe Edit on its own</a></p>
 </section>
 
 <section id="tab-code" class="hubtab" hidden>
@@ -187,10 +191,8 @@
   </div>
 </div>
 
-<nav class="tabs bottom" role="tablist">
-  <button type="button" role="tab" data-tab="home" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></svg><span>Home</span></button>
-  <button type="button" role="tab" data-tab="pc" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v11H3z"/><path d="M9 20h6"/><path d="M12 16v4"/></svg><span>PC</span></button>
-  <button type="button" role="tab" data-tab="code" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5"/><path d="M16 7l5 5-5 5"/><path d="M14 4l-4 16"/></svg><span>Code</span></button>
+<nav id="bottombar" class="tabs bottom" role="tablist" aria-label="Vibe Hub sections">
+  <button type="button" role="tab" data-tab="code" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5"/><path d="M16 7l5 5-5 5"/><path d="M14 4l-4 16"/></svg><span>Code</span></button>
   <button type="button" role="tab" data-tab="away" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span>Away</span></button>
   <button type="button" role="tab" data-tab="settings" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/></svg><span>Settings</span></button>
 </nav>
@@ -200,6 +202,7 @@
 <script src="pc.js"></script>
 <script src="pc-settings.js"></script>
 <script src="home.js"></script>
+<script src="edit.js"></script>
 <script src="services.js"></script>
 <script src="console.js"></script>
 <script src="away.js"></script>

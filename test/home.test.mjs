@@ -142,10 +142,10 @@ describe('home routes', () => {
     await call('/api/devices/forget', { app: 'edit', id: mine.id })
     assert.equal((await (await call('/api/links/list')).json()).items.find((i) => i.id === 'vibeedit').url, '', 'forgotten: the dead link is removed')
   })
-  test('the page has the Home tab, its script and the theme sheet', async () => {
+  test('the page has the top menu, the Vibe Edit page and the theme sheet', async () => {
     const html = await (await fetch(`http://127.0.0.1:${port}/`)).text()
-    assert.match(html, /data-tab="home"/)
+    assert.match(html, /data-app="edit"/)
     assert.match(html, /theme\.css/)
-    assert.equal((await fetch(`http://127.0.0.1:${port}/home.js`)).status, 200)
+    assert.equal((await fetch(`http://127.0.0.1:${port}/edit.js`)).status, 200)
   })
 })

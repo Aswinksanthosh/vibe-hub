@@ -1,10 +1,12 @@
 'use strict'
-// The pages: the bottom bar switches Home, PC, Code, Away and Settings; Code has three parts (Projects, Services, Console).
-// A page's loader runs the first time it opens. Page names for showTab: home, pc, code, away, settings, projects, services, console.
+// Two menus. The TOP menu picks the program: Vibe Hub, Remote PC or Vibe Edit. The BOTTOM bar (only for Vibe Hub) picks its section:
+// Code, Away or Settings; Code has three parts (Projects, Services, Console). A page's loader runs the first time it opens.
+// Names for showTab: code, away, settings, projects, services, console, pc, edit ("home" is the old name of code).
 const tabLoaders = new Map()
 const tabsOpened = new Set()
-const TABS = ['home', 'pc', 'code', 'away', 'settings']
+const HUB_TABS = ['code', 'away', 'settings']
 const SUBS = ['projects', 'services', 'console']
+let lastHub = 'code'
 let currentSub = 'projects'
 
 function registerTab(name, onFirstOpen) {
@@ -24,38 +26,62 @@ function showSub(name) {
   openOnce(name)
 }
 
-function showTab(name) {
-  let sub = ''
-  if (SUBS.includes(name)) {
-    sub = name
-    name = 'code'
-  }
-  if (!TABS.includes(name)) name = 'home'
-  document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)))
-  for (const t of TABS) document.getElementById(`tab-${t}`).hidden = t !== name
-  if (name === 'pc') window.PCUI?.start()
+function showApp(app) {
+  document.querySelectorAll('[data-app]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.app === app)))
+  document.getElementById('tab-pc').hidden = app !== 'pc'
+  document.getElementById('tab-edit').hidden = app !== 'edit'
+  for (const t of HUB_TABS) document.getElementById(`tab-${t}`).hidden = app !== 'hub' || t !== lastHub
+  document.getElementById('bottombar').hidden = app !== 'hub'
+  document.body.classList.toggle('with-bottom', app === 'hub')
+  if (app === 'pc') window.PCUI?.start()
   else window.PCUI?.stop()
-  openOnce(name)
-  if (name === 'code') showSub(sub || currentSub)
+  if (app === 'pc' || app === 'edit') openOnce(app)
+}
+
+function showTab(name) {
+  if (name === 'home') name = 'code'
+  let remember = name
+  if (name === 'pc' || name === 'edit') showApp(name)
+  else {
+    let sub = ''
+    if (SUBS.includes(name)) {
+      sub = name
+      name = 'code'
+    }
+    if (!HUB_TABS.includes(name)) name = 'code'
+    lastHub = name
+    document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)))
+    showApp('hub')
+    openOnce(name)
+    if (name === 'code') showSub(sub || currentSub)
+    remember = sub || name
+  }
   try {
-    localStorage.setItem('hub-tab', sub || name)
+    localStorage.setItem('hub-tab', remember)
   } catch {
-    // the tab is just not remembered
+    // the page is just not remembered
   }
   window.scrollTo(0, 0)
 }
 
 document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)))
 document.querySelectorAll('[data-sub]').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.sub)))
+document.querySelectorAll('[data-app]').forEach((b) =>
+  b.addEventListener('click', () => {
+    const app = b.dataset.app
+    showTab(app === 'hub' ? (lastHub === 'code' ? currentSub : lastHub) : app)
+  }),
+)
 // Wait until every script has registered its page; a link ending in #services opens it, otherwise the page you were on last time.
 document.addEventListener('DOMContentLoaded', () => {
   let want = location.hash.slice(1)
-  if (!TABS.includes(want) && !SUBS.includes(want)) {
+  const known = (n) => ['pc', 'edit', 'home', ...HUB_TABS, ...SUBS].includes(n)
+  if (!known(want)) {
     try {
-      want = localStorage.getItem('hub-tab') || 'home'
+      want = localStorage.getItem('hub-tab') || 'code'
     } catch {
-      want = 'home'
+      want = 'code'
     }
   }
-  showTab(want)
+  showTab(known(want) ? want : 'code')
 })

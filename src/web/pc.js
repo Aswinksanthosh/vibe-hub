@@ -486,7 +486,7 @@ function topBar(pc, helper, sh, run) {
 // -- top: name, status, power menu ----------------------------------------------------
 const top = el('div', 'top on')
 const txt = el('div', 'txt')
-txt.append(el('h1', '', pc.name))
+// the laptop's name is the heading of the whole page (above the top menu), so it is not repeated here
 const chip = el('div', 'chip')
 chip.append(el('span', 'dot'), el('span', '', helper ? 'helper (starts other PCs)' : 'online'))
 txt.append(chip)

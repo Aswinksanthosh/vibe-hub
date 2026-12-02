@@ -31,6 +31,7 @@ const FILES = {
   '/away.js': ['away.js', 'text/javascript; charset=utf-8'],
   '/everything.js': ['everything.js', 'text/javascript; charset=utf-8'],
   '/home.js': ['home.js', 'text/javascript; charset=utf-8'],
+  '/edit.js': ['edit.js', 'text/javascript; charset=utf-8'],
   '/pc-common.js': ['pc-common.js', 'text/javascript; charset=utf-8'],
   '/pc.js': ['pc.js', 'text/javascript; charset=utf-8'],
   '/pc-settings.js': ['pc-settings.js', 'text/javascript; charset=utf-8'],
@@ -40,8 +41,10 @@ const FILES = {
   '/icon-512.png': ['icon-512.png', 'image/png'],
   '/apple-touch-icon.png': ['apple-touch-icon.png', 'image/png'],
 }
+// Vibe Edit (its own port on this laptop) may be shown inside the page; nothing else may be framed, and nobody may frame the hub.
+export const cspFor = (editPort) => `default-src 'self'; img-src 'self' data: blob:; frame-src http://*:${Number(editPort) || 8802}; frame-ancestors 'none'`
 const HEADERS = {
-  'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; frame-ancestors 'none'",
+  'Content-Security-Policy': cspFor(8802),
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'Cache-Control': 'no-store',
@@ -52,7 +55,7 @@ const HUB_LINK_LABEL = 'Vibe Hub link'
 const SAME = process.platform === 'win32' ? (s) => s.toLowerCase() : (s) => s
 
 const send = (res, status, body, type = 'application/json; charset=utf-8') => {
-  res.writeHead(status, { 'Content-Type': type, ...HEADERS })
+  res.writeHead(status, { 'Content-Type': type, ...HEADERS, ...(res.hubCsp ? { 'Content-Security-Policy': res.hubCsp } : {}) })
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body))
 }
 
@@ -114,6 +117,7 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
       if (!isAllowedAddress(req.socket.remoteAddress, config.allow)) return send(res, 403, { error: 'Not allowed from this network.' })
       const url = new URL(req.url ?? '/', 'http://x')
       const ip = req.socket.remoteAddress ?? ''
+      res.hubCsp = cspFor(config.servicePorts?.vibeedit)
       if (req.method === 'GET') {
         if (url.pathname === '/health') return send(res, 200, 'ok', 'text/plain')
         const theme = () => resolveTheme(config.theme, laptopName(config))

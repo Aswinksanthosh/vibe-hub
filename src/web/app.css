@@ -2,13 +2,17 @@
    The PC controls have their own sheet (pc.css, scoped to .pctab). Colours and the laptop's look come from /theme.css. */
 :root{color-scheme:dark;--bg:#0e1116;--text:#e6e9ef;--dim:#8b95a5;--muted:#8b95a5;--ok:#3fb950;--warn:#d29922;--bad:#f85149;--accent:#ff8a3d;--a:#ff8a3d;--a2:#3a2a1a;--card:rgba(23,28,36,.85);--line:rgba(255,255,255,.14);--r:18px;--rb:14px;--rt:14px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+body.with-bottom{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 [hidden]{display:none!important}
 .page{max-width:600px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px 0}
 h1{margin:0;font-size:1.3rem}
 .top-bar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .top-bar h1{flex:1;min-width:0}
-.laptop-tag{color:var(--accent);font-weight:700;font-size:1.05rem;overflow-wrap:anywhere;text-align:right}
+.laptop-name{color:var(--accent);font-size:1.5rem;font-weight:800;line-height:1.1;overflow-wrap:anywhere}
+.apps{position:sticky;top:0;z-index:15;display:flex;gap:6px;margin:0 0 12px;padding:6px 0 8px;background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.apps button{flex:1 1 0;min-width:0;font:inherit;font-size:.92rem;font-weight:600;color:var(--dim);background:var(--card);border:1px solid var(--line);border-radius:var(--rb);min-height:44px;padding:6px 4px;cursor:pointer}
+.apps button[aria-selected="true"]{background:var(--a);border-color:var(--a);color:#06121c}
 .badge-btn{font:inherit;min-height:28px;padding:0 10px;font-size:.8rem;border-radius:99px;background:#3a1517;border:1px solid var(--bad);color:#ffb4b0;cursor:pointer}
 .strip{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 8px 6px 12px;margin:0 0 10px;font-size:.85rem;color:var(--dim)}
 .strip-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -139,3 +143,6 @@ body.admin .hubtab .seg button#cmode-admin[aria-pressed="true"]{border-color:var
 .hubtab .qrbox img{width:min(86vw,300px);height:auto;background:#fff;border-radius:14px;padding:8px;display:block;margin:0 auto 8px}
 .hubtab .pctab .loading, #pc-settings .loading{padding:14px 0;text-align:center;color:var(--muted)}
 .hubtab .card > .top{margin-bottom:10px}
+
+/* Vibe Edit, shown inside the page */
+.hubtab #edit-frame{display:block;width:100%;height:calc(100vh - 190px);height:calc(100dvh - 190px);min-height:420px;border:1px solid var(--line);border-radius:var(--rt);background:rgba(0,0,0,.25)}
