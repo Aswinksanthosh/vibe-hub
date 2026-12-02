@@ -161,3 +161,15 @@ body.admin .hubtab .seg button#cmode-admin[aria-pressed="true"]{border-color:var
 }
 @keyframes powerSweep{to{transform:translateX(130%)}}
 @media (prefers-reduced-motion:reduce){.gate{transition-duration:.4s}.gate.powering,.gate.powering::after{animation-duration:.5s}}
+
+/* start-up switches */
+.hubtab .srow{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
+.hubtab .srow:first-child{border-top:0}
+.hubtab .srow-text{flex:1;min-width:0}
+.hubtab .srow-name{display:block;font-weight:600}
+.hubtab .srow small{display:block;color:var(--dim);font-size:.8rem;margin-top:2px}
+.hubtab input.switch{appearance:none;-webkit-appearance:none;flex:0 0 54px;width:54px;min-height:0;height:32px;padding:0;margin:0;border-radius:99px;background:rgba(255,255,255,.12);border:1px solid var(--line);position:relative;cursor:pointer;transition:background .9s cubic-bezier(.22,1,.36,1),border-color .9s}
+.hubtab input.switch::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .9s cubic-bezier(.22,1,.36,1)}
+.hubtab input.switch:checked{background:var(--a);border-color:transparent}
+.hubtab input.switch:checked::after{transform:translateX(22px)}
+.hubtab input.switch:disabled{opacity:.55;cursor:default}

@@ -53,28 +53,6 @@ async function loadServices() {
     badge.textContent = s.running ? 'running' : s.running === false ? (s.installed ? 'stopped' : 'not installed') : ''
     top.append(name, badge)
     card.append(top)
-    if (s.startup !== null && s.startup !== undefined) {
-      const label = document.createElement('label')
-      label.className = 'switch'
-      const box = document.createElement('input')
-      box.type = 'checkbox'
-      box.checked = s.startup
-      const text = document.createElement('span')
-      text.textContent = 'Start when the laptop turns on'
-      label.append(box, text)
-      box.addEventListener('change', async () => {
-        box.disabled = true
-        try {
-          const r = await api('/api/services/startup', { id: s.id, on: box.checked })
-          hSay(r.message)
-        } catch (err) {
-          box.checked = !box.checked
-          hSay(err.message, true)
-        }
-        box.disabled = false
-      })
-      card.append(label)
-    }
     if (s.url) {
       const row = document.createElement('div')
       row.className = 'svc-row'
@@ -207,7 +185,94 @@ async function loadDevices() {
   }
 }
 
+// ---- Start-up: what starts when the laptop turns on (a switch each) --------------------------------------------------------
+function startupRow(name, hint, checked, { disabled = false, ok = true, reason = '', onChange } = {}) {
+  const row = document.createElement('label')
+  row.className = 'srow'
+  const text = document.createElement('span')
+  text.className = 'srow-text'
+  const nm = document.createElement('span')
+  nm.className = 'srow-name'
+  nm.textContent = name
+  const sm = document.createElement('small')
+  sm.textContent = hint
+  text.append(nm, sm)
+  const box = document.createElement('input')
+  box.type = 'checkbox'
+  box.className = 'switch'
+  box.checked = checked
+  box.disabled = disabled
+  box.setAttribute('aria-label', `${name} starts with the laptop`)
+  box.addEventListener('change', async () => {
+    box.disabled = true
+    const want = box.checked
+    const done = await onChange(want)
+    if (done === false) box.checked = !want
+    box.disabled = false
+  })
+  row.append(text, box)
+  Gate.item(row, ok, reason)
+  return row
+}
+
+async function loadStartup() {
+  const box = $('hstartlist')
+  const st = await api('/api/services/state').catch(() => null)
+  box.replaceChildren()
+  box.append(startupRow('Vibe Hub', 'Always starts with the laptop. Everything else runs inside it or is started by it.', true, { disabled: true }))
+  const note = (text, bad) => {
+    $('hstartnote').textContent = text
+    $('hstartnote').className = bad ? 'hint small-hint bad' : 'hint small-hint'
+  }
+  for (const [id, name] of [['vibeedit', 'Vibe Edit'], ['remotetv', 'Remote TV']]) {
+    const s = st?.services?.find((x) => x.id === id)
+    const installed = !st || !st.supported || s?.installed || s?.running
+    const value = st?.startup?.[id]
+    const hint = !st?.supported ? 'Only the Windows laptop can change this.' : !installed ? 'Not installed on this laptop.' : value ? 'Starts when the laptop turns on.' : 'Does not start by itself.'
+    box.append(
+      startupRow(name, hint, Boolean(value), {
+        ok: Boolean(st?.supported && installed && value !== null && value !== undefined),
+        reason: `${name} is not installed on this laptop (or this is not the Windows laptop).`,
+        async onChange(on) {
+          try {
+            const r = await api('/api/services/startup', { id, on })
+            note(r.message)
+            loadStartup().catch(() => {})
+            return true
+          } catch (err) {
+            note(err.message, true)
+            return false
+          }
+        },
+      }),
+    )
+  }
+  // the PC controls' own start-up action (it runs when the hub starts): open Steam Big Picture
+  try {
+    const v = await PCK.call('/api/settings')
+    if (v.windows) {
+      box.append(
+        startupRow('Steam Big Picture', 'Opens by itself, once, when the laptop starts.', Boolean(v.values.steamAtStart), {
+          async onChange(on) {
+            try {
+              await PCK.call('/api/settings/save', { changes: { steamAtStart: on } })
+              note(`Steam Big Picture will ${on ? '' : 'not '}open when the laptop starts.`)
+              return true
+            } catch (err) {
+              note(err.message, true)
+              return false
+            }
+          },
+        }),
+      )
+    }
+  } catch {
+    // the PC controls are off or locked behind their PIN: no Steam row
+  }
+}
+
 registerTab('settings', () => {
+  loadStartup().catch(() => {})
   loadDevices().catch(() => {})
   loadLaptop().catch((err) => hSay(err.message, true))
   loadServices().catch(() => {})
