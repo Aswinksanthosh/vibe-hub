@@ -145,7 +145,7 @@ body.admin .hubtab .seg button#cmode-admin[aria-pressed="true"]{border-color:var
 .hubtab .card > .top{margin-bottom:10px}
 
 /* Vibe Edit, shown inside the page */
-.hubtab #edit-frame{display:block;width:100%;height:calc(100vh - 190px);height:calc(100dvh - 190px);min-height:420px;border:1px solid var(--line);border-radius:var(--rt);background:rgba(0,0,0,.25)}
+.hubtab #edit-frame{display:block;width:100%;height:calc(100vh - 150px);height:calc(100dvh - 150px);min-height:420px;border:1px solid var(--line);border-radius:var(--rt);background:rgba(0,0,0,.25)}
 
 /* ---- off until it is known to work: dim and grey, then a slow, soft light-up ---- */
 .gate{position:relative;overflow:hidden;transition:opacity 1.4s cubic-bezier(.22,1,.36,1),filter 1.4s cubic-bezier(.22,1,.36,1),transform 1.4s cubic-bezier(.22,1,.36,1),border-color 1.4s,background-color 1.4s}
@@ -173,3 +173,4 @@ body.admin .hubtab .seg button#cmode-admin[aria-pressed="true"]{border-color:var
 .hubtab input.switch:checked{background:var(--a);border-color:transparent}
 .hubtab input.switch:checked::after{transform:translateX(22px)}
 .hubtab input.switch:disabled{opacity:.55;cursor:default}
+.hubtab #edit-note:empty{display:none}

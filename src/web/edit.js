@@ -19,7 +19,6 @@ async function loadEdit() {
   if (!item?.url) {
     setup.hidden = false
     frame.hidden = true
-    $('edit-open').hidden = true
     $('edit-auto').hidden = !item?.auto
     if (!item?.auto) setup.querySelector('.hint').textContent = 'Vibe Edit is not linked yet. Open Settings, Programs, and paste its address once.'
     return
@@ -31,8 +30,6 @@ async function loadEdit() {
     frame.src = item.url
   }
   frame.hidden = false
-  $('edit-link').href = item.url
-  $('edit-open').hidden = false
 }
 
 $('edit-auto').addEventListener('click', async () => {
