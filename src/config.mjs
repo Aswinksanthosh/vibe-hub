@@ -14,6 +14,7 @@ export const defaults = () => ({
   pc: true, // the PC controls (Remote PC) built into the hub; false switches them off
   name: '', // this laptop's name on the Home tab and the shortcut icon; empty = the computer's own name
   theme: 'auto', // colour theme of this laptop (see themes.mjs); auto = picked from the name
+  diaryDir: '', // the folder that holds the diary app (its index.html); empty = vault-01/diary-app next to this hub
   servicePorts: {}, // only if a program uses another port, e.g. { "remotetv": 8793 }
 })
 
@@ -37,6 +38,7 @@ export function normalizeConfig(raw) {
     pc: c.pc !== false,
     name: typeof c.name === 'string' ? cleanName(c.name) : '',
     theme: typeof c.theme === 'string' && /^[a-z]{3,12}$/.test(c.theme) ? c.theme : 'auto',
+    diaryDir: typeof c.diaryDir === 'string' ? c.diaryDir.slice(0, 500) : d.diaryDir,
     servicePorts: Object.fromEntries(Object.entries(c.servicePorts && typeof c.servicePorts === 'object' ? c.servicePorts : {}).filter(([, v]) => Number.isInteger(v) && v >= 1 && v <= 65535)),
   }
 }

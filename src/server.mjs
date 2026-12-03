@@ -13,6 +13,7 @@ import { createServer } from 'node:http'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isAllowedAddress } from './net.mjs'
+import { createDiary } from './diary.mjs'
 import { describe as describeProject, findProjects, pull } from './projects.mjs'
 import { APP_ORDER } from './services.mjs'
 import { cleanName, laptopName } from './config.mjs'
@@ -88,6 +89,8 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
   const busy = new Set()
   const files = Object.fromEntries(Object.entries(FILES).map(([p, [f, type]]) => [p, { body: readFileSync(join(WEB, f)), type }]))
   const known = () => findProjects(config.root, config.hide)
+  // the owner's diary app (in their private vault), served from where it already is on this laptop
+  const diary = createDiary({ dir: config.diaryDir || (selfDir ? join(dirname(selfDir), 'vault-01', 'diary-app') : ''), auth })
 
   async function pullOne(name) {
     if (busy.has(name)) return { name, ok: false, changed: false, message: 'Busy: another pull is running for this project.' }
@@ -121,6 +124,7 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
       const ip = req.socket.remoteAddress ?? ''
       res.hubCsp = cspFor(config.servicePorts?.vibeedit)
       if (req.method === 'GET') {
+        if (diary.handle(req, res, url, ip)) return
         if (url.pathname === '/health') return send(res, 200, 'ok', 'text/plain')
         const theme = () => resolveTheme(config.theme, laptopName(config))
         if (url.pathname === '/theme.css') return send(res, 200, themeCss(theme()), 'text/css; charset=utf-8')

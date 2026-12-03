@@ -1,0 +1,70 @@
+/**
+ * The diary app of the owner's private vault, served from the laptop over Tailscale at /diary/ (read only, GET only).
+ * The files stay where they are: nothing is copied into this repo or sent anywhere. Access needs the hub's pairing key: it arrives once
+ * as ?k=KEY, is kept in an HttpOnly cookie for /diary only, and the address is cleaned. A path can never leave the folder (no "..",
+ * no hidden files, links are resolved and checked), and nothing is cached by the browser.
+ */
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs'
+import { join, resolve, sep } from 'node:path'
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.htm': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
+  '.gif': 'image/gif', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.txt': 'text/plain; charset=utf-8', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4',
+}
+const HEAD = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' }
+const KEY = /^[A-Za-z0-9_-]{20,64}$/
+
+/** The file inside `dir` for a request path (after "/diary/"), or null. */
+export function fileFor(dir, rel) {
+  let p
+  try {
+    p = decodeURIComponent(rel)
+  } catch {
+    return null
+  }
+  if (!p || p.endsWith('/')) p += 'index.html'
+  const parts = p.split('/')
+  if (parts.some((s) => s === '' || s === '..' || s.startsWith('.') || s.includes('\0') || s.includes('\\'))) return null
+  try {
+    const root = realpathSync(resolve(dir))
+    const file = realpathSync(join(root, ...parts))
+    if (file !== root && !file.startsWith(root + sep)) return null // a link that points outside the folder
+    return statSync(file).isFile() ? file : null
+  } catch {
+    return null
+  }
+}
+
+export function createDiary({ dir, auth }) {
+  const cookieKey = (req) => /(?:^|;\s*)vhd=([A-Za-z0-9_-]+)/.exec(req.headers.cookie ?? '')?.[1] ?? ''
+  const text = (res, status, body) => {
+    res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8', ...HEAD })
+    res.end(body)
+  }
+  /** Handles GET /diary and /diary/...; returns true when it answered. */
+  function handle(req, res, url, ip) {
+    const pathname = url.pathname
+    if (pathname !== '/diary' && !pathname.startsWith('/diary/')) return false
+    const k = url.searchParams.get('k') ?? ''
+    if (KEY.test(k)) {
+      if (!auth.verify(ip, k).ok) return text(res, 401, 'Open this from the Diary App button in the Hub.') || true
+      url.searchParams.delete('k')
+      const clean = (pathname === '/diary' ? '/diary/' : pathname) + (url.searchParams.size ? `?${url.searchParams}` : '')
+      res.writeHead(302, { Location: clean, 'Set-Cookie': `vhd=${k}; Path=/diary; HttpOnly; SameSite=Lax; Max-Age=31536000`, ...HEAD })
+      res.end()
+      return true
+    }
+    const ck = cookieKey(req)
+    if (!KEY.test(ck) || !auth.verify(ip, ck).ok) return text(res, 401, 'Open this from the Diary App button in the Hub.') || true
+    if (!dir || !existsSync(dir)) return text(res, 404, 'The diary folder was not found on this laptop. Set "diaryDir" in the Hub settings to the folder that holds the diary app (its index.html).') || true
+    const file = fileFor(dir, pathname === '/diary' ? '' : pathname.slice('/diary/'.length))
+    if (!file) return text(res, 404, 'Not found.') || true
+    const ext = file.slice(file.lastIndexOf('.')).toLowerCase()
+    const body = readFileSync(file)
+    res.writeHead(200, { 'Content-Type': TYPES[ext] ?? 'application/octet-stream', 'Content-Length': body.length, ...HEAD })
+    res.end(body)
+    return true
+  }
+  return { handle }
+}

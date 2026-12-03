@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict'
+import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { after, before, describe, test } from 'node:test'
+import { createAuth } from '../src/auth.mjs'
+import { normalizeConfig } from '../src/config.mjs'
+import { fileFor } from '../src/diary.mjs'
+import { createHub } from '../src/server.mjs'
+
+describe('the diary app served from the laptop', () => {
+  let base, dir, server, port, key
+  before(async () => {
+    base = mkdtempSync(join(tmpdir(), 'dy-'))
+    dir = join(base, 'vault-01', 'diary-app')
+    mkdirSync(join(dir, 'css'), { recursive: true })
+    mkdirSync(join(base, 'hub'))
+    writeFileSync(join(dir, 'index.html'), '<h1>my diary</h1>')
+    writeFileSync(join(dir, 'css', 'a.css'), 'body{}')
+    writeFileSync(join(dir, '.secret'), 'nope')
+    writeFileSync(join(base, 'outside.txt'), 'outside')
+    try {
+      symlinkSync(join(base, 'outside.txt'), join(dir, 'link.txt'))
+    } catch {
+      // no symlinks here
+    }
+    const auth = createAuth({ file: join(base, 'p.json') })
+    key = auth.add('t').key
+    server = createHub({ config: normalizeConfig({ root: base, allow: ['loopback'], diaryDir: dir }), auth, selfDir: join(base, 'hub') })
+    await new Promise((r) => server.listen(0, '127.0.0.1', r))
+    port = server.address().port
+  })
+  after(() => server.close())
+  const get = (path, headers = {}) => fetch(`http://127.0.0.1:${port}${path}`, { redirect: 'manual', headers })
+
+  test('a path can never leave the folder or reach hidden files', () => {
+    assert.ok(fileFor(dir, '').endsWith('index.html'))
+    assert.ok(fileFor(dir, 'css/a.css').endsWith('a.css'))
+    for (const bad of ['../outside.txt', '%2e%2e/outside.txt', '.secret', 'css/../../outside.txt', 'link.txt', 'css\\a.css', 'nope.html', '%00']) assert.equal(fileFor(dir, bad), null, bad)
+  })
+  test('without the key nothing is served; the key in the address becomes a cookie and the address is cleaned', async () => {
+    assert.equal((await get('/diary/')).status, 401)
+    assert.equal((await get('/diary/?k=' + 'x'.repeat(30))).status, 401, 'a wrong key')
+    const r = await get(`/diary/?k=${key}`)
+    assert.equal(r.status, 302)
+    assert.equal(r.headers.get('location'), '/diary/')
+    const cookie = /vhd=[^;]+/.exec(r.headers.get('set-cookie'))[0]
+    assert.match(r.headers.get('set-cookie'), /HttpOnly/)
+    const page = await get('/diary/', { cookie })
+    assert.equal(page.status, 200)
+    assert.match(await page.text(), /my diary/)
+    assert.equal(page.headers.get('cache-control'), 'no-store')
+    assert.equal((await get('/diary/css/a.css', { cookie })).headers.get('content-type'), 'text/css; charset=utf-8')
+    assert.equal((await get('/diary/.secret', { cookie })).status, 404)
+    assert.equal((await get('/diary/..%2foutside.txt', { cookie })).status, 404)
+  })
+  test('the hub keeps working beside it', async () => {
+    assert.equal((await get('/health')).status, 200)
+  })
+})
