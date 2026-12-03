@@ -27,6 +27,7 @@ const FILES = {
   '/app.css': ['app.css', 'text/css; charset=utf-8'],
   '/tabs.js': ['tabs.js', 'text/javascript; charset=utf-8'],
   '/services.js': ['services.js', 'text/javascript; charset=utf-8'],
+  '/loading.js': ['loading.js', 'text/javascript; charset=utf-8'],
   '/console.js': ['console.js', 'text/javascript; charset=utf-8'],
   '/away.js': ['away.js', 'text/javascript; charset=utf-8'],
   '/everything.js': ['everything.js', 'text/javascript; charset=utf-8'],
