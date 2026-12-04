@@ -47,23 +47,27 @@ export function createDiary({ dir, auth, base = '/diary', cookie = 'vhd', label 
   function handle(req, res, url, ip) {
     const pathname = url.pathname
     if (pathname !== base && !pathname.startsWith(base + '/')) return false
-    const k = url.searchParams.get('k') ?? ''
-    if (KEY.test(k)) {
-      if (!auth.verify(ip, k).ok) return text(res, 401, `Open this from the ${label} button in the Hub.`) || true
-      url.searchParams.delete('k')
-      const clean = (pathname === base ? base + '/' : pathname) + (url.searchParams.size ? `?${url.searchParams}` : '')
-      res.writeHead(302, { Location: clean, 'Set-Cookie': `${cookie}=${k}; Path=${base}; HttpOnly; SameSite=Lax; Max-Age=31536000`, ...HEAD })
+    if (pathname === base) {
+      res.writeHead(302, { Location: base + '/' + url.search, ...HEAD }) // relative links need the trailing slash; the key (if any) goes along
       res.end()
       return true
     }
-    const ck = cookieKey(req)
-    if (!KEY.test(ck) || !auth.verify(ip, ck).ok) return text(res, 401, `Open this from the ${label} button in the Hub.`) || true
+    // The key may be in the address (?k=, so a home-screen shortcut made from this page carries it, like every other page of the hub) or in the cookie it sets.
+    const k = url.searchParams.get('k') ?? ''
+    let setCookie = {}
+    if (KEY.test(k)) {
+      if (!auth.verify(ip, k).ok) return text(res, 401, `Open this from the ${label} button in the Hub.`) || true
+      setCookie = { 'Set-Cookie': `${cookie}=${k}; Path=${base}; HttpOnly; SameSite=Lax; Max-Age=31536000` }
+    } else {
+      const ck = cookieKey(req)
+      if (!KEY.test(ck) || !auth.verify(ip, ck).ok) return text(res, 401, `Open this from the ${label} button in the Hub.`) || true
+    }
     if (!dir || !existsSync(dir)) return text(res, 404, `The ${what} folder was not found on this laptop. Set "${setting}" in the Hub settings to the folder that holds it (its index.html).`) || true
-    const file = fileFor(dir, pathname === base ? '' : pathname.slice(base.length + 1))
+    const file = fileFor(dir, pathname.slice(base.length + 1))
     if (!file) return text(res, 404, 'Not found.') || true
     const ext = file.slice(file.lastIndexOf('.')).toLowerCase()
     const body = readFileSync(file)
-    res.writeHead(200, { 'Content-Type': TYPES[ext] ?? 'application/octet-stream', 'Content-Length': body.length, ...HEAD })
+    res.writeHead(200, { 'Content-Type': TYPES[ext] ?? 'application/octet-stream', 'Content-Length': body.length, ...setCookie, ...HEAD })
     res.end(body)
     return true
   }

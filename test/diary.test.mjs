@@ -40,12 +40,14 @@ describe('the diary app served from the laptop', () => {
     assert.ok(fileFor(dir, 'css/a.css').endsWith('a.css'))
     for (const bad of ['../outside.txt', '%2e%2e/outside.txt', '.secret', 'css/../../outside.txt', 'link.txt', 'css\\a.css', 'nope.html', '%00']) assert.equal(fileFor(dir, bad), null, bad)
   })
-  test('without the key nothing is served; the key in the address becomes a cookie and the address is cleaned', async () => {
+  test('without the key nothing is served; the key in the address opens the page right away (so a home-screen shortcut keeps it) and also sets a cookie', async () => {
     assert.equal((await get('/diary/')).status, 401)
     assert.equal((await get('/diary/?k=' + 'x'.repeat(30))).status, 401, 'a wrong key')
     const r = await get(`/diary/?k=${key}`)
-    assert.equal(r.status, 302)
-    assert.equal(r.headers.get('location'), '/diary/')
+    assert.equal(r.status, 200, 'served straight away, the key stays in the address')
+    assert.match(await r.clone().text(), /my diary/)
+    const slash = await get(`/diary?k=${key}`)
+    assert.equal(slash.headers.get('location'), `/diary/?k=${key}`, 'the key goes along when the slash is added')
     const cookie = /vhd=[^;]+/.exec(r.headers.get('set-cookie'))[0]
     assert.match(r.headers.get('set-cookie'), /HttpOnly/)
     const page = await get('/diary/', { cookie })
@@ -60,8 +62,8 @@ describe('the diary app served from the laptop', () => {
     assert.equal((await get('/prplan/')).status, 401)
     assert.equal((await get('/prplan/?k=' + 'x'.repeat(30))).status, 401, 'a wrong key')
     const r = await get(`/prplan/?k=${key}`)
-    assert.equal(r.status, 302)
-    assert.equal(r.headers.get('location'), '/prplan/')
+    assert.equal(r.status, 200)
+    assert.match(await r.clone().text(), /my pr plan/)
     const cookie = /vhp=[^;]+/.exec(r.headers.get('set-cookie'))[0]
     assert.match(r.headers.get('set-cookie'), /Path=\/prplan; HttpOnly/)
     const page = await get('/prplan/', { cookie })
