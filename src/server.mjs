@@ -91,6 +91,8 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
   const known = () => findProjects(config.root, config.hide)
   // the owner's diary app (in their private vault), served from where it already is on this laptop
   const diary = createDiary({ dir: config.diaryDir || (selfDir ? join(dirname(selfDir), 'vault-01', 'diary-app') : ''), auth })
+  // the PR plan page (also in the vault), same rules, own address and cookie
+  const prplan = createDiary({ dir: config.prDir || (selfDir ? join(dirname(selfDir), 'vault-01', 'pr-notes') : ''), auth, base: '/prplan', cookie: 'vhp', label: 'PR Plan', what: 'PR plan', setting: 'prDir' })
 
   async function pullOne(name) {
     if (busy.has(name)) return { name, ok: false, changed: false, message: 'Busy: another pull is running for this project.' }
@@ -125,6 +127,7 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
       res.hubCsp = cspFor(config.servicePorts?.vibeedit)
       if (req.method === 'GET') {
         if (diary.handle(req, res, url, ip)) return
+        if (prplan.handle(req, res, url, ip)) return
         if (url.pathname === '/health') return send(res, 200, 'ok', 'text/plain')
         const theme = () => resolveTheme(config.theme, laptopName(config))
         if (url.pathname === '/theme.css') return send(res, 200, themeCss(theme()), 'text/css; charset=utf-8')

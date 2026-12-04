@@ -36,29 +36,30 @@ export function fileFor(dir, rel) {
   }
 }
 
-export function createDiary({ dir, auth }) {
-  const cookieKey = (req) => /(?:^|;\s*)vhd=([A-Za-z0-9_-]+)/.exec(req.headers.cookie ?? '')?.[1] ?? ''
+/** One private page served from a folder of the vault: `base` is the address ('/diary', '/prplan'), `cookie` its cookie name. */
+export function createDiary({ dir, auth, base = '/diary', cookie = 'vhd', label = 'Diary App', what = 'diary', setting = 'diaryDir' }) {
+  const cookieKey = (req) => new RegExp(`(?:^|;\\s*)${cookie}=([A-Za-z0-9_-]+)`).exec(req.headers.cookie ?? '')?.[1] ?? ''
   const text = (res, status, body) => {
     res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8', ...HEAD })
     res.end(body)
   }
-  /** Handles GET /diary and /diary/...; returns true when it answered. */
+  /** Handles GET <base> and <base>/...; returns true when it answered. */
   function handle(req, res, url, ip) {
     const pathname = url.pathname
-    if (pathname !== '/diary' && !pathname.startsWith('/diary/')) return false
+    if (pathname !== base && !pathname.startsWith(base + '/')) return false
     const k = url.searchParams.get('k') ?? ''
     if (KEY.test(k)) {
-      if (!auth.verify(ip, k).ok) return text(res, 401, 'Open this from the Diary App button in the Hub.') || true
+      if (!auth.verify(ip, k).ok) return text(res, 401, `Open this from the ${label} button in the Hub.`) || true
       url.searchParams.delete('k')
-      const clean = (pathname === '/diary' ? '/diary/' : pathname) + (url.searchParams.size ? `?${url.searchParams}` : '')
-      res.writeHead(302, { Location: clean, 'Set-Cookie': `vhd=${k}; Path=/diary; HttpOnly; SameSite=Lax; Max-Age=31536000`, ...HEAD })
+      const clean = (pathname === base ? base + '/' : pathname) + (url.searchParams.size ? `?${url.searchParams}` : '')
+      res.writeHead(302, { Location: clean, 'Set-Cookie': `${cookie}=${k}; Path=${base}; HttpOnly; SameSite=Lax; Max-Age=31536000`, ...HEAD })
       res.end()
       return true
     }
     const ck = cookieKey(req)
-    if (!KEY.test(ck) || !auth.verify(ip, ck).ok) return text(res, 401, 'Open this from the Diary App button in the Hub.') || true
-    if (!dir || !existsSync(dir)) return text(res, 404, 'The diary folder was not found on this laptop. Set "diaryDir" in the Hub settings to the folder that holds the diary app (its index.html).') || true
-    const file = fileFor(dir, pathname === '/diary' ? '' : pathname.slice('/diary/'.length))
+    if (!KEY.test(ck) || !auth.verify(ip, ck).ok) return text(res, 401, `Open this from the ${label} button in the Hub.`) || true
+    if (!dir || !existsSync(dir)) return text(res, 404, `The ${what} folder was not found on this laptop. Set "${setting}" in the Hub settings to the folder that holds it (its index.html).`) || true
+    const file = fileFor(dir, pathname === base ? '' : pathname.slice(base.length + 1))
     if (!file) return text(res, 404, 'Not found.') || true
     const ext = file.slice(file.lastIndexOf('.')).toLowerCase()
     const body = readFileSync(file)
