@@ -3,6 +3,14 @@
 const sstatus = $('sstatus')
 const slist = $('slist')
 let working = false
+const picked = new Set() // the apps ticked for "Restart selected"
+
+function updatePick() {
+  const n = picked.size
+  $('sapps').textContent = n ? `Restart selected (${n})` : 'Restart selected'
+  $('sapps').dataset.off = n ? '' : '1'
+  $('sapps').disabled = working || !n
+}
 
 function sSay(text, bad = false) {
   sstatus.textContent = text
@@ -12,10 +20,12 @@ function sSay(text, bad = false) {
 function sLock(on) {
   working = on
   document.querySelectorAll('#sub-services button').forEach((b) => (b.disabled = on || b.dataset.off === '1'))
+  document.querySelectorAll('#sub-services input[type=checkbox]').forEach((b) => (b.disabled = on || b.dataset.off === '1'))
 }
 
 function paintServices(data) {
   slist.replaceChildren()
+  updatePick()
   if (!data.supported) {
     sSay('Services can only be restarted on the Windows laptop.', true)
     return
@@ -33,14 +43,50 @@ function paintServices(data) {
     const badge = document.createElement('span')
     badge.className = `badge ${s.running ? 'ok' : s.installed ? 'down' : ''}`
     badge.textContent = s.running ? 'running' : s.installed ? 'stopped' : 'not installed'
-    top.append(name, badge)
+    // a tick box: which apps "Restart selected" will restart
+    const pick = document.createElement('input')
+    pick.type = 'checkbox'
+    pick.className = 'pick'
+    pick.setAttribute('aria-label', `Select ${s.name}`)
+    pick.checked = picked.has(s.id)
+    pick.dataset.off = s.installed ? '' : '1'
+    pick.disabled = !s.installed
+    pick.addEventListener('change', () => {
+      pick.checked ? picked.add(s.id) : picked.delete(s.id)
+      updatePick()
+    })
+    top.append(pick, name, badge)
+    // "start when the laptop turns on": a switch for each app that has one (the hub itself is always on)
+    const sw = document.createElement('label')
+    sw.className = 'startsw'
+    const box = document.createElement('input')
+    box.type = 'checkbox'
+    const state = data.startup?.[s.id]
+    const always = s.id === 'hub'
+    box.checked = always ? true : state === true
+    box.disabled = always || state === null || state === undefined
+    box.dataset.off = box.disabled ? '1' : ''
+    const label = document.createElement('span')
+    label.textContent = always ? 'Starts with the laptop (always on)' : state === null || state === undefined ? 'Start with the laptop (not available)' : 'Start with the laptop'
+    box.addEventListener('change', async () => {
+      box.disabled = true
+      try {
+        const r = await api('/api/services/startup', { id: s.id, on: box.checked })
+        sSay(r.message)
+      } catch (err) {
+        box.checked = !box.checked
+        sSay(err.message, true)
+      }
+      box.disabled = false
+    })
+    sw.append(box, label)
     const btn = document.createElement('button')
     btn.type = 'button'
     btn.textContent = s.running ? 'Restart' : 'Start'
     btn.disabled = !s.installed
     btn.dataset.off = s.installed ? '' : '1'
     btn.addEventListener('click', () => restart(s))
-    card.append(top, btn)
+    card.append(top, sw, btn)
     slist.append(card)
   }
 }
@@ -84,11 +130,13 @@ async function restart(s) {
 }
 
 async function restartApps() {
-  if (!confirm('Restart Remote TV, Vibe Edit and Vibe Hub (the PC controls are inside it)?')) return
+  if (!picked.size) return
+  const names = [...picked].join(', ')
+  if (!confirm(`Restart only these apps: ${names}?`)) return
   sLock(true)
-  sSay('Restarting the apps (about 20 seconds)...')
+  sSay('Restarting the selected apps...')
   try {
-    const data = await api('/api/services/restart-apps')
+    const data = await api('/api/services/restart-selected', { ids: [...picked] })
     const failed = data.results.filter((r) => !r.ok)
     sSay(failed.length ? failed.map((r) => `${r.id}: ${r.message}`).join('\n') : 'All restarted.', failed.length > 0)
     await waitBack()
@@ -100,6 +148,15 @@ async function restartApps() {
 }
 
 $('sapps').addEventListener('click', restartApps)
+$('ssel').addEventListener('click', () => {
+  const boxes = [...document.querySelectorAll('#slist input.pick')].filter((b) => !b.disabled)
+  const all = boxes.length && boxes.every((b) => b.checked)
+  boxes.forEach((b) => {
+    b.checked = !all
+    b.dispatchEvent(new Event('change'))
+  })
+  $('ssel').textContent = all ? 'Select all' : 'Select none'
+})
 registerTab('services', sLoad)
 
 // the Diary App button opens the diary served by this hub at /diary/ (the key goes in once, then a cookie keeps it)

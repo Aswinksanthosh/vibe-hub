@@ -330,10 +330,13 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
           log(`startup ${body.id} -> ${body.on === true}: ${r.ok ? 'ok' : r.message}\n`)
           return send(res, r.ok ? 200 : 400, r)
         }
-        if (op === 'restart' || op === 'restart-apps') {
-          const r = await services.restartMany(op === 'restart' ? [String(body.id ?? '')] : APP_ORDER)
+        if (op === 'restart' || op === 'restart-apps' || op === 'restart-selected') {
+          // 'restart-selected': only the programs the owner ticked (ids from the fixed list, in the fixed order, the hub last)
+          const picked = op === 'restart-selected' && Array.isArray(body.ids) ? APP_ORDER.filter((id) => body.ids.includes(id)) : []
+          if (op === 'restart-selected' && !picked.length) return send(res, 400, { error: 'Tick at least one app first.' })
+          const r = await services.restartMany(op === 'restart' ? [String(body.id ?? '')] : op === 'restart-selected' ? picked : APP_ORDER)
           if (r.error) return send(res, 409, r)
-          log(`restart ${op === 'restart' ? body.id : 'apps'}: ${r.results.map((x) => `${x.id}=${x.ok ? 'ok' : 'FAILED'}`).join(' ')}\n`)
+          log(`restart ${op === 'restart' ? body.id : op === 'restart-selected' ? 'selected' : 'apps'}: ${r.results.map((x) => `${x.id}=${x.ok ? 'ok' : 'FAILED'}`).join(' ')}\n`)
           send(res, 200, { results: r.results })
           if (r.selfRestart) services.restartSelf()
           return

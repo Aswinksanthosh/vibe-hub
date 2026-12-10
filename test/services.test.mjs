@@ -146,6 +146,13 @@ describe('services api', () => {
     const r = await (await call('/api/services/restart', { id: 'remotetv' })).json()
     assert.equal(r.results[0].ok, true)
   })
+  test('restart selected restarts only the ticked apps, in the fixed order; nothing ticked is refused', async () => {
+    const r = await (await call('/api/services/restart-selected', { ids: ['vibeedit', 'remotetv', 'rm -rf'] })).json()
+    assert.deepEqual(r.results.map((x) => x.id), ['remotetv', 'vibeedit'], 'unknown ids are dropped, the order is fixed, the hub was not ticked')
+    assert.deepEqual(exits, [], 'the hub did not restart')
+    assert.equal((await call('/api/services/restart-selected', { ids: [] })).status, 400)
+    assert.equal((await call('/api/services/restart-selected', { ids: 'hub' })).status, 400)
+  })
   test('restart apps restarts the hub last and then exits for the launcher', async () => {
     const r = await (await call('/api/services/restart-apps')).json()
     assert.deepEqual(r.results.map((x) => x.id), ['remotetv', 'vibeedit', 'hub'])

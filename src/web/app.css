@@ -204,3 +204,7 @@ button.loading::after { content: ''; position: absolute; inset: -2px; border-rad
   animation: spinang 1.1s linear infinite; }
 @keyframes spinang { to { --ang: 360deg; } }
 @media (prefers-reduced-motion: reduce) { button.loading::after { animation-duration: 3s; } }
+
+.hubtab .startsw{display:flex; align-items:center; gap:10px; margin:6px 0 4px; color:var(--dim); font-size:.9rem;}
+.hubtab .startsw input,.hubtab input.pick{width:22px; height:22px; accent-color:var(--accent); flex:none;}
+.hubtab .card .top input.pick{margin-right:8px;}
