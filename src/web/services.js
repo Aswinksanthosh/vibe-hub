@@ -23,7 +23,10 @@ function sLock(on) {
   document.querySelectorAll('#sub-services input[type=checkbox]').forEach((b) => (b.disabled = on || b.dataset.off === '1'))
 }
 
+let lastData = null
+
 function paintServices(data) {
+  lastData = data
   slist.replaceChildren()
   updatePick()
   if (!data.supported) {
@@ -147,6 +150,24 @@ async function restartApps() {
   sLock(false)
 }
 
+// "Hub only at startup": switches off "start with the laptop" for every app that has the switch on (the hub itself is always on); nothing is stopped now
+$('shub').addEventListener('click', async () => {
+  const ids = Object.entries(lastData?.startup ?? {}).filter(([, on]) => on === true).map(([id]) => id)
+  if (!ids.length) return sSay('Nothing else is set to start with the laptop.')
+  if (!confirm(`From now on only the Hub starts with the laptop. Switch off: ${ids.join(', ')}?`)) return
+  sLock(true)
+  const failed = []
+  for (const id of ids) {
+    try {
+      await api('/api/services/startup', { id, on: false })
+    } catch (err) {
+      failed.push(`${id}: ${err.message}`)
+    }
+  }
+  sSay(failed.length ? failed.join('\n') : 'Done. Only the Hub starts with the laptop. Apps that are running now keep running.', failed.length > 0)
+  await sLoad()
+  sLock(false)
+})
 $('sapps').addEventListener('click', restartApps)
 $('ssel').addEventListener('click', () => {
   const boxes = [...document.querySelectorAll('#slist input.pick')].filter((b) => !b.disabled)
