@@ -148,6 +148,12 @@
     <button id="agpubtn" type="button" class="wide">Turn it off</button>
     <p class="hint small-hint">Uses the NVIDIA switch that Remote PC's Admin-Setup made once on this laptop. Away mode leaves the card on unless you tick the box above.</p>
   </section>
+  <section class="card" id="bootcard">
+    <h2 class="inner">Boot menu (rEFInd)</h2>
+    <p id="bootstate" class="hint small-hint"></p>
+    <button id="bootbtn" type="button" class="wide" disabled>Checking...</button>
+    <p class="hint small-hint">Puts the rEFInd menu first when the laptop starts, or takes it out so Windows starts straight away. rEFInd only starts with <strong>Secure Boot off</strong> in the BIOS, which this button cannot change, so "on" is refused while Secure Boot is on. It uses three locked tasks that Install.cmd (or Boot-Setup.cmd) made once.</p>
+  </section>
   <p id="astatus" role="status"></p>
   <ul id="asteps" class="steps"></ul>
 </section>

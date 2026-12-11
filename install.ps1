@@ -40,6 +40,8 @@ try {
     Unregister-ScheduledTask -TaskName $adminTask -Confirm:$false -ErrorAction SilentlyContinue
     if (Test-Path $adminDir) { Remove-Item $adminDir -Recurse -Force -ErrorAction SilentlyContinue }
     Unregister-ScheduledTask -TaskName $tsTask -Confirm:$false -ErrorAction SilentlyContinue
+    foreach ($n in @('VibeHub-BootMenu-Status', 'VibeHub-BootMenu-On', 'VibeHub-BootMenu-Off')) { Unregister-ScheduledTask -TaskName $n -Confirm:$false -ErrorAction SilentlyContinue }
+    Remove-Item (Join-Path $env:ProgramData 'VibeHubBoot') -Recurse -Force -ErrorAction SilentlyContinue
     netsh advfirewall firewall delete rule name=$rule | Out-Null
     Write-Host "Removed the start tasks (hub and admin helper), the admin PIN and the firewall rule. Your settings and paired phones stay in $dataDir (delete that folder to forget them)."
     return
@@ -116,6 +118,9 @@ while (`$true) {
   $aPrincipal = New-ScheduledTaskPrincipal -UserId $me -LogonType Interactive -RunLevel Highest
   Register-ScheduledTask -TaskName $adminTask -Action $aAction -Trigger $trigger -Settings $settings -Principal $aPrincipal -Force | Out-Null
   Start-ScheduledTask -TaskName $adminTask
+
+  # ---- Boot menu switch (Away tab): three locked administrator tasks (status, on, off) for the rEFInd menu. Optional: a failure only prints a note. ----
+  & $node (Join-Path $repo 'bin\boot-setup.mjs')
 
   Write-Host 'Starting ...'
   $up = $false

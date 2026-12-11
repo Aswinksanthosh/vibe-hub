@@ -8,6 +8,7 @@ import { appendLog } from '../src/fsutil.mjs'
 import { dataPaths } from '../src/paths.mjs'
 import { createHub } from '../src/server.mjs'
 import { createAway } from '../src/away.mjs'
+import { createBootMenu } from '../src/bootmenu.mjs'
 import { createServices, realRun } from '../src/services.mjs'
 import { basename } from 'node:path'
 import { homedir, networkInterfaces } from 'node:os'
@@ -48,6 +49,7 @@ const adminCall = async (op, body) => {
   }
 }
 const away = createAway({ run: realRun, statePath: join(paths.dir, 'away.json'), log })
+const boot = createBootMenu({ run: realRun, log })
 const names = () => findProjects(config.root, config.hide)
 // Which program a project folder runs as (the folder names the owner's projects normally have).
 const SERVICE_BY_FOLDER = { remotetv: 'remotetv', 'vibe-edit': 'vibeedit', vibeedit: 'vibeedit', 'vibe-hub': 'hub', vibehub: 'hub' }
@@ -67,7 +69,7 @@ const pairing = (label) => {
   const url = phoneUrl(listAddresses(networkInterfaces()), config.port, key, config.allow)
   return { url, svg: qrToSvg(url) }
 }
-const server = createHub({ config, auth, editAuth, pc, pairing, links, saveSettings, services, shell, adminCall, away, updateAll, serviceOf, log, selfDir })
+const server = createHub({ config, auth, editAuth, pc, pairing, links, saveSettings, services, shell, adminCall, away, boot, updateAll, serviceOf, log, selfDir })
 server.on('error', (err) => {
   if (err.code === 'EADDRINUSE') process.exit(0)
   log(`server error: ${err.message}\n`)

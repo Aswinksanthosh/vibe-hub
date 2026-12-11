@@ -69,6 +69,7 @@ function paintAway(s) {
 
 function lockA(on) {
   for (const id of ['aon', 'aoff', 'ahours', 'ascreen', 'agpuoff', 'agpubtn']) $(id).disabled = on
+  $('bootbtn').disabled = on || !bootCanClick
 }
 
 async function aLoad() {
@@ -122,11 +123,65 @@ async function aGpuToggle() {
   await aLoad()
 }
 
+// ---- Boot menu (rEFInd): the phone only says on or off; the laptop checks Secure Boot and starts a locked task ----
+let bootOn = false
+let bootCanClick = false
+
+function paintBoot(s) {
+  const btn = $('bootbtn')
+  const text = $('bootstate')
+  bootCanClick = false
+  if (!s.supported) {
+    text.textContent = 'Only on the Windows laptop.'
+    btn.textContent = 'Not available'
+  } else if (!s.ready) {
+    text.textContent = s.message || 'Not set up yet.'
+    btn.textContent = 'Not set up'
+  } else if (s.error) {
+    text.textContent = s.error
+    btn.textContent = 'Check again'
+    bootCanClick = true
+  } else if (s.entries === 0) {
+    text.textContent = 'rEFInd is not installed on this laptop (no rEFInd boot entry found).'
+    btn.textContent = 'Nothing to turn on'
+  } else {
+    bootOn = s.on === true
+    const sb = s.secureBoot === 'off' ? 'Secure Boot is off.' : s.secureBoot === 'on' ? 'Secure Boot is ON: rEFInd cannot start until you turn it off in the BIOS.' : 'Could not tell if Secure Boot is on.'
+    text.textContent = `${bootOn ? 'The rEFInd menu is ON: it shows first when the laptop starts.' : 'The rEFInd menu is OFF: Windows starts straight away.'} ${sb}`
+    btn.textContent = bootOn ? 'Turn the boot menu off' : 'Turn the boot menu on'
+    bootCanClick = bootOn || s.secureBoot === 'off'
+  }
+  btn.disabled = !bootCanClick
+}
+
+async function bootLoad() {
+  try {
+    paintBoot(await api('/api/boot/state'))
+  } catch (err) {
+    paintBoot({ supported: true, ready: true, error: err.message })
+  }
+}
+
+async function bootToggle() {
+  lockA(true)
+  aSay(bootOn ? 'Turning the boot menu off...' : 'Turning the boot menu on...')
+  try {
+    const r = await api('/api/boot/set', { on: !bootOn })
+    aSay(r.message || (r.ok ? 'Done.' : 'It did not change.'), r.ok === false)
+  } catch (err) {
+    aSay(err.message, true)
+  }
+  lockA(false)
+  await bootLoad()
+}
+
+$('bootbtn').addEventListener('click', bootToggle)
 $('agpubtn').addEventListener('click', aGpuToggle)
 $('aon').addEventListener('click', aStart)
 $('aoff').addEventListener('click', aStop)
 registerTab('away', () => {
   aLoad()
+  bootLoad()
   clearInterval(aTimer)
   aTimer = setInterval(() => {
     if (!$('abanner').hidden) $('aleft').textContent = aLeft()

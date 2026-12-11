@@ -52,6 +52,16 @@ One button sets the laptop up for being closed in a bag; one button puts it all 
 - If you turn the NVIDIA card off, **Whisper (speech to text) runs on the CPU**, which is slower, especially for Malayalam.
 - Heads-up: a closed laptop in a bag can get hot. Use the shortest time you need. Away mode needs you to be signed in to Windows (the hub starts at sign-in).
 
+## Away tab: Boot menu (rEFInd)
+
+A card at the bottom of the Away tab turns the **rEFInd boot menu** on and off for a laptop that dual boots.
+
+- **On** puts rEFInd first in the laptop's boot order (so the menu shows when it starts). **Off** takes it out of the boot order (Windows starts straight away). The Windows entry and the rEFInd entries themselves are never deleted, so "on" always works again.
+- rEFInd is not signed, so it only starts with **Secure Boot off** in the BIOS. The button cannot change the BIOS, so **"on" is refused while Secure Boot is on** (or cannot be read). Turning it off is always allowed. Games with anti-cheat (for example Warzone) can need Secure Boot on: turn it back on in the BIOS when you want to play them.
+- Needs the one-time setup: **Install.cmd** does it, or double-click **Boot-Setup.cmd** (asks for administrator rights). It makes three locked tasks (`VibeHub-BootMenu-Status`, `-On`, `-Off`), each running ONE fixed command. The phone only says "on" or "off"; no ID or text from the phone reaches a command. The tasks find the rEFInd entries by the file name `refind_x64.efi`, so nothing about your laptop is stored in the code.
+- The tasks write their answer to `%ProgramData%\VibeHubBoot\boot.json` (normal users may only read it). Install.cmd uninstall removes the tasks and that folder.
+- Untested on a real laptop: the Windows commands are only run against a pretend one (a Windows-only check parses the PowerShell in CI). Windows Update can change the boot order; the card always shows the real state.
+
 ## Console tab: run commands from the phone
 
 Two modes, switched at the top of the tab. Pick a folder (a project, or the projects folder), type a command, tap **Run**, and watch the output live.

@@ -85,7 +85,7 @@ function readBody(req, limit = MAX_BODY) {
 }
 
 /** `selfDir`: the folder this program runs from. Pulling it restarts the program (the launcher starts it again). */
-export function createHub({ config, auth, editAuth = null, pc = null, pairing = null, links = null, saveSettings = () => {}, services = null, shell = null, adminCall = null, away = null, updateAll = null, serviceOf = () => null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
+export function createHub({ config, auth, editAuth = null, pc = null, pairing = null, links = null, saveSettings = () => {}, services = null, shell = null, adminCall = null, boot = null, away = null, updateAll = null, serviceOf = () => null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
   const busy = new Set()
   const files = Object.fromEntries(Object.entries(FILES).map(([p, [f, type]]) => [p, { body: readFileSync(join(WEB, f)), type }]))
   const known = () => findProjects(config.root, config.hide)
@@ -284,6 +284,17 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
         }
         if (op === 'stop') {
           const r = await away.stop()
+          return send(res, r.error ? 400 : 200, r)
+        }
+        return send(res, 404, { error: 'Not found.' })
+      }
+      if (url.pathname.startsWith('/api/boot/')) {
+        // The Boot menu switch (rEFInd). The phone only says "on" or "off"; the hub starts one of three fixed locked tasks (src/bootmenu.mjs).
+        if (!boot) return send(res, 404, { error: 'Not available.' })
+        const op = url.pathname.slice('/api/boot/'.length)
+        if (op === 'state') return send(res, 200, await boot.status())
+        if (op === 'set') {
+          const r = await boot.set(body.on)
           return send(res, r.error ? 400 : 200, r)
         }
         return send(res, 404, { error: 'Not found.' })
