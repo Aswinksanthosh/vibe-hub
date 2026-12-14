@@ -158,6 +158,7 @@ async function poll() {
     $('cstop').disabled = true
     $('cgo').disabled = false
     recent()
+    if ($('cauto').checked) copyOutput(true) // may be refused by the phone when the command took long: then the text is shown to copy by hand
   } catch (err) {
     if (cmode === 'admin' && /Admin mode is off/i.test(err.message)) return lostAdmin()
     cSay(`${err.message} (retrying)`, true)
@@ -289,6 +290,19 @@ $('carm').addEventListener('click', arm)
 $('coff').addEventListener('click', disarm)
 $('cgo').addEventListener('click', run)
 $('ccmd').addEventListener('keydown', (e) => e.key === 'Enter' && !$('cgo').disabled && run())
+// the choice is remembered in this browser only (a convenience; the page works without it)
+try {
+  $('cauto').checked = localStorage.getItem('vibehub_cauto') === '1'
+} catch {
+  // storage blocked: stays off
+}
+$('cauto').addEventListener('change', () => {
+  try {
+    localStorage.setItem('vibehub_cauto', $('cauto').checked ? '1' : '0')
+  } catch {
+    // ignore
+  }
+})
 $('ccopy').addEventListener('click', () => copyOutput(false))
 $('ccopyclaude').addEventListener('click', () => copyOutput(true))
 $('cstop').addEventListener('click', () => cJob && shellApi('kill', { id: cJob.id }).catch((err) => cSay(err.message, true)))

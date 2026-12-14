@@ -41,5 +41,5 @@ function cClaudeText(command, status, code, seconds, out) {
   const lines = cRedact(out).split('\n')
   const tail = lines.slice(-150).join('\n').slice(-12000)
   const result = status === 'done' ? `exit code ${code} after ${seconds}s` : status
-  return `Command (Windows laptop, Vibe Hub Console):\n${cRedact(command)}\n\nResult: ${result}\n\nOutput (last lines, private details removed):\n${tail}\n`
+  return `Command (Vibe Hub Console):\n${cRedact(command)}\n\nResult: ${result}\n\nOutput (last lines, private details removed):\n${tail}\n`
 }
