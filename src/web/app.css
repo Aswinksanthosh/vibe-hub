@@ -69,6 +69,10 @@ h1{margin:0;font-size:1.3rem}
 .hubtab #crun .row{margin-top:8px;}
 .hubtab #cstatus{color:var(--dim); min-height:1.4em; margin:10px 0 6px; overflow-wrap:anywhere;}
 .hubtab #cstatus.bad{color:var(--bad);}
+.hubtab #chint{margin:0 0 8px; padding:8px 10px; border-left:3px solid var(--accent); background:rgba(255,255,255,.05); border-radius:6px; overflow-wrap:anywhere;}
+.hubtab #chint:empty{display:none;}
+.hubtab #cresult .row{margin-bottom:8px;}
+.hubtab #cshare{width:100%; box-sizing:border-box; font-family:ui-monospace, Consolas, monospace; font-size:.8rem; margin-bottom:10px;}
 .hubtab #cout{background:rgba(0,0,0,.4); border:1px solid var(--line); border-radius:10px; padding:10px; max-height:46vh; overflow:auto; margin:0 0 10px;}
 .hubtab .quick button{flex:1;}
 .hubtab .recent{display:block; width:100%; text-align:left; margin-bottom:8px; overflow-wrap:anywhere; font-family:ui-monospace, Consolas, monospace; font-size:.85rem;}

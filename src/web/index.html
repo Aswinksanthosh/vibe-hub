@@ -99,6 +99,14 @@
     </div>
     <p id="cstatus" role="status"></p>
     <pre id="cout" hidden></pre>
+    <div id="cresult" hidden>
+      <p id="chint"></p>
+      <div class="row">
+        <button id="ccopy" type="button">Copy output</button>
+        <button id="ccopyclaude" type="button" class="primary">Copy for Claude</button>
+      </div>
+      <textarea id="cshare" rows="6" readonly hidden aria-label="Text to copy"></textarea>
+    </div>
     <div id="cinput" hidden>
       <div class="row">
         <input id="cin" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Send text to the running command">
@@ -216,6 +224,7 @@
 <script src="edit.js"></script>
 <script src="services.js"></script>
 <script src="loading.js"></script>
+<script src="hints.js"></script>
 <script src="console.js"></script>
 <script src="away.js"></script>
 <script src="everything.js"></script>

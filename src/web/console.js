@@ -6,6 +6,7 @@ let adminToken = ''
 let adminUntil = 0
 let adminOn = false // the helper says admin mode is on right now
 let cJob = null // { id, from }
+let cLast = null // the last finished job: { command, status, code, seconds }
 let cPoll = 0
 const cOut = $('cout')
 
@@ -149,6 +150,9 @@ async function poll() {
       return
     }
     cSay(j.status === 'stopped' ? 'Stopped.' : j.status === 'error' ? 'Could not run.' : `Finished (exit code ${j.code}) in ${j.seconds}s.`, j.status !== 'done' || j.code !== 0)
+    cLast = { command: cJob.command, status: j.status, code: j.code, seconds: j.seconds }
+    $('chint').textContent = cHintFor(j.status, j.code, cOut.textContent)
+    $('cresult').hidden = false
     cJob = null
     $('cinput').hidden = true
     $('cstop').disabled = true
@@ -168,7 +172,10 @@ async function run() {
   cSay('Starting...')
   try {
     const r = await shellApi('start', { command, project: $('cproj').value })
-    cJob = { id: r.id, from: 0 }
+    cJob = { id: r.id, from: 0, command }
+    cLast = null
+    $('cresult').hidden = true
+    $('cshare').hidden = true
     showOutput(`$ ${command}\n`, true)
     poll()
   } catch (err) {
@@ -176,6 +183,40 @@ async function run() {
     if (cmode === 'admin' && /Admin mode is off/i.test(err.message)) return lostAdmin()
     cSay(err.message, true)
   }
+}
+
+// Copies text; the page is plain http (Tailscale), so the clipboard API may be missing. Then fall back, and if that fails
+// too, show the text selected so it can be long-pressed and copied by hand.
+async function copyText(text) {
+  const box = $('cshare')
+  try {
+    if (window.isSecureContext && navigator.clipboard) {
+      await navigator.clipboard.writeText(text)
+      box.hidden = true
+      return true
+    }
+  } catch {
+    // fall through to the older way
+  }
+  box.hidden = false
+  box.value = text
+  box.focus()
+  box.select()
+  let ok = false
+  try {
+    ok = document.execCommand('copy')
+  } catch {
+    ok = false
+  }
+  if (ok) box.hidden = true
+  return ok
+}
+
+async function copyOutput(forClaude) {
+  const out = cOut.textContent
+  const text = forClaude && cLast ? cClaudeText(cLast.command, cLast.status, cLast.code, cLast.seconds, out) : out
+  const ok = await copyText(text)
+  cSay(ok ? (forClaude ? 'Copied for Claude (names and keys removed). Paste it into the chat.' : 'Copied.') : 'Could not copy by itself. The text is shown below: long-press it and choose Copy.', !ok)
 }
 
 async function sendText(text) {
@@ -246,6 +287,8 @@ $('carm').addEventListener('click', arm)
 $('coff').addEventListener('click', disarm)
 $('cgo').addEventListener('click', run)
 $('ccmd').addEventListener('keydown', (e) => e.key === 'Enter' && !$('cgo').disabled && run())
+$('ccopy').addEventListener('click', () => copyOutput(false))
+$('ccopyclaude').addEventListener('click', () => copyOutput(true))
 $('cstop').addEventListener('click', () => cJob && shellApi('kill', { id: cJob.id }).catch((err) => cSay(err.message, true)))
 $('csend').addEventListener('click', () => sendText($('cin').value))
 $('cin').addEventListener('keydown', (e) => e.key === 'Enter' && sendText($('cin').value))

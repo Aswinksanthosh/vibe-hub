@@ -30,6 +30,7 @@ const FILES = {
   '/services.js': ['services.js', 'text/javascript; charset=utf-8'],
   '/loading.js': ['loading.js', 'text/javascript; charset=utf-8'],
   '/console.js': ['console.js', 'text/javascript; charset=utf-8'],
+  '/hints.js': ['hints.js', 'text/javascript; charset=utf-8'],
   '/away.js': ['away.js', 'text/javascript; charset=utf-8'],
   '/everything.js': ['everything.js', 'text/javascript; charset=utf-8'],
   '/home.js': ['home.js', 'text/javascript; charset=utf-8'],
