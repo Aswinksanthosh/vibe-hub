@@ -173,8 +173,10 @@ async function run() {
   try {
     const r = await shellApi('start', { command, project: $('cproj').value })
     cJob = { id: r.id, from: 0, command }
-    cLast = null
-    $('cresult').hidden = true
+    // the copy buttons are there from the first line of output, not only after the command ends
+    cLast = { command, status: 'running', code: null, seconds: 0 }
+    $('chint').textContent = ''
+    $('cresult').hidden = false
     $('cshare').hidden = true
     showOutput(`$ ${command}\n`, true)
     poll()
