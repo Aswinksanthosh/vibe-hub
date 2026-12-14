@@ -177,6 +177,14 @@
     <button id="hsave" type="button" class="primary wide">Save name and colour</button>
     <p id="hnote" class="hint small-hint">The name and colour show on every page and on the shortcut icon (up to 3 letters, like TUF). After saving, delete the old shortcut on your phone's home screen and add it again, once, to get the new icon.</p>
   </details>
+  <details class="fold" id="hgame" hidden>
+    <summary>Bazzite: Gaming Mode (Steam big screen)</summary>
+    <p class="hint small-hint">Gaming Mode starts by itself and draws on the TV. With no TV plugged in, Steam runs there hidden and cannot open on the laptop screen. Stop Gaming Mode here, then start the desktop on the laptop. Nothing is saved: the next boot starts Gaming Mode as usual.</p>
+    <p id="hgstate"></p>
+    <button id="hgstop" type="button" class="wide">Stop Gaming Mode (free the laptop screen)</button>
+    <button id="hgstart" type="button" class="wide">Start Gaming Mode (for the TV)</button>
+    <p id="hgnote" class="hint small-hint"></p>
+  </details>
   <details class="fold" id="hstart" open>
     <summary>Start-up: what starts with the laptop</summary>
     <p class="hint small-hint">A switch for each program. It takes effect the next time the laptop turns on or you sign in; a program that is running now keeps running.</p>
@@ -236,6 +244,7 @@
 <script src="hints.js"></script>
 <script src="console.js"></script>
 <script src="away.js"></script>
+<script src="gaming.js"></script>
 <script src="everything.js"></script>
 </body>
 </html>
