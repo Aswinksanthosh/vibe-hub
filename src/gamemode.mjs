@@ -11,8 +11,9 @@
  */
 
 const UNIT = 'sddm.service'
+const DESK = 'vibehub-desktop.service' // written by linux/allow-gaming-switch.sh: the KDE desktop on the laptop screen; it Conflicts with sddm, so each start stops the other
 
-export function createGameMode({ run, platform = process.platform }) {
+export function createGameMode({ run, platform = process.platform, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), settle = 8000 }) {
   const linux = platform === 'linux'
   let busy = false
 
@@ -24,7 +25,13 @@ export function createGameMode({ run, platform = process.platform }) {
     if (!c.ok) return { supported: false, reason: 'This Linux has no sddm login screen, so there is no Gaming Mode to switch.' }
     const a = await run('systemctl', ['is-active', UNIT])
     const state = String(a.out).trim().split('\n')[0] || (a.ok ? 'active' : 'unknown')
-    return { supported: true, active: state === 'active', state }
+    const d = await run('systemctl', ['cat', DESK])
+    let desktop = { installed: false, active: false }
+    if (d.ok) {
+      const da = await run('systemctl', ['is-active', DESK])
+      desktop = { installed: true, active: String(da.out).trim().split('\n')[0] === 'active' }
+    }
+    return { supported: true, active: state === 'active', state, desktop }
   }
 
   const explain = (text) =>
@@ -49,5 +56,33 @@ export function createGameMode({ run, platform = process.platform }) {
     }
   }
 
-  return { status, stop: () => change('stop'), start: () => change('start') }
+  const SETUP_AGAIN = 'The one-tap desktop is not set up yet. Run once in the Bazzite terminal, in the vibe-hub folder:  bash linux/allow-gaming-switch.sh'
+
+  /** One tap: Gaming Mode off, KDE desktop on the laptop screen. If the desktop does not stay up, Gaming Mode is started again so the phone is never left with no screen. */
+  async function toLaptop() {
+    const before = await status()
+    if (!before.supported) return { error: before.reason }
+    if (!before.desktop.installed) return { error: SETUP_AGAIN }
+    if (before.desktop.active) return { ...before, message: 'The desktop is already running on the laptop screen.' }
+    if (busy) return { error: 'Busy. Try again in a few seconds.' }
+    busy = true
+    try {
+      const r = await run('systemctl', ['--no-ask-password', 'start', DESK], 40_000)
+      if (!r.ok) return { error: explain(`${r.err}\n${r.out}`) }
+      await sleep(settle)
+      const after = await status()
+      if (!after.desktop.active) {
+        await run('systemctl', ['--no-ask-password', 'start', UNIT], 40_000)
+        return { error: 'The desktop did not stay up, so Gaming Mode was started again. To see why, run on Bazzite:  journalctl -u vibehub-desktop.service -n 30 --no-pager' }
+      }
+      return { ...after, message: 'The desktop is starting on the laptop screen. Steam opens there from the menu.' }
+    } finally {
+      busy = false
+    }
+  }
+
+  /** One tap back: the desktop off, Gaming Mode on (the TV when it is plugged in). */
+  const toTv = () => change('start')
+
+  return { status, stop: () => change('stop'), start: () => change('start'), laptop: toLaptop, tv: toTv }
 }

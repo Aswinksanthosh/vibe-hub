@@ -1,75 +1,117 @@
 import assert from 'node:assert/strict'
+import { mkdirSync, mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
+import { createAuth } from '../src/auth.mjs'
+import { normalizeConfig } from '../src/config.mjs'
 import { createGameMode } from '../src/gamemode.mjs'
+import { createHub } from '../src/server.mjs'
 
-// a pretend systemctl: `active` flips on start/stop; `deny` makes changes fail like a missing polkit rule
-function fake({ active = true, deny = false, hasSddm = true } = {}) {
+// a pretend systemctl. Conflicts= is imitated: starting one of sddm / the desktop stops the other.
+// deny: changes fail like a missing polkit rule. hasDesk: the desktop unit is installed. deskDies: it starts but does not stay up.
+function fake({ sddm = true, deny = false, hasSddm = true, hasDesk = true, deskDies = false } = {}) {
   const calls = []
+  const st = { sddm, desk: false }
   const run = async (file, args) => {
     calls.push([file, ...args])
     if (args[0] === '--version') return { ok: true, out: 'systemd 256' }
-    if (args[0] === 'cat') return { ok: hasSddm, out: '', err: '' }
-    if (args[0] === 'is-active') return { ok: active, out: active ? 'active' : 'inactive' }
-    const verb = args[1]
+    const unit = args.at(-1)
+    if (args[0] === 'cat') return { ok: unit === 'sddm.service' ? hasSddm : hasDesk, out: '', err: '' }
+    if (args[0] === 'is-active') {
+      const on = unit === 'sddm.service' ? st.sddm : st.desk
+      return { ok: on, out: on ? 'active' : 'inactive' }
+    }
     if (deny) return { ok: false, out: '', err: 'Failed to stop sddm.service: Interactive authentication required.' }
-    active = verb === 'start'
+    const verb = args[1]
+    if (unit === 'sddm.service') {
+      st.sddm = verb === 'start'
+      if (verb === 'start') st.desk = false
+    } else {
+      st.desk = verb === 'start' && !deskDies
+      if (verb === 'start') st.sddm = false
+    }
     return { ok: true, out: '' }
   }
-  return { run, calls }
+  return { run, calls, st }
+}
+const make = (opts) => {
+  const f = fake(opts)
+  return { ...f, g: createGameMode({ run: f.run, platform: 'linux', sleep: async () => {} }) }
 }
 
 test('only runs on Linux with an sddm login screen', async () => {
   assert.equal((await createGameMode({ run: fake().run, platform: 'win32' }).status()).supported, false)
-  assert.equal((await createGameMode({ run: fake({ hasSddm: false }).run, platform: 'linux' }).status()).supported, false)
+  assert.equal((await make({ hasSddm: false }).g.status()).supported, false)
 })
 
 test('stop and start use the two fixed commands and report the new state', async () => {
-  const f = fake({ active: true })
-  const g = createGameMode({ run: f.run, platform: 'linux' })
-  const stopped = await g.stop()
-  assert.equal(stopped.active, false)
-  assert.deepEqual(f.calls.find((c) => c[2] === 'stop'), ['systemctl', '--no-ask-password', 'stop', 'sddm.service'])
-  const started = await g.start()
-  assert.equal(started.active, true)
-  assert.deepEqual(f.calls.find((c) => c[2] === 'start'), ['systemctl', '--no-ask-password', 'start', 'sddm.service'])
+  const { g, calls } = make({ sddm: true })
+  assert.equal((await g.stop()).active, false)
+  assert.deepEqual(calls.find((c) => c[2] === 'stop'), ['systemctl', '--no-ask-password', 'stop', 'sddm.service'])
+  assert.equal((await g.start()).active, true)
+  assert.deepEqual(calls.find((c) => c[2] === 'start'), ['systemctl', '--no-ask-password', 'start', 'sddm.service'])
 })
 
 test('doing it twice changes nothing the second time', async () => {
-  const f = fake({ active: false })
-  const r = await createGameMode({ run: f.run, platform: 'linux' }).stop()
-  assert.match(r.message, /already stopped/)
-  assert.ok(!f.calls.some((c) => c[2] === 'stop'))
+  const { g, calls } = make({ sddm: false })
+  assert.match((await g.stop()).message, /already stopped/)
+  assert.ok(!calls.some((c) => c[2] === 'stop'))
 })
 
 test('a missing polkit rule is explained in plain words', async () => {
-  const r = await createGameMode({ run: fake({ deny: true }).run, platform: 'linux' }).stop()
+  const r = await make({ deny: true }).g.stop()
   assert.match(r.error, /allow-gaming-switch\.sh/)
 })
 
-// the routes: a pairing key is needed, and the phone sends nothing that reaches a command
-import { mkdtempSync, mkdirSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { createAuth } from '../src/auth.mjs'
-import { normalizeConfig } from '../src/config.mjs'
-import { createHub } from '../src/server.mjs'
+test('laptop: one tap starts the desktop unit (which replaces Gaming Mode)', async () => {
+  const { g, calls, st } = make({ sddm: true })
+  const r = await g.laptop()
+  assert.equal(r.desktop.active, true)
+  assert.equal(r.active, false)
+  assert.equal(st.sddm, false)
+  assert.deepEqual(calls.find((c) => c[2] === 'start'), ['systemctl', '--no-ask-password', 'start', 'vibehub-desktop.service'])
+})
 
-test('the /api/gaming routes need a key and only accept state, stop and start', async () => {
+test('laptop: when the desktop does not stay up, Gaming Mode is started again', async () => {
+  const { g, st, calls } = make({ sddm: true, deskDies: true })
+  const r = await g.laptop()
+  assert.match(r.error, /Gaming Mode was started again/)
+  assert.equal(st.sddm, true)
+  assert.ok(calls.some((c) => c[2] === 'start' && c[3] === 'sddm.service'))
+})
+
+test('laptop: says what to do when the desktop unit is not installed, and starts nothing', async () => {
+  const { g, calls } = make({ hasDesk: false })
+  assert.match((await g.laptop()).error, /allow-gaming-switch\.sh/)
+  assert.ok(!calls.some((c) => c[2] === 'start'))
+})
+
+test('tv: one tap brings Gaming Mode back and the desktop goes away', async () => {
+  const { g, st } = make({ sddm: true })
+  await g.laptop()
+  const r = await g.tv()
+  assert.equal(r.active, true)
+  assert.equal(st.desk, false)
+})
+
+// the routes: a pairing key is needed, and the phone sends nothing that reaches a command
+test('the /api/gaming routes need a key and only accept state, stop, start, laptop and tv', async () => {
   const base = mkdtempSync(join(tmpdir(), 'gm-'))
   mkdirSync(join(base, 'GitHub'))
   const auth = createAuth({ file: join(base, 'phones.json') })
   const key = auth.add('t').key
-  const f = fake({ active: true })
-  const server = createHub({ config: normalizeConfig({ root: join(base, 'GitHub'), allow: ['loopback'] }), auth, gaming: createGameMode({ run: f.run, platform: 'linux' }) })
+  const { g, calls } = make({ sddm: true })
+  const server = createHub({ config: normalizeConfig({ root: join(base, 'GitHub'), allow: ['loopback'] }), auth, gaming: g })
   await new Promise((r) => server.listen(0, '127.0.0.1', r))
   const call = (path, k = key) => fetch(`http://127.0.0.1:${server.address().port}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(k ? { Authorization: `Bearer ${k}` } : {}) }, body: '{"unit":"evil.service","verb":"poweroff"}' })
   try {
     assert.equal((await call('/api/gaming/stop', null)).status, 401)
     assert.equal((await call('/api/gaming/poweroff')).status, 404)
-    const r = await call('/api/gaming/stop')
+    const r = await call('/api/gaming/laptop')
     assert.equal(r.status, 200)
-    assert.equal((await r.json()).active, false)
-    assert.ok(f.calls.every((c) => !c.join(' ').includes('evil') && !c.join(' ').includes('poweroff')))
+    assert.equal((await r.json()).desktop.active, true)
+    assert.ok(calls.every((c) => !c.join(' ').includes('evil') && !c.join(' ').includes('poweroff')))
   } finally {
     server.close()
   }
