@@ -62,3 +62,7 @@ The owner vibe-codes from a phone and wants short answers, few tokens, and quest
 - The PowerShell is untested on a real laptop (only a pretend one; CI parses it on Windows). Say so when you change it.
 - `POST /api/boot/default` (no body) starts the fourth locked task: it edits ONLY `\EFI\refind\refind.conf` on the EFI partition (opened on a free drive letter and released again): backup once as `refind.conf.vibehub-bak`, old `timeout` / `default_selection` lines commented out, own block between `# VibeHub default begin/end` rewritten, answer in `conf.json`. No bcdedit, nothing deleted. The phone sends nothing; never add a way to send a path or a line from the phone.
 - `Open-Hub.cmd` / `bin/open-local.mjs` / `src/local.mjs`: opens the hub in the laptop's own browser with a fresh key labelled "This laptop" (older ones of that label are forgotten first; address always `http://127.0.0.1:<hub port>`); refuses when the hub is not running. The key is never stored in a file or sent anywhere else.
+
+## Linux (Bazzite) start-up
+
+- `linux/install.sh` (bash, LF) makes a systemd USER service `vibehub.service` (normal rights, never root; `--print` only shows it) and turns on linger so it starts at boot in Desktop AND Steam Gaming Mode. Only the Hub's core works on Linux (Projects, Console via `sh`, Diary, PR Plan); Services, Away, PC controls, the admin helper and `Install.cmd` are Windows-only. Untested on a real Bazzite: say so. The Update & restart button was built for Windows and may not restart the Hub on Linux.
