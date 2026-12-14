@@ -70,6 +70,7 @@ function paintAway(s) {
 function lockA(on) {
   for (const id of ['aon', 'aoff', 'ahours', 'ascreen', 'agpuoff', 'agpubtn']) $(id).disabled = on
   $('bootbtn').disabled = on || !bootCanClick
+  $('bootdefbtn').disabled = on
 }
 
 async function aLoad() {
@@ -175,7 +176,20 @@ async function bootToggle() {
   await bootLoad()
 }
 
+async function bootDefault() {
+  lockA(true)
+  aSay('Setting Windows as the default boot choice...')
+  try {
+    const r = await api('/api/boot/default', {})
+    aSay(r.message || (r.ok ? 'Done.' : 'It did not change.'), r.ok === false)
+  } catch (err) {
+    aSay(err.message, true)
+  }
+  lockA(false)
+}
+
 $('bootbtn').addEventListener('click', bootToggle)
+$('bootdefbtn').addEventListener('click', bootDefault)
 $('agpubtn').addEventListener('click', aGpuToggle)
 $('aon').addEventListener('click', aStart)
 $('aoff').addEventListener('click', aStop)

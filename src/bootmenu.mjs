@@ -13,9 +13,9 @@
  */
 
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
-export const BOOT_TASK = { status: 'VibeHub-BootMenu-Status', on: 'VibeHub-BootMenu-On', off: 'VibeHub-BootMenu-Off' }
+export const BOOT_TASK = { status: 'VibeHub-BootMenu-Status', on: 'VibeHub-BootMenu-On', off: 'VibeHub-BootMenu-Off', conf: 'VibeHub-BootMenu-Default' }
 export const bootDir = (env = process.env) => join(env.ProgramData || 'C:\\ProgramData', 'VibeHubBoot')
 
 /** Shared PowerShell helpers: find the rEFInd entries, read the boot order, write the answer file. */
@@ -62,10 +62,48 @@ export const OFF_COMMAND = `${COMMON}
 foreach ($e in @(Get-Refind)) { bcdedit /set '{fwbootmgr}' displayorder $e.Id /remove | Out-Null }
 Write-Status`
 
+/**
+ * DEFAULT: rEFInd's own settings file on the EFI partition gets "timeout 5" and "default_selection Microsoft", so Windows starts by itself
+ * after 5 seconds and Bazzite (or anything else) can be picked in that time. Only refind.conf is touched: a backup is made once
+ * (refind.conf.vibehub-bak), the old timeout / default_selection lines are commented out, and our own block is rewritten each time.
+ * The EFI partition is opened on a free drive letter and released again. The answer goes to conf.json.
+ */
+export const DEFAULT_COMMAND = String.raw`$ErrorActionPreference = 'Stop'
+$dir = Join-Path $env:ProgramData 'VibeHubBoot'
+New-Item -ItemType Directory -Force -Path $dir | Out-Null
+function Done($ok, $msg) {
+  $o = [ordered]@{ ok = $ok; message = $msg; at = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() }
+  ($o | ConvertTo-Json -Compress) | Set-Content -Path (Join-Path $dir 'conf.json') -Encoding ASCII
+}
+$letter = $null
+try {
+  $letter = @('S','T','U','V','W','X','Y','Z') | Where-Object { -not (Test-Path ($_ + ':\')) } | Select-Object -First 1
+  if (-not $letter) { Done $false 'No free drive letter to open the EFI partition.'; return }
+  mountvol ($letter + ':') /S
+  $conf = $letter + ':\EFI\refind\refind.conf'
+  if (-not (Test-Path $conf)) { Done $false 'The rEFInd settings file was not found on the EFI partition.'; return }
+  if (-not (Test-Path ($conf + '.vibehub-bak'))) { Copy-Item $conf ($conf + '.vibehub-bak') }
+  $begin = '# VibeHub default begin'
+  $end = '# VibeHub default end'
+  $keep = @()
+  $skip = $false
+  foreach ($l in (Get-Content $conf)) {
+    if ($l -eq $begin) { $skip = $true; continue }
+    if ($l -eq $end) { $skip = $false; continue }
+    if ($skip) { continue }
+    $keep += ($l -replace '^\s*(timeout|default_selection)\b', '#$&')
+  }
+  $keep += @('', $begin, 'timeout 5', 'default_selection Microsoft', $end)
+  Set-Content -Path $conf -Value $keep -Encoding ASCII
+  Done $true 'Windows is the default; the rEFInd menu waits 5 seconds.'
+} catch { Done $false ('Could not change the settings: ' + $_.Exception.Message) }
+finally { if ($letter -and (Test-Path ($letter + ':\'))) { mountvol ($letter + ':') /D } }`
+
 export const BOOT_TASKS = [
   { name: BOOT_TASK.status, command: STATUS_COMMAND },
   { name: BOOT_TASK.on, command: ON_COMMAND },
   { name: BOOT_TASK.off, command: OFF_COMMAND },
+  { name: BOOT_TASK.conf, command: DEFAULT_COMMAND },
 ]
 
 const b64 = (script) => Buffer.from(String(script), 'utf16le').toString('base64')
@@ -98,7 +136,17 @@ export function parseBootState(text) {
   }
 }
 
-export function createBootMenu({ run, platform = process.platform, stateFile = join(bootDir(), 'boot.json'), readText = (f) => readFileSync(f, 'utf8'), sleep = (ms) => new Promise((r) => setTimeout(r, ms)), log = () => {} } = {}) {
+/** The answer file of the DEFAULT task: { ok, message, at } or null. */
+export function parseConfState(text) {
+  try {
+    const j = JSON.parse(String(text).replace(/^\uFEFF/, ''))
+    return { ok: j.ok === true, message: String(j.message ?? '').slice(0, 200), at: Number.isFinite(Number(j.at)) ? Number(j.at) : 0 }
+  } catch {
+    return null
+  }
+}
+
+export function createBootMenu({ run, platform = process.platform, stateFile = join(bootDir(), 'boot.json'), confFile = join(dirname(stateFile), 'conf.json'), readText = (f) => readFileSync(f, 'utf8'), sleep = (ms) => new Promise((r) => setTimeout(r, ms)), log = () => {} } = {}) {
   const win = platform === 'win32'
   let busy = false
   const read = () => {
@@ -158,5 +206,37 @@ export function createBootMenu({ run, platform = process.platform, stateFile = j
     }
   }
 
-  return { status, set }
+  /** Windows first with a 5 second menu (rEFInd's refind.conf). Works with Secure Boot on or off: it only edits a settings file. */
+  async function setDefault() {
+    if (!win) return { error: 'Only works on the Windows laptop.' }
+    if (busy) return { error: 'Busy: wait a few seconds.' }
+    busy = true
+    try {
+      const q = await run('schtasks.exe', ['/query', '/tn', BOOT_TASK.conf])
+      if (!q.ok) return { error: 'Not set up yet: run Boot-Setup.cmd once more on the laptop (it asks for administrator rights).' }
+      const readConf = () => {
+        try {
+          return parseConfState(readText(confFile))
+        } catch {
+          return null
+        }
+      }
+      const before = readConf()?.at ?? 0
+      const r = await run('schtasks.exe', ['/run', '/tn', BOOT_TASK.conf])
+      if (!r.ok) return { error: (r.err || 'Could not start the task.').slice(0, 160) }
+      for (let i = 0; i < 24; i++) {
+        await sleep(500)
+        const now = readConf()
+        if (now && now.at > before) {
+          log(`boot menu default (Windows, 5 s): ${now.ok ? 'ok' : `FAILED ${now.message}`}\n`)
+          return { ok: now.ok, message: now.message || (now.ok ? 'Done.' : 'It did not work.') }
+        }
+      }
+      return { ok: false, message: 'The laptop did not answer in time. Try again in a minute.' }
+    } finally {
+      busy = false
+    }
+  }
+
+  return { status, set, setDefault }
 }

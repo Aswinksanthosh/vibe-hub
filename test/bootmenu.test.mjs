@@ -5,15 +5,17 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 import { createAuth } from '../src/auth.mjs'
-import { BOOT_TASK, BOOT_TASKS, OFF_COMMAND, ON_COMMAND, STATUS_COMMAND, bootRemoveScript, bootSetupScript, createBootMenu, parseBootState } from '../src/bootmenu.mjs'
+import { BOOT_TASK, BOOT_TASKS, DEFAULT_COMMAND, OFF_COMMAND, ON_COMMAND, STATUS_COMMAND, bootRemoveScript, bootSetupScript, createBootMenu, parseBootState, parseConfState } from '../src/bootmenu.mjs'
+import { LOCAL_LABEL, localLink } from '../src/local.mjs'
 import { normalizeConfig } from '../src/config.mjs'
 import { createHub } from '../src/server.mjs'
 
 /** A pretend laptop: the three tasks answer by writing the answer file, like the real locked tasks do. */
-function fakeLaptop({ secureBoot = 'off', entries = 2, on = false, tasks = Object.values(BOOT_TASK), silent = false } = {}) {
+function fakeLaptop({ secureBoot = 'off', entries = 2, on = false, tasks = Object.values(BOOT_TASK), silent = false, confOk = true } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'boot-'))
   const stateFile = join(dir, 'boot.json')
-  const L = { secureBoot, entries, on, at: 100, calls: [], stateFile }
+  const confFile = join(dir, 'conf.json')
+  const L = { secureBoot, entries, on, at: 100, calls: [], stateFile, confFile, confRuns: 0 }
   const write = () => {
     L.at += 1
     writeFileSync(stateFile, JSON.stringify({ secureBoot: L.secureBoot, entries: L.entries, on: L.on, at: L.at }))
@@ -25,6 +27,12 @@ function fakeLaptop({ secureBoot = 'off', entries = 2, on = false, tasks = Objec
     if (args[0] === '/run') {
       if (!tasks.includes(args[2])) return { ok: false, out: '', err: 'not found' }
       if (silent) return { ok: true, out: '', err: '' }
+      if (args[2] === BOOT_TASK.conf) {
+        L.confRuns++
+        L.at += 1
+        writeFileSync(confFile, JSON.stringify({ ok: confOk, message: confOk ? 'Windows is the default; the rEFInd menu waits 5 seconds.' : 'The rEFInd settings file was not found on the EFI partition.', at: L.at }))
+        return { ok: true, out: '', err: '' }
+      }
       if (args[2] === BOOT_TASK.on && L.secureBoot === 'off' && L.entries > 0) L.on = true // the task itself refuses with Secure Boot on
       if (args[2] === BOOT_TASK.off) L.on = false
       write()
@@ -37,7 +45,7 @@ function fakeLaptop({ secureBoot = 'off', entries = 2, on = false, tasks = Objec
 
 const make = (opts) => {
   const L = fakeLaptop(opts)
-  return { L, boot: createBootMenu({ run: L.run, platform: 'win32', stateFile: L.stateFile, sleep: async () => {} }) }
+  return { L, boot: createBootMenu({ run: L.run, platform: 'win32', stateFile: L.stateFile, confFile: L.confFile, sleep: async () => {} }) }
 }
 
 describe('the answer file', () => {
@@ -79,7 +87,7 @@ describe('the fixed commands', () => {
 describe('the switch', () => {
   test('only on Windows, and says when it is not set up', async () => {
     const L = fakeLaptop()
-    const linux = createBootMenu({ run: L.run, platform: 'linux', stateFile: L.stateFile })
+    const linux = createBootMenu({ run: L.run, platform: 'linux', stateFile: L.stateFile, confFile: L.confFile })
     assert.deepEqual(await linux.status(), { supported: false })
     assert.match((await linux.set(true)).error, /Windows/)
     const { boot, L: M } = make({ tasks: [] })
@@ -135,6 +143,64 @@ describe('the switch', () => {
   })
 })
 
+describe('Windows as the default boot choice', () => {
+  test('the fixed command edits only the rEFInd settings file, keeps a backup, and never touches the boot order or deletes', () => {
+    assert.match(DEFAULT_COMMAND, /refind\.conf/)
+    assert.match(DEFAULT_COMMAND, /vibehub-bak/)
+    assert.match(DEFAULT_COMMAND, /'timeout 5'/)
+    assert.match(DEFAULT_COMMAND, /'default_selection Microsoft'/)
+    assert.match(DEFAULT_COMMAND, /mountvol \(\$letter \+ ':'\) \/S/)
+    assert.match(DEFAULT_COMMAND, /mountvol \(\$letter \+ ':'\) \/D/, 'the EFI partition is released again')
+    assert.ok(!/bcdedit|Remove-Item|\/delete|Format-|Clear-Disk|Set-Disk/i.test(DEFAULT_COMMAND))
+    assert.ok(BOOT_TASKS.some((t) => t.name === BOOT_TASK.conf && t.command === DEFAULT_COMMAND))
+  })
+  test('parseConfState reads the answer', () => {
+    assert.deepEqual(parseConfState('{"ok":true,"message":"fine","at":7}'), { ok: true, message: 'fine', at: 7 })
+    assert.equal(parseConfState('{"ok":"yes"}').ok, false)
+    assert.equal(parseConfState('nope'), null)
+  })
+  test('works, and reports a failure honestly', async () => {
+    const good = make()
+    const r = await good.boot.setDefault()
+    assert.equal(r.ok, true)
+    assert.match(r.message, /default/)
+    assert.equal(good.L.confRuns, 1)
+    const bad = make({ confOk: false })
+    const b = await bad.boot.setDefault()
+    assert.equal(b.ok, false)
+    assert.match(b.message, /not found/)
+  })
+  test('needs the setup (the fourth task) and a laptop that answers; only on Windows', async () => {
+    const old = make({ tasks: [BOOT_TASK.status, BOOT_TASK.on, BOOT_TASK.off] })
+    assert.match((await old.boot.setDefault()).error, /Boot-Setup/)
+    assert.ok(!old.L.calls.some((c) => c.includes('/run')))
+    const silent = make({ silent: true })
+    assert.match((await silent.boot.setDefault()).message, /did not answer/)
+    const L = fakeLaptop()
+    const linux = createBootMenu({ run: L.run, platform: 'linux', stateFile: L.stateFile, confFile: L.confFile })
+    assert.match((await linux.setDefault()).error, /Windows/)
+  })
+})
+
+describe('the laptop\'s own key (Open-Hub.cmd)', () => {
+  test('one "This laptop" key at a time, and the address is always this laptop and the hub\'s port', () => {
+    const base = mkdtempSync(join(tmpdir(), 'local-'))
+    const auth = createAuth({ file: join(base, 'p.json') })
+    auth.add('My phone')
+    const a = localLink(auth, 8800)
+    const b = localLink(auth, 8800)
+    assert.match(a, /^http:\/\/127\.0\.0\.1:8800\/\?k=[A-Za-z0-9_-]{20,}$/)
+    assert.notEqual(a, b)
+    const mine = auth.list().filter((p) => p.label === LOCAL_LABEL)
+    assert.equal(mine.length, 1, 'the old one was forgotten')
+    assert.equal(auth.list().length, 2, 'the real phone is untouched')
+    const key = new URL(b).searchParams.get('k')
+    assert.equal(auth.verify('127.0.0.1', key).ok, true)
+    assert.ok(!auth.verify('127.0.0.1', new URL(a).searchParams.get('k')).ok, 'the old key stopped working')
+    for (const bad of [0, 70000, 'x', 1.5, null]) assert.throws(() => localLink(auth, bad), /Bad port/)
+  })
+})
+
 describe('the hub routes', () => {
   let server
   let port
@@ -145,7 +211,7 @@ describe('the hub routes', () => {
     const auth = createAuth({ file: join(base, 'p.json') })
     key = auth.add('t').key
     L = fakeLaptop({ secureBoot: 'on' })
-    const boot = createBootMenu({ run: L.run, platform: 'win32', stateFile: L.stateFile, sleep: async () => {} })
+    const boot = createBootMenu({ run: L.run, platform: 'win32', stateFile: L.stateFile, confFile: L.confFile, sleep: async () => {} })
     server = createHub({ config: normalizeConfig({ root: join(base, 'GitHub'), allow: ['loopback'] }), auth, boot })
     await new Promise((r) => server.listen(0, '127.0.0.1', r))
     port = server.address().port
@@ -154,7 +220,7 @@ describe('the hub routes', () => {
   const call = (path, body, k = key) => fetch(`http://127.0.0.1:${port}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(k ? { Authorization: `Bearer ${k}` } : {}) }, body: JSON.stringify(body ?? {}) })
 
   test('needs a paired phone', async () => {
-    for (const p of ['/api/boot/state', '/api/boot/set']) assert.equal((await call(p, {}, '')).status, 401, p)
+    for (const p of ['/api/boot/state', '/api/boot/set', '/api/boot/default']) assert.equal((await call(p, {}, '')).status, 401, p)
     assert.equal(L.calls.length, 0)
   })
   test('state, a refused "on", a garbage body, and an allowed "off"', async () => {
@@ -170,6 +236,11 @@ describe('the hub routes', () => {
     const off = await (await call('/api/boot/set', { on: false })).json()
     assert.equal(off.ok, true)
   })
+  test('the default route works for a paired phone', async () => {
+    const r = await (await call('/api/boot/default')).json()
+    assert.equal(r.ok, true)
+    assert.equal(L.confRuns, 1)
+  })
   test('a hub without the switch answers 404', async () => {
     const base = mkdtempSync(join(tmpdir(), 'bootroute2-'))
     const auth = createAuth({ file: join(base, 'p.json') })
@@ -184,7 +255,7 @@ describe('the hub routes', () => {
 
 test('the page asks for the switch by name only (no inline code, text only)', () => {
   const js = readFileSync(new URL('../src/web/away.js', import.meta.url), 'utf8')
-  assert.ok(js.includes("'/api/boot/state'") && js.includes("'/api/boot/set'"))
+  assert.ok(js.includes("'/api/boot/state'") && js.includes("'/api/boot/set'") && js.includes("'/api/boot/default'"))
   assert.ok(!/innerHTML|insertAdjacentHTML|eval\(/.test(js))
 })
 

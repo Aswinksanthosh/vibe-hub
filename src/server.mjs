@@ -297,6 +297,10 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
           const r = await boot.set(body.on)
           return send(res, r.error ? 400 : 200, r)
         }
+        if (op === 'default') {
+          const r = await boot.setDefault()
+          return send(res, r.error ? 400 : 200, r)
+        }
         return send(res, 404, { error: 'Not found.' })
       }
       if (url.pathname.startsWith('/api/shell/')) {
