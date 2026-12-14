@@ -50,6 +50,8 @@ The owner vibe-codes from a phone and wants short answers, few tokens, and quest
 
 - Services tab (`src/web/services.js`): every card has a tick box (which apps to restart) and a "Start with the laptop" switch (`/api/services/startup`; the hub's own is always on and disabled). The big button is "Restart selected" (`/api/services/restart-selected` with `ids`, fixed order, hub last, nothing ticked = 400): it never restarts apps that were not ticked. `restart-apps` (all) stays in the API only.
 
+- Console Clear button (`#cclear`, `clearConsole` in `src/web/console.js`): empties the command box and the output and puts the cursor back in the command box so the next line can be pasted at once. It never stops a running command (Stop does that) and sends nothing to the laptop. Tested in a real browser against a hub with the console on, plus `test/page.test.mjs`.
+
 - Safety check (owner's standing request): before finishing anything that builds or changes a page, route, upload, login, stored data or published content, run the `safety-check` skill (`.claude/skills/safety-check/SKILL.md`) and end the reply with a 🚨 section in plain words: real problems and fixes, or "Checked: nothing risky found (not a guarantee)". Never stay silent about a risk.
 
 ## Boot menu (rEFInd) switch

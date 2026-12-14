@@ -61,6 +61,16 @@ describe('the page', () => {
       assert.match(html, new RegExp(`id="sub-${s}"`))
     }
   })
+  test('the Console has a Clear button that empties the command box and the output', () => {
+    assert.match(html, /<button id="cclear" type="button">Clear<\/button>/)
+    const js = readFileSync(join(WEB, 'console.js'), 'utf8')
+    const fn = js.match(/function clearConsole\(\) \{([\s\S]*?)\n\}/)[1]
+    assert.match(fn, /\$\('ccmd'\)\.value = ''/)
+    assert.match(fn, /cOut\.textContent = ''/)
+    assert.match(fn, /\$\('ccmd'\)\.focus\(\)/)
+    assert.doesNotMatch(fn, /kill|shellApi/) // Clear never stops a running command
+    assert.match(js, /\$\('cclear'\)\.addEventListener\('click', clearConsole\)/)
+  })
   test('the page may show Vibe Edit in a frame (its port only) and may not be framed itself', async () => {
     const res = await fetch(`http://127.0.0.1:${port}/`)
     const csp = res.headers.get('content-security-policy')

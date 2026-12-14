@@ -246,6 +246,17 @@ $('carm').addEventListener('click', arm)
 $('coff').addEventListener('click', disarm)
 $('cgo').addEventListener('click', run)
 $('ccmd').addEventListener('keydown', (e) => e.key === 'Enter' && !$('cgo').disabled && run())
+// Clear: empties the command box and the output so the next line can be pasted straight away. A running command keeps
+// running (Stop is the button for that); only what is on screen is cleared.
+function clearConsole() {
+  $('ccmd').value = ''
+  $('cin').value = ''
+  cOut.textContent = ''
+  cOut.hidden = true
+  if (!cJob) cSay('')
+  $('ccmd').focus()
+}
+$('cclear').addEventListener('click', clearConsole)
 $('cstop').addEventListener('click', () => cJob && shellApi('kill', { id: cJob.id }).catch((err) => cSay(err.message, true)))
 $('csend').addEventListener('click', () => sendText($('cin').value))
 $('cin').addEventListener('keydown', (e) => e.key === 'Enter' && sendText($('cin').value))
