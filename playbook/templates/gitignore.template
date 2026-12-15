@@ -1,0 +1,19 @@
+# Secrets and personal files: never commit these
+.env
+.env.*
+*.pem
+*.key
+secrets/
+out/
+raw/
+*.log
+
+# Tools
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

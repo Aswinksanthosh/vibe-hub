@@ -1,0 +1,5 @@
+* text=auto
+*.cmd -text
+*.png binary
+*.jpg binary
+*.gif binary
