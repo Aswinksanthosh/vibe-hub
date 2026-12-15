@@ -7,10 +7,13 @@ Rules: `AGENTS.md`. Feature details: `docs/HUB-NOTES.md`. Playbook entry: `playb
 ## Recent changes
 - Projects board built live inside the Hub (Code > Services > Open Projects board): reads the vault's `projects.md` and each project's `context.md` every time it is opened.
 - Rules and templates moved in from the old `project-manager` repo: `AGENTS.md` (one rule file for every AI), `playbook/`, and the long Hub notes moved to `docs/HUB-NOTES.md`.
-- Console Clear button, Gaming Mode card (Laptop screen / TV switch), Boot menu (rEFInd) switch, copy buttons in the Console.
+- Console Clear button, Boot menu (rEFInd) switch, copy buttons in the Console (plus an optional tick box that copies for Claude by itself when a command ends).
+- Linux / Bazzite: `linux/install.sh` (start at boot as a systemd user service) and the Gaming Mode card (Laptop screen / TV switch) with `linux/allow-gaming-switch.sh` (one polkit rule + one desktop unit). Ran only against a pretend `systemctl`.
 
 ## Next
 - Try the projects board on the real laptop (keep `vault-01` next to the Hub; set `boardOwner` in the Hub settings for GitHub links).
+- Try the Gaming Mode card on the real Bazzite: run `bash linux/allow-gaming-switch.sh` once on its keyboard, then tap Laptop screen. Not verified there: Plasma starting from a service on the NVIDIA laptop, and whether SELinux allows it.
+- On Bazzite the Diary, PR Plan and Projects board need `vault-01` cloned next to the Hub (or `vaultDir` / `diaryDir` / `prDir` set).
 - Power-mode chip in the top bar (Efficiency / Balanced / Performance, last chosen mode, tap to change) using a light `/api/pc/mode` route.
 - Owner, in GitHub: switch the default branch to `main`, then delete the old `claude/...` branches (the laptop follows the old one until then).
 - Licence: move to PolyForm Shield after showing the owner the change.
