@@ -13,6 +13,7 @@ import { createServer } from 'node:http'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isAllowedAddress } from './net.mjs'
+import { buildBoard } from './board.mjs'
 import { createDiary } from './diary.mjs'
 import { describe as describeProject, findProjects, pull } from './projects.mjs'
 import { APP_ORDER } from './services.mjs'
@@ -95,8 +96,11 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
   const diary = createDiary({ dir: config.diaryDir || (selfDir ? join(dirname(selfDir), 'vault-01', 'diary-app') : ''), auth })
   // the PR plan page (also in the vault), same rules, own address and cookie
   const prplan = createDiary({ dir: config.prDir || (selfDir ? join(dirname(selfDir), 'vault-01', 'pr-notes') : ''), auth, base: '/prplan', cookie: 'vhp', label: 'PR Plan', what: 'PR plan', setting: 'prDir' })
-  // the projects board (built from the vault's projects.md by the project-manager repo), same rules, own address and cookie
-  const board = createDiary({ dir: config.boardDir || (selfDir ? join(dirname(selfDir), 'project-manager', 'board', 'out') : ''), auth, base: '/board', cookie: 'vhb', label: 'Projects board', what: 'projects board', setting: 'boardDir' })
+  // the projects board: built fresh from the vault's projects.md and each project's context.md every time it is opened (src/board.mjs)
+  const board = createDiary({
+    dir: '', auth, base: '/board', cookie: 'vhb', label: 'Projects board', what: 'projects board', setting: 'vaultDir',
+    page: () => buildBoard({ vaultDir: config.vaultDir || (selfDir ? join(dirname(selfDir), 'vault-01') : ''), reposDir: config.root, owner: config.boardOwner }),
+  })
 
   async function pullOne(name) {
     if (busy.has(name)) return { name, ok: false, changed: false, message: 'Busy: another pull is running for this project.' }

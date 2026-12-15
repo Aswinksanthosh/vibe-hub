@@ -36,8 +36,12 @@ export function fileFor(dir, rel) {
   }
 }
 
-/** One private page served from a folder of the vault: `base` is the address ('/diary', '/prplan'), `cookie` its cookie name. */
-export function createDiary({ dir, auth, base = '/diary', cookie = 'vhd', label = 'Diary App', what = 'diary', setting = 'diaryDir' }) {
+/**
+ * One private page served from a folder of the vault: `base` is the address ('/diary', '/prplan'), `cookie` its cookie name.
+ * With `page` (a function that returns { html } or { error }) the page is built fresh on every request instead of read from a folder
+ * (the projects board); the same key, cookie and no-store rules apply and only the page itself is served.
+ */
+export function createDiary({ dir, auth, base = '/diary', cookie = 'vhd', label = 'Diary App', what = 'diary', setting = 'diaryDir', page = null }) {
   const cookieKey = (req) => new RegExp(`(?:^|;\\s*)${cookie}=([A-Za-z0-9_-]+)`).exec(req.headers.cookie ?? '')?.[1] ?? ''
   const text = (res, status, body) => {
     res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8', ...HEAD })
@@ -61,6 +65,21 @@ export function createDiary({ dir, auth, base = '/diary', cookie = 'vhd', label 
     } else {
       const ck = cookieKey(req)
       if (!KEY.test(ck) || !auth.verify(ip, ck).ok) return text(res, 401, `Open this from the ${label} button in the Hub.`) || true
+    }
+    if (page) {
+      const rel = pathname.slice(base.length + 1)
+      if (rel !== '' && rel !== 'index.html') return text(res, 404, 'Not found.') || true
+      let made
+      try {
+        made = page()
+      } catch {
+        made = { error: `The ${what} could not be built.` }
+      }
+      if (made.error) return text(res, 404, made.error) || true
+      const body = Buffer.from(made.html, 'utf8')
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': body.length, ...setCookie, ...HEAD })
+      res.end(body)
+      return true
     }
     if (!dir || !existsSync(dir)) return text(res, 404, `The ${what} folder was not found on this laptop. Set "${setting}" in the Hub settings to the folder that holds it (its index.html).`) || true
     const file = fileFor(dir, pathname.slice(base.length + 1))
