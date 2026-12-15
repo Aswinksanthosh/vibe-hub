@@ -6,6 +6,7 @@ Rules: `AGENTS.md`. Feature details: `docs/HUB-NOTES.md`. Playbook entry: `playb
 
 ## Recent changes
 - Projects board built live inside the Hub (Code > Services > Open Projects board): reads the vault's `projects.md` and each project's `context.md` every time it is opened.
+- Projects board is easier to read: columns Working, Building, Idea, a small bar chart per project (changes per week for the last 8 weeks, read from each project's Git history on the laptop), and old projects (parked, or no change for 60 days) folded into a closed "Show old projects" list.
 - Rules and templates moved in from the old `project-manager` repo: `AGENTS.md` (one rule file for every AI), `playbook/`, and the long Hub notes moved to `docs/HUB-NOTES.md`.
 - Console Clear button, Boot menu (rEFInd) switch, copy buttons in the Console (plus an optional tick box that copies for Claude by itself when a command ends).
 - Linux / Bazzite: `linux/install.sh` (start at boot as a systemd user service) and the Gaming Mode card (Laptop screen / TV switch) with `linux/allow-gaming-switch.sh` (one polkit rule + one desktop unit). Ran only against a pretend `systemctl`.
