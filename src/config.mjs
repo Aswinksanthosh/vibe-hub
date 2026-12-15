@@ -16,6 +16,7 @@ export const defaults = () => ({
   theme: 'auto', // colour theme of this laptop (see themes.mjs); auto = picked from the name
   prDir: '', // the folder that holds the PR plan page (its index.html); empty = vault-01/pr-notes next to this hub
   diaryDir: '', // the folder that holds the diary app (its index.html); empty = vault-01/diary-app next to this hub
+  boardDir: '', // the folder that holds the built projects board (its index.html); empty = project-manager/board/out next to this hub
   servicePorts: {}, // only if a program uses another port, e.g. { "remotetv": 8793 }
 })
 
@@ -41,6 +42,7 @@ export function normalizeConfig(raw) {
     theme: typeof c.theme === 'string' && /^[a-z]{3,12}$/.test(c.theme) ? c.theme : 'auto',
     prDir: typeof c.prDir === 'string' ? c.prDir.slice(0, 500) : d.prDir,
     diaryDir: typeof c.diaryDir === 'string' ? c.diaryDir.slice(0, 500) : d.diaryDir,
+    boardDir: typeof c.boardDir === 'string' ? c.boardDir.slice(0, 500) : d.boardDir,
     servicePorts: Object.fromEntries(Object.entries(c.servicePorts && typeof c.servicePorts === 'object' ? c.servicePorts : {}).filter(([, v]) => Number.isInteger(v) && v >= 1 && v <= 65535)),
   }
 }
