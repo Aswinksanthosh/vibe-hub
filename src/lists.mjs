@@ -178,10 +178,10 @@ export async function saveList({ vaultDir, kind, rev, model }) {
 
 /** The short sentences and the numbers for the Overview: checklist, repositories and projects by status. */
 // The Overview page is plain Markdown in the vault (overview.md), written and kept up to date by an AI:
-//   ## Next / ## Working fine / ## Done, each with "- " lines. Read only here.
-const OV_SECTIONS = { next: /^next/i, working: /^working/i, done: /^done/i }
+//   ## Next / ## Working fine / ## Done / ## Recommendation, each with "- " lines. Read only here.
+const OV_SECTIONS = { next: /^next/i, working: /^working/i, done: /^done/i, recommendation: /^recommend/i }
 export function overview(vaultDir) {
-  const out = { exists: false, updated: '', next: [], working: [], done: [] }
+  const out = { exists: false, updated: '', next: [], working: [], done: [], recommendation: [] }
   let text = ''
   try {
     text = readFileSync(join(vaultDir, 'overview.md'), 'utf8').slice(0, 60000)

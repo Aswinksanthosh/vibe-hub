@@ -1,9 +1,8 @@
 'use strict'
 // The Project Manager part of the top menu: made for the OWNER to read (an AI reads the vault and context.md instead).
 // Four small tabs: Overview (what is next, what works, what is done: read from overview.md in the vault), Checklist, Repos (names saved for later) and Projects (the board).
-const PM_TABS = ['overview', 'todo', 'repos', 'projects']
-let pmCurrent = 'overview'
-let boardLoaded = false
+const PM_TABS = ['rec', 'todo', 'repos']
+let pmCurrent = 'rec'
 let introLoaded = false
 
 
@@ -27,11 +26,9 @@ async function loadOverview() {
   note.textContent = ''
   try {
     const d = await api('/api/overview')
-    const none = d.exists ? 'Nothing here yet.' : 'No overview yet. Ask your AI: "update the overview".'
-    fillList('ov-next', d.next, none)
-    fillList('ov-working', d.working, none)
-    fillList('ov-done', d.done, none)
-    if (d.updated) note.textContent = 'Overview updated ' + d.updated + '. Ask your AI to "update the overview" to refresh it.'
+    const none = d.exists ? 'Nothing here yet.' : 'No recommendations yet. Ask your AI: "update the overview".'
+    fillList('ov-rec', d.recommendation || [], none)
+    if (d.updated) note.textContent = 'Updated ' + d.updated + '. Ask your AI to "update the overview" to refresh it.'
   } catch (err) {
     note.textContent = err.message
   }
@@ -65,18 +62,13 @@ $('intro-copy').addEventListener('click', async () => {
 })
 
 function showPm(name) {
-  if (!PM_TABS.includes(name)) name = 'overview'
+  if (!PM_TABS.includes(name)) name = 'rec'
   pmCurrent = name
   document.querySelectorAll('[data-pm]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.pm === name)))
   for (const t of PM_TABS) $('pm-' + t).hidden = t !== name
-  if (name === 'overview') loadOverview()
+  if (name === 'rec') loadOverview()
   else if (name === 'todo' || name === 'repos') {
     if (!Lists.pending(name)) Lists.load(name)
-  } else if (!boardLoaded) {
-    boardLoaded = true
-    const frame = $('board-frame')
-    frame.src = `/board/?k=${encodeURIComponent(key)}`
-    frame.hidden = false
   }
   try {
     localStorage.setItem('hub-pm', name)
@@ -89,11 +81,11 @@ document.querySelectorAll('[data-pm]').forEach((b) => b.addEventListener('click'
 // every time the Project Manager is opened again, its page is read again (an AI may have changed the files meanwhile)
 window.PM = { shown: () => showPm(pmCurrent) }
 registerTab('board', () => {
-  let want = 'overview'
+  let want = 'rec'
   try {
-    want = localStorage.getItem('hub-pm') || 'overview'
+    want = localStorage.getItem('hub-pm') || 'rec'
   } catch {
-    want = 'overview'
+    want = 'rec'
   }
   showPm(want)
 })

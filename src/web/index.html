@@ -32,15 +32,12 @@
 
 <section id="tab-board" class="hubtab" hidden>
   <nav class="pmnav" role="tablist" aria-label="Project Manager">
-    <button type="button" role="tab" data-pm="overview" aria-selected="true">Overview</button>
+    <button type="button" role="tab" data-pm="rec" aria-selected="true">Recommendation</button>
     <button type="button" role="tab" data-pm="todo" aria-selected="false">Checklist</button>
     <button type="button" role="tab" data-pm="repos" aria-selected="false">Repos</button>
-    <button type="button" role="tab" data-pm="projects" aria-selected="false">Projects</button>
   </nav>
-  <div id="pm-overview" class="pmpanel">
-    <div class="card ov-card ov-next-card"><h3 class="ov-h">What is next</h3><ol id="ov-next" class="ov-next"></ol></div>
-    <div class="card ov-card"><h3 class="ov-h">Working fine</h3><ul id="ov-working" class="ov-list"></ul></div>
-    <div class="card ov-card"><h3 class="ov-h">Done so far</h3><ul id="ov-done" class="ov-list"></ul></div>
+  <div id="pm-rec" class="pmpanel">
+    <div class="card ov-card"><h3 class="ov-h">Recommendation</h3><ul id="ov-rec" class="ov-list"></ul></div>
     <details id="intro-card" class="card intro-card">
       <summary>Intro for a new AI chat</summary>
       <p class="hint small-hint">Paste this as your first message in Antigravity, Claude or any AI. It tells the AI where your rules are and what you did in the last 48 hours.</p>
@@ -52,10 +49,6 @@
   </div>
   <div id="pm-todo" class="pmpanel" hidden></div>
   <div id="pm-repos" class="pmpanel" hidden></div>
-  <div id="pm-projects" class="pmpanel" hidden>
-    <p class="hint small-hint">Your projects: where each one stands, what changed lately, what is next. Read only.</p>
-    <iframe id="board-frame" title="Projects board" hidden></iframe>
-  </div>
 </section>
 
 <section id="tab-code" class="hubtab" hidden>

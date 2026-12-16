@@ -5,6 +5,7 @@ The phone page (over Tailscale) that pulls GitHub changes onto the laptops, cont
 Rules: `AGENTS.md`. Feature details: `docs/HUB-NOTES.md`. Playbook entry: `playbook/START.md`.
 
 ## Recent changes
+- Project Manager: replaced the Overview tab with a **Recommendation** tab (reads `## Recommendation` from `overview.md`, keeping the new-chat intro card underneath) and removed the Projects board tab so only Recommendation, Checklist, and Repos remain.
 - Overview tab started again from scratch: three cards (What is next, Working fine, Done so far) read from `overview.md` in the vault; an AI refreshes it on "update the overview" (rule in `playbook/INTRO.md`). The bars and sentences are gone. List buttons no longer stretch (CSS fix).
 - Project Manager tab rebuilt for the owner: Overview (sentences, status bars, next things), Checklist (`todo.md`), Repos (`repos.md`), Projects board. Lists live in vault-01, edited by hand (tick, edit, drag, move, delete with confirm) or by an AI; the Hub commits, never pushes. Details in docs/HUB-NOTES.md.
 - Intro for a new AI chat: `playbook/INTRO.md` (what the AI reads first, says it read, token-efficient mode) and a card at the top of the Project Manager tab with the one line to paste plus the last 48 hours of commit titles (`src/intro.mjs`, route `/api/intro`; the vault is left out). Project AGENTS template and the bring-up checklist point to it.

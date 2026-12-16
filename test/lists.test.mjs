@@ -113,13 +113,14 @@ describe('the checklist and repository lists (todo.md, repos.md)', () => {
 
   test('the overview reads next / working / done from overview.md and survives a missing file', () => {
     const v = tmp('ov-')
-    writeFileSync(join(v, 'overview.md'), '# Overview\nUpdated: 2026-12-16\n\n## Next\n- **Try it** on the laptop\n- [ ] Pick a licence\n\n## Working fine\n- Hub header\n\n## Done\n- Project Manager tab\n\n## Other\n- ignored\n')
+    writeFileSync(join(v, 'overview.md'), '# Overview\nUpdated: 2026-12-16\n\n## Next\n- **Try it** on the laptop\n- [ ] Pick a licence\n\n## Working fine\n- Hub header\n\n## Done\n- Project Manager tab\n\n## Recommendation\n- Start now: test on phone\n\n## Other\n- ignored\n')
     const o = overview(v)
     assert.equal(o.exists, true)
     assert.equal(o.updated, '2026-12-16')
     assert.deepEqual(o.next, ['Try it on the laptop', 'Pick a licence'])
     assert.deepEqual(o.working, ['Hub header'])
     assert.deepEqual(o.done, ['Project Manager tab'])
+    assert.deepEqual(o.recommendation, ['Start now: test on phone'])
     const none = overview(tmp('ov2-'))
     assert.equal(none.exists, false)
     assert.deepEqual(none.next, [])
