@@ -41,6 +41,7 @@ const services = {
 // a pretend private list, so the Project Manager tab has something to show (nothing real)
 const vault = join(dir, 'vault-01')
 mkdirSync(vault)
+writeFileSync(join(vault, 'overview.md'), '# Overview\nUpdated: 2026-12-16\n\n## Next\n- Try the new page on the phone\n- Push the vault\n\n## Working fine\n- Hub header\n- Checklist and repo list\n\n## Done\n- Project Manager tab\n')
 writeFileSync(join(vault, 'projects.md'), `# projects (pretend)
 
 | Project | Repo | Type | Visibility | Status | Licence today | Move to Shield? | Backup |

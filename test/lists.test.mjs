@@ -111,19 +111,18 @@ describe('the checklist and repository lists (todo.md, repos.md)', () => {
     assert.ok(existsSync(join(v, 'repos.md')))
   })
 
-  test('the overview gives short sentences, counts per status and the next things to do', () => {
+  test('the overview reads next / working / done from overview.md and survives a missing file', () => {
     const v = tmp('ov-')
-    writeFileSync(join(v, 'todo.md'), SAMPLE + '- [ ] **Second parked**\n')
-    writeFileSync(join(v, 'repos.md'), '# R\n\n## Editing\n\n- [ ] **heygen-com/hyperframes**\n')
-    writeFileSync(join(v, 'projects.md'), '| Project | Repo | Status |\n|---|---|---|\n| A | a | working |\n| B | b | [idea] sketch |\n| C | c | first version |\n')
+    writeFileSync(join(v, 'overview.md'), '# Overview\nUpdated: 2026-12-16\n\n## Next\n- **Try it** on the laptop\n- [ ] Pick a licence\n\n## Working fine\n- Hub header\n\n## Done\n- Project Manager tab\n\n## Other\n- ignored\n')
     const o = overview(v)
-    assert.deepEqual([o.todo.total, o.todo.done, o.todo.open], [4, 1, 3])
-    assert.equal(o.todo.next[0].title, 'Try 7 free AI GitHub repos')
-    assert.deepEqual(o.lanes, { Working: 1, Idea: 1, Building: 1 })
-    assert.equal(o.repos.total, 1)
-    assert.match(o.sentences[0], /3 things to do and 1 done/)
-    assert.ok(o.sentences.some((s) => /3 projects/.test(s)))
-    assert.match(overview(tmp('ov2-')).sentences[0], /checklist is empty/)
+    assert.equal(o.exists, true)
+    assert.equal(o.updated, '2026-12-16')
+    assert.deepEqual(o.next, ['Try it on the laptop', 'Pick a licence'])
+    assert.deepEqual(o.working, ['Hub header'])
+    assert.deepEqual(o.done, ['Project Manager tab'])
+    const none = overview(tmp('ov2-'))
+    assert.equal(none.exists, false)
+    assert.deepEqual(none.next, [])
   })
 
   test('routes: a paired phone only, a vault that is missing says so, saves conflict with 409, big lists are accepted', async (t) => {

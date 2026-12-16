@@ -31,7 +31,8 @@ Opened inside a project folder? That project's own `AGENTS.md` points here, so t
 
 - "Add this to the checklist" means: append an item to `todo.md` in vault-01. Put it under the best category heading (Try, Build next, Fix, Setup, Parked). Format: `- [ ] **Short title** — added YYYY-MM-DD`, then indented lines (two spaces and `- `) for the notes and links. Keep the title short; the long explanation goes in the indented notes.
 - "Add this repo" means: add `- [ ] **owner/name**` to `repos.md` under Editing or Other. Names only.
-- Edit only those two files, keep every other line as it is, commit them. The Hub's Project Manager tab shows and edits the same files, so never leave them half written.
+- "Update the overview" means: rewrite `overview.md` in vault-01 from the projects' `context.md` files and `projects.md`. Keep exactly three sections, `## Next`, `## Working fine`, `## Done`, each with at most 8 short plain-English lines starting with `- `, and a line `Updated: YYYY-MM-DD` under the title. Say only what you checked; do not list a feature as working if it was not tried. The Hub shows this file on the Project Manager tab's Overview.
+- Edit only those files, keep every other line as it is, commit them. The Hub's Project Manager tab shows and edits the same files, so never leave them half written.
 
 ## If the AI forgets
 

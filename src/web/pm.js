@@ -1,62 +1,37 @@
 'use strict'
 // The Project Manager part of the top menu: made for the OWNER to read (an AI reads the vault and context.md instead).
-// Four small tabs: Overview (short sentences and two simple graphs), Checklist, Repos (names saved for later) and Projects (the board).
+// Four small tabs: Overview (what is next, what works, what is done: read from overview.md in the vault), Checklist, Repos (names saved for later) and Projects (the board).
 const PM_TABS = ['overview', 'todo', 'repos', 'projects']
 let pmCurrent = 'overview'
 let boardLoaded = false
 let introLoaded = false
 
-const LANE_ORDER = ['Idea', 'Building', 'Working', 'Parked', 'Unsorted']
 
+function fillList(id, rows, empty) {
+  const ul = $(id)
+  ul.textContent = ''
+  for (const t of rows) {
+    const li = document.createElement('li')
+    li.textContent = t
+    ul.append(li)
+  }
+  if (!rows.length) {
+    const li = document.createElement('li')
+    li.className = 'ov-empty'
+    li.textContent = empty
+    ul.append(li)
+  }
+}
 async function loadOverview() {
   const note = $('ov-note')
   note.textContent = ''
   try {
     const d = await api('/api/overview')
-    const says = $('ov-says')
-    says.textContent = ''
-    for (const s of d.sentences) {
-      const p = document.createElement('p')
-      p.textContent = s
-      says.append(p)
-    }
-    const lanes = $('ov-lanes')
-    lanes.textContent = ''
-    const present = LANE_ORDER.filter((k) => d.lanes[k])
-    const max = Math.max(1, ...present.map((k) => d.lanes[k]))
-    for (const k of present) {
-      const row = document.createElement('div')
-      row.className = 'ov-bar'
-      const label = document.createElement('span')
-      label.textContent = k
-      const track = document.createElement('div')
-      track.className = 'ov-track'
-      const fill = document.createElement('i')
-      fill.className = 'lane-' + k
-      fill.style.width = Math.max(6, Math.round((d.lanes[k] / max) * 100)) + '%'
-      track.append(fill)
-      const n = document.createElement('b')
-      n.textContent = String(d.lanes[k])
-      row.append(label, track, n)
-      lanes.append(row)
-    }
-    if (!present.length) lanes.textContent = 'No project list found in the vault yet.'
-    const next = $('ov-next')
-    next.textContent = ''
-    for (const t of d.todo.next) {
-      const li = document.createElement('li')
-      const title = document.createElement('span')
-      title.textContent = String(t.title).replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-      const cat = document.createElement('small')
-      cat.textContent = t.cat
-      li.append(title, cat)
-      next.append(li)
-    }
-    if (!d.todo.next.length) {
-      const li = document.createElement('li')
-      li.textContent = d.todo.total ? 'Nothing left to do. Nice.' : 'Your checklist is empty.'
-      next.append(li)
-    }
+    const none = d.exists ? 'Nothing here yet.' : 'No overview yet. Ask your AI: "update the overview".'
+    fillList('ov-next', d.next, none)
+    fillList('ov-working', d.working, none)
+    fillList('ov-done', d.done, none)
+    if (d.updated) note.textContent = 'Overview updated ' + d.updated + '. Ask your AI to "update the overview" to refresh it.'
   } catch (err) {
     note.textContent = err.message
   }

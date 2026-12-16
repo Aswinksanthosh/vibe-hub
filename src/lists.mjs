@@ -14,7 +14,6 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { laneFor, parseTable } from './board.mjs'
 import { git } from './projects.mjs'
 
 export const KINDS = {
@@ -178,33 +177,30 @@ export async function saveList({ vaultDir, kind, rev, model }) {
 }
 
 /** The short sentences and the numbers for the Overview: checklist, repositories and projects by status. */
+// The Overview page is plain Markdown in the vault (overview.md), written and kept up to date by an AI:
+//   ## Next / ## Working fine / ## Done, each with "- " lines. Read only here.
+const OV_SECTIONS = { next: /^next/i, working: /^working/i, done: /^done/i }
 export function overview(vaultDir) {
-  const todo = readList(vaultDir, 'todo').model
-  const repos = readList(vaultDir, 'repos').model
-  const cats = todo.cats.map((c) => ({ name: c.name, total: c.items.length, done: c.items.filter((i) => i.done).length }))
-  const total = cats.reduce((n, c) => n + c.total, 0)
-  const done = cats.reduce((n, c) => n + c.done, 0)
-  const next = []
-  for (const c of todo.cats) for (const i of c.items) if (!i.done && next.length < 5) next.push({ title: i.title, cat: c.name })
-  const repoCount = repos.cats.reduce((n, c) => n + c.items.length, 0)
-
-  const lanes = {}
-  let projects = 0
+  const out = { exists: false, updated: '', next: [], working: [], done: [] }
+  let text = ''
   try {
-    for (const r of parseTable(readFileSync(join(vaultDir, 'projects.md'), 'utf8')).slice(0, 200)) {
-      const lane = laneFor(r.status)
-      lanes[lane] = (lanes[lane] ?? 0) + 1
-      projects++
-    }
+    text = readFileSync(join(vaultDir, 'overview.md'), 'utf8').slice(0, 60000)
+    out.exists = true
   } catch {
-    // no projects.md: the graph is just left out
+    return out
   }
-  const open = total - done
-  const busiest = cats.map((c) => ({ ...c, open: c.total - c.done })).sort((a, b) => b.open - a.open)[0]
-  const sentences = []
-  sentences.push(total ? `You have ${open} thing${open === 1 ? '' : 's'} to do and ${done} done.` : 'Your checklist is empty. Add something here, or ask an AI to add it.')
-  if (open > 0 && busiest && busiest.open > 0 && cats.length > 1) sentences.push(`Most are in "${busiest.name}" (${busiest.open}).`)
-  if (projects) sentences.push(`You have ${projects} project${projects === 1 ? '' : 's'}: ${Object.entries(lanes).map(([k, v]) => `${v} ${k.toLowerCase()}`).join(', ')}.`)
-  if (repoCount) sentences.push(`You saved ${repoCount} repositor${repoCount === 1 ? 'y' : 'ies'} for later.`)
-  return { todo: { total, done, open, cats, next }, repos: { total: repoCount }, lanes, projects, sentences }
+  let cur = null
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trimEnd()
+    const h = /^##\s+(.+)$/.exec(line)
+    if (h) {
+      cur = Object.keys(OV_SECTIONS).find((k) => OV_SECTIONS[k].test(h[1].trim())) ?? null
+      continue
+    }
+    const u = /^updated:\s*(.{1,40})$/i.exec(line)
+    if (u) out.updated = u[1]
+    const b = /^\s*[-*]\s+(?:\[[ xX]\]\s+)?(.+)$/.exec(line)
+    if (b && cur && out[cur].length < 30) out[cur].push(b[1].replace(/\*\*/g, '').slice(0, 220))
+  }
+  return out
 }
