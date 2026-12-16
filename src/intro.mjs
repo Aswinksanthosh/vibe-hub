@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { findProjects, git } from './projects.mjs'
 
-const FALLBACK_LINE = 'Before anything else, read the Vibe Hub repository on GitHub (ask me for its address): start at AGENTS.md, then playbook/INTRO.md, and do exactly what it says. Then tell me which files you read.'
+const FALLBACK_LINE = 'Before anything else, read the Vibe Hub repository on GitHub (ask me for its address): start at AGENTS.md, then playbook/INTRO.md, then vault-01 (overview.md, projects.md, todo.md, repos.md), and do exactly what they say. Then tell me which files you read and ask me short questions before acting.'
 
 /** The public GitHub address of this repository, from the folder's own git settings. Anything that is not a plain github.com address gives ''. A token inside an address is never passed on. */
 export function originUrl(selfDir) {
@@ -28,7 +28,7 @@ export function originUrl(selfDir) {
 export function introLine(selfDir) {
   let line = ''
   try {
-    const block = /```text\n([^`]+?)\n```/.exec(readFileSync(join(selfDir, 'playbook', 'INTRO.md'), 'utf8'))
+    const block = /```text\r?\n([^`]+?)\r?\n```/.exec(readFileSync(join(selfDir, 'playbook', 'INTRO.md'), 'utf8'))
     line = block ? block[1].trim() : ''
   } catch {
     line = ''
