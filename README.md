@@ -2,7 +2,7 @@
 
 A page on your phone with **one Pull button per project**, so the laptop gets what you coded from your phone.
 
-**Starting a new project with any AI (Claude, Gemini, others)?** Send this repository's URL and read `playbook/START.md`. The rules for every AI are in `AGENTS.md`.
+**Starting any AI chat (Claude, Gemini/Antigravity, others)?** Tell it to read `playbook/INTRO.md` (rules in `AGENTS.md`, shared cross-chat memory in `vault-01/overview.md`). Starting a brand-new project? Read `playbook/START.md`.
 
 - Lists every Git project inside `Documents\GitHub` by itself (a new project shows up on its own).
 - Each card: branch, last commit, "N new" when GitHub has something new, unsaved changes on the laptop, and a **Pull** button.
