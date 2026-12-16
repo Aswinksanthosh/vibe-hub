@@ -224,3 +224,6 @@ button.loading::after { content: ''; position: absolute; inset: -2px; border-rad
 .hmenu{position:absolute;z-index:30;top:34px;right:0;display:flex;flex-direction:column;gap:4px;min-width:170px;padding:6px;background:var(--bg);border:1px solid var(--line);border-radius:var(--rb);box-shadow:0 8px 24px rgba(0,0,0,.45)}
 .hmenu button{font:inherit;text-align:left;min-height:42px;padding:0 12px;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;cursor:pointer}
 .hmenu button[aria-pressed="true"]{background:var(--a);border-color:var(--a);color:#06121c}
+
+/* the intro text for a new AI chat (Project Manager tab) */
+.intro-text{margin:8px 0;padding:10px 12px;max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:.82rem/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--text);background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px}

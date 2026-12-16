@@ -10,6 +10,7 @@ This repository has two jobs:
 
 ## Start here (in this order)
 
+0. **Every new chat**: read `playbook/INTRO.md` first and follow it. It says what to read, what to say you read, and the token-efficient mode.
 1. Starting a NEW project, or tidying an old one: read `playbook/START.md` and follow it. Do NOT create files or a repository yet.
 2. Changing the Hub's code: read `context.md`, then only the part of `docs/HUB-NOTES.md` about the feature you touch. Do not read everything.
 3. Private facts live in the owner's private vault (default `vault-01`). If you can read it, read `playbook/vault/PROTOCOL.md` first. If you cannot, follow its "vault missing" part.

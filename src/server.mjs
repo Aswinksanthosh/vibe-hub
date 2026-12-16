@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url'
 import { isAllowedAddress } from './net.mjs'
 import { buildBoard } from './board.mjs'
 import { createDiary } from './diary.mjs'
+import { buildIntro } from './intro.mjs'
 import { describe as describeProject, findProjects, pull } from './projects.mjs'
 import { APP_ORDER } from './services.mjs'
 import { cleanName, laptopName } from './config.mjs'
@@ -184,6 +185,14 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
           return send(res, 200, { forgot: n })
         }
         return send(res, 404, { error: 'Not found.' })
+      }
+      if (url.pathname === '/api/intro') {
+        // The text to paste as the first message of a new AI chat: the one line (playbook/INTRO.md) and the last 48 hours of work. Read only.
+        try {
+          return send(res, 200, await buildIntro({ selfDir, root: config.root, hide: config.hide }))
+        } catch {
+          return send(res, 500, { error: 'The intro could not be built.' })
+        }
       }
       if (url.pathname === '/api/availability') {
         // Which buttons work on THIS laptop (a program may not be installed here, or needs Windows). The page shows the others switched off.

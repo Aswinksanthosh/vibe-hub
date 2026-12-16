@@ -31,6 +31,12 @@
 </section>
 
 <section id="tab-board" class="hubtab" hidden>
+  <div class="card" id="intro-card">
+    <p class="hint"><b>Intro for a new AI chat</b>. Paste it as your first message in Antigravity, Claude or any AI. It tells the AI where your rules are and what you did in the last 48 hours.</p>
+    <pre id="intro-text" class="intro-text" aria-label="Intro text"></pre>
+    <button id="intro-copy" type="button" class="primary wide" disabled>Copy the intro</button>
+    <p id="intro-note" class="hint small-hint"></p>
+  </div>
   <p class="hint small-hint">Your projects: where each one stands, what changed lately, what is next. Read only.</p>
   <iframe id="board-frame" title="Project Manager" hidden></iframe>
 </section>

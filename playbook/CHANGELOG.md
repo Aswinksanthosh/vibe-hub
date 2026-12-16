@@ -1,5 +1,8 @@
 # Playbook changelog
 
+## 1.1.0
+- New `playbook/INTRO.md`: what an AI reads and says it read at the start of every chat, the token-efficient mode, and the one line to paste. `AGENTS.md`, the project AGENTS template and the bring-up checklist point to it. The Hub's Project Manager tab shows the line with a Copy button and the last 48 hours of commit titles.
+
 ## 1.0.0
 - Moved here from the `project-manager` repository (before that `project-starter`, versions 0.1.0 to 0.4.0): rules (now the repository's `AGENTS.md`), interview flow with approval gates, project-type guides (`types/`), templates, checklists, vault protocol, self-check (`check.mjs`).
 - Defaults: public repo with private files in the vault, licence PolyForm Shield 1.0.0 for new projects, one branch only (`main`).
