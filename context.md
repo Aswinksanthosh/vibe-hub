@@ -7,11 +7,15 @@ Rules: `AGENTS.md`. Feature details: `docs/HUB-NOTES.md`. Playbook entry: `playb
 ## Recent changes
 - Top bar on every page: laptop name, battery + plug and a power-mode chip (tap to pick Efficiency / Balanced / Performance). The Vibe Edit tab became **Project Manager** (the projects board inside the Hub). Vibe Edit's code moved into the `vibe-editing` repository (history kept; the old starter files sit in its `archive/`).
 - Projects board built live inside the Hub (Code > Services > Open Projects board): reads the vault's `projects.md` and each project's `context.md` every time it is opened.
+- Projects board is easier to read: columns Working, Building, Idea, a small bar chart per project (changes per week for the last 8 weeks, read from each project's Git history on the laptop), and old projects (parked, or no change for 60 days) folded into a closed "Show old projects" list.
 - Rules and templates moved in from the old `project-manager` repo: `AGENTS.md` (one rule file for every AI), `playbook/`, and the long Hub notes moved to `docs/HUB-NOTES.md`.
-- Console Clear button, Gaming Mode card (Laptop screen / TV switch), Boot menu (rEFInd) switch, copy buttons in the Console.
+- Console Clear button, Boot menu (rEFInd) switch, copy buttons in the Console (plus an optional tick box that copies for Claude by itself when a command ends).
+- Linux / Bazzite: `linux/install.sh` (start at boot as a systemd user service) and the Gaming Mode card (Laptop screen / TV switch) with `linux/allow-gaming-switch.sh` (one polkit rule + one desktop unit). Ran only against a pretend `systemctl`.
 
 ## Next
 - Try the projects board on the real laptop (keep `vault-01` next to the Hub; set `boardOwner` in the Hub settings for GitHub links).
+- Try the Gaming Mode card on the real Bazzite: run `bash linux/allow-gaming-switch.sh` once on its keyboard, then tap Laptop screen. Not verified there: Plasma starting from a service on the NVIDIA laptop, and whether SELinux allows it.
+- On Bazzite the Diary, PR Plan and Projects board need `vault-01` cloned next to the Hub (or `vaultDir` / `diaryDir` / `prDir` set).
 - Power-mode chip in the top bar (Efficiency / Balanced / Performance, last chosen mode, tap to change) using a light `/api/pc/mode` route.
 - Owner, in GitHub: switch the default branch to `main`, then delete the old `claude/...` branches (the laptop follows the old one until then).
 - Licence: move to PolyForm Shield after showing the owner the change.
