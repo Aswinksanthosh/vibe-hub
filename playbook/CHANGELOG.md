@@ -1,5 +1,8 @@
 # Playbook changelog
 
+## 1.3.0
+- New `playbook/DESIGN-STANDARD.md` (phone-first floor checks and the "AI look" to avoid) and `playbook/BUILD-ROUTINE.md` (ask, spec, plan, build, test, review, ship). `AGENTS.md` rule 21 points to them; the self-check requires them.
+
 ## 1.2.0
 - The checklist (`todo.md`) is ONE plain list under `## To do`: no categories.
 - "Update the overview": how an AI refreshes `overview.md` (Next / Working fine / Done) in vault-01.

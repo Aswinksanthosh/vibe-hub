@@ -13,6 +13,7 @@ Tick each box honestly. Mark an item **checked** (you ran it), **read** (you loo
 - [ ] Tests pass. Note the count.
 - [ ] The README steps work word for word for a new person.
 - [ ] Anything that needs real hardware or a real service was tried on the real thing, or is listed as not tested.
+- [ ] Any page or UI passes `playbook/DESIGN-STANDARD.md` at 390 px wide (screenshots looked at, no sideways scroll, buttons not stretched, contrast and tap size measured).
 
 ## Failures are visible
 - [ ] No silent `catch {}` or ignored errors without a log or a message.

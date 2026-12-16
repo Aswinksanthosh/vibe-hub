@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const REQUIRED = [
   'AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'context.md', 'docs/HUB-NOTES.md',
-  'playbook/START.md', 'playbook/INTRO.md', 'playbook/VERSION', 'playbook/CHANGELOG.md', 'playbook/check.mjs',
+  'playbook/START.md', 'playbook/INTRO.md', 'playbook/DESIGN-STANDARD.md', 'playbook/BUILD-ROUTINE.md', 'playbook/VERSION', 'playbook/CHANGELOG.md', 'playbook/check.mjs',
   'playbook/interview/FLOW.md', 'playbook/interview/QUESTIONS.md', 'playbook/interview/BRIEF.template.md',
   'playbook/types/static-site.md', 'playbook/types/node-tool.md', 'playbook/types/python-tool.md', 'playbook/types/notes-guide.md',
   'playbook/templates/README.template.md', 'playbook/templates/context.template.md', 'playbook/templates/AGENTS.template.md',

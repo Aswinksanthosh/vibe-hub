@@ -59,7 +59,8 @@ This repository has two jobs:
 
 19. Before telling anyone to use a project, run `playbook/templates/HEALTH-CHECK.md` and `playbook/checklists/before-first-push.md`. Test on the real target (real phones and laptops), not only a desktop browser.
 20. Each project keeps its own "fix the vibe-coded mistakes" checklist inside `context.md`.
+21. Building or changing anything: follow `playbook/BUILD-ROUTINE.md` (ask, spec, plan, build, test, review, ship). Any page or UI: it must pass `playbook/DESIGN-STANDARD.md`, checked at phone width in a real browser.
 
 ## New repositories
 
-21. Defaults: public repo, private notes in the vault, licence per rule 18. You do NOT create the GitHub repository: give the owner the name, they create it, then you continue.
+22. Defaults: public repo, private notes in the vault, licence per rule 18. You do NOT create the GitHub repository: give the owner the name, they create it, then you continue.

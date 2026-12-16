@@ -5,6 +5,7 @@ The phone page (over Tailscale) that pulls GitHub changes onto the laptops, cont
 Rules: `AGENTS.md`. Feature details: `docs/HUB-NOTES.md`. Playbook entry: `playbook/START.md`.
 
 ## Recent changes
+- Playbook 1.3.0: `playbook/DESIGN-STANDARD.md` (phone-first floor checks, the AI look to avoid, how to check) and `playbook/BUILD-ROUTINE.md` (ask, spec, plan, build, test, review, ship); AGENTS.md rule 21; the self-check and the before-first-push checklist use them.
 - Checklist is ONE plain list now (`## To do` in `todo.md`): no category cards, no add-category form, no category choice in the item editor (`single: true` for the todo kind in `src/web/lists.js`; the Repos list keeps its groups). New files start with one `To do` section.
 - Intro & cross-chat persistent memory: shortened the one-line prompt in `playbook/INTRO.md` (and `src/intro.mjs` fallback) to `Read playbook/INTRO.md in {{HUB_URL}} and follow it.` and made `vault-01/overview.md` (`## Recent chats`) the single persistent memory file across all chats (no extra `memory.md`).
 - Intro for a new AI chat: updated the prompt in `playbook/INTRO.md` (and `src/intro.mjs`) so every new AI automatically reads `vault-01` (`overview.md`, `projects.md`, `todo.md`, `repos.md`) and asks short questions before acting.
