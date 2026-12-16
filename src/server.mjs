@@ -8,7 +8,7 @@
  *   POST /api/pull-all                    the same for every project, one after another
  */
 
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -16,6 +16,7 @@ import { isAllowedAddress } from './net.mjs'
 import { buildBoard } from './board.mjs'
 import { createDiary } from './diary.mjs'
 import { buildIntro } from './intro.mjs'
+import { overview, readList, saveList } from './lists.mjs'
 import { describe as describeProject, findProjects, pull } from './projects.mjs'
 import { APP_ORDER } from './services.mjs'
 import { cleanName, laptopName } from './config.mjs'
@@ -37,7 +38,8 @@ const FILES = {
   '/gaming.js': ['gaming.js', 'text/javascript; charset=utf-8'],
   '/everything.js': ['everything.js', 'text/javascript; charset=utf-8'],
   '/home.js': ['home.js', 'text/javascript; charset=utf-8'],
-  '/board.js': ['board.js', 'text/javascript; charset=utf-8'],
+  '/lists.js': ['lists.js', 'text/javascript; charset=utf-8'],
+  '/pm.js': ['pm.js', 'text/javascript; charset=utf-8'],
   '/header.js': ['header.js', 'text/javascript; charset=utf-8'],
   '/gate.js': ['gate.js', 'text/javascript; charset=utf-8'],
   '/pc-common.js': ['pc-common.js', 'text/javascript; charset=utf-8'],
@@ -59,6 +61,7 @@ const HEADERS = {
 }
 const MAX_BODY = 4096
 const MAX_CLIPBOARD = 16 * 1024 // text between the phone and the PC clipboard
+const MAX_LIST = 320 * 1024 // a whole checklist or repository list from the Project Manager tab
 const HUB_LINK_LABEL = 'Vibe Hub link'
 const SAME = process.platform === 'win32' ? (s) => s.toLowerCase() : (s) => s
 
@@ -160,7 +163,7 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
       const bearer = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1]
       const who = auth.verify(ip, bearer)
       if (!who.ok) return send(res, who.status, { error: who.error })
-      const body = await readBody(req, url.pathname === '/api/pc/clipboard' ? MAX_CLIPBOARD : MAX_BODY)
+      const body = await readBody(req, url.pathname === '/api/pc/clipboard' ? MAX_CLIPBOARD : url.pathname === '/api/lists/save' ? MAX_LIST : MAX_BODY)
       if (url.pathname.startsWith('/api/pc/')) {
         // The PC controls (formerly Remote PC): same page, same pairing. Its own PIN (if set) is checked inside.
         if (!pc) return send(res, 404, { error: 'The PC controls are not available here.' })
@@ -185,6 +188,20 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
           return send(res, 200, { forgot: n })
         }
         return send(res, 404, { error: 'Not found.' })
+      }
+      if (url.pathname === '/api/lists/get' || url.pathname === '/api/lists/save' || url.pathname === '/api/overview') {
+        // The Project Manager tab: the checklist and the repository list (two fixed files in the private vault) and the Overview numbers.
+        const vault = config.vaultDir || (selfDir ? join(dirname(selfDir), 'vault-01') : '')
+        if (!vault || !existsSync(vault)) return send(res, 404, { error: 'The private vault folder was not found on this laptop. Set "vaultDir" in the Hub settings.' })
+        try {
+          if (url.pathname === '/api/overview') return send(res, 200, overview(vault))
+          if (url.pathname === '/api/lists/get') return send(res, 200, readList(vault, String(body.kind)))
+          const r = await saveList({ vaultDir: vault, kind: String(body.kind), rev: body.rev, model: body.model })
+          if (r.conflict) return send(res, 409, { error: 'The list changed on the laptop (maybe an AI edited it). It was reloaded, so please redo your last change.', ...r })
+          return send(res, 200, r)
+        } catch (err) {
+          return send(res, 400, { error: String(err?.message ?? err).slice(0, 200) })
+        }
       }
       if (url.pathname === '/api/intro') {
         // The text to paste as the first message of a new AI chat: the one line (playbook/INTRO.md) and the last 48 hours of work. Read only.

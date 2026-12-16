@@ -227,3 +227,57 @@ button.loading::after { content: ''; position: absolute; inset: -2px; border-rad
 
 /* the intro text for a new AI chat (Project Manager tab) */
 .intro-text{margin:8px 0;padding:10px 12px;max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:.82rem/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--text);background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px}
+
+/* Project Manager: four small tabs, the Overview, and the two editable lists (Checklist, Repos) */
+.pmnav{display:flex;gap:6px;margin:0 0 12px}
+.pmnav button{flex:1 1 0;min-width:0;font:inherit;font-size:.9rem;font-weight:600;color:var(--dim);background:var(--card);border:1px solid var(--line);border-radius:var(--rb);min-height:42px;padding:4px 2px;cursor:pointer}
+.pmnav button[aria-selected="true"]{color:var(--text);border-color:var(--a);box-shadow:inset 0 -3px 0 var(--a)}
+.pmpanel .card{margin:0 0 12px}
+.ov-says p{margin:0 0 6px;font-size:1.02rem;line-height:1.45}
+.ov-says p:last-child{margin:0}
+.ov-h{margin:0 0 10px;font-size:1rem}
+.ov-bar{display:grid;grid-template-columns:78px 1fr 28px;align-items:center;gap:8px;margin:0 0 8px;font-size:.9rem}
+.ov-bar b{text-align:right}
+.ov-track{height:14px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.ov-track i{display:block;height:100%;border-radius:99px;transition:width .5s}
+.lane-Idea{background:#6aa9ff}.lane-Building{background:var(--warn)}.lane-Working{background:var(--ok)}.lane-Parked{background:#8b95a5}.lane-Unsorted{background:#b48cff}
+.ov-next{margin:0;padding-left:22px}
+.ov-next li{margin:0 0 8px;line-height:1.35}
+.ov-next small{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--dim);font-size:.75rem}
+.intro-card summary{cursor:pointer;font-weight:700}
+.lstatus{min-height:1.2em;margin:0 0 8px}
+.lstatus.bad{color:var(--bad)}
+.lcat-head{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.lcat-head h3{flex:1;margin:0;font-size:1.05rem;overflow-wrap:anywhere}
+.lcount{color:var(--dim);font-size:.85rem}
+.mini{font:inherit;min-width:36px;min-height:36px;padding:0 8px;border-radius:10px;background:transparent;border:1px solid var(--line);color:var(--text);cursor:pointer}
+.mini2{font:inherit;font-size:.85rem;min-height:38px;padding:0 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--text);cursor:pointer}
+.mini2.danger{border-color:var(--bad);color:#ffb4b0}
+.litems,.ldonelist{list-style:none;margin:0;padding:0}
+.litems{min-height:14px}
+.litems:empty{min-height:44px;border:1px dashed var(--line);border-radius:10px}
+.litems:empty::before{content:"Nothing here yet. Hold ⠿ on an item and drop it here.";display:block;padding:12px;color:var(--dim);font-size:.85rem}
+.litem{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.litem:first-child{border-top:0}
+.litem.dragging{background:rgba(255,138,61,.14);border-radius:10px;outline:2px solid var(--a)}
+.ldrag{font:inherit;min-width:32px;min-height:36px;padding:0;color:var(--dim);background:transparent;border:0;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.lcheck{flex:0 0 30px;width:30px;height:30px;margin-top:3px;border-radius:8px;border:2px solid var(--line);background:transparent;color:#06121c;font-size:1rem;line-height:1;cursor:pointer}
+.lcheck[aria-checked="true"]{background:var(--ok);border-color:var(--ok)}
+.ltxt{flex:1 1 140px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ltitle{font-weight:600;overflow-wrap:anywhere}
+.is-done .ltitle{text-decoration:line-through;color:var(--dim)}
+.lmeta{font-size:.75rem;color:var(--dim)}
+.lnote{font-size:.85rem;color:var(--dim);overflow-wrap:anywhere}
+.lmore summary{cursor:pointer;font-size:.8rem;color:var(--accent)}
+.lmore-text{margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.82rem;color:var(--dim)}
+.lgo{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;border-radius:10px;border:1px solid var(--line);color:var(--accent);text-decoration:none}
+.ldone{margin:8px 0 0}
+.ldone summary{cursor:pointer;color:var(--dim);font-size:.9rem}
+.ledit{flex:1 1 100%;display:flex;flex-direction:column;gap:8px;margin:4px 0 0;padding:10px;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px}
+.lfield{display:flex;flex-direction:column;gap:3px;font-size:.8rem;color:var(--dim)}
+.ledit input,.ledit textarea,.ledit select,.ladd input{font:inherit;font-size:16px;color:var(--text);background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px;width:100%}
+.lrow{display:flex;flex-wrap:wrap;gap:8px}
+.ladd{display:flex;gap:8px;margin:10px 0 0}
+.ladd input{flex:1}
+.lcatadd{margin:0 0 12px}
+@media (prefers-reduced-motion:reduce){.ov-track i{transition:none}}

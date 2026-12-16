@@ -35,7 +35,11 @@ function showApp(app) {
   document.body.classList.toggle('with-bottom', app === 'hub')
   if (app === 'pc') window.PCUI?.start()
   else window.PCUI?.stop()
-  if (app === 'pc' || app === 'board') openOnce(app)
+  if (app === 'pc' || app === 'board') {
+    const first = !tabsOpened.has(app)
+    openOnce(app)
+    if (app === 'board' && !first) window.PM?.shown()
+  }
 }
 
 function showTab(name) {

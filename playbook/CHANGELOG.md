@@ -1,5 +1,8 @@
 # Playbook changelog
 
+## 1.2.0
+- INTRO.md: how to add to the owner's checklist (`todo.md`) and repo list (`repos.md`) in vault-01.
+
 ## 1.1.0
 - New `playbook/INTRO.md`: what an AI reads and says it read at the start of every chat, the token-efficient mode, and the one line to paste. `AGENTS.md`, the project AGENTS template and the bring-up checklist point to it. The Hub's Project Manager tab shows the line with a Copy button and the last 48 hours of commit titles.
 

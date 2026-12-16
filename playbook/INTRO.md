@@ -27,6 +27,12 @@ Opened inside a project folder? That project's own `AGENTS.md` points here, so t
 - Prefer a small edit to rewriting a file. Run the tests that touch the change while working, the full suite before pushing.
 - Before a big read or a big build, say what it will cost and ask.
 
+## The owner's checklist and repo list
+
+- "Add this to the checklist" means: append an item to `todo.md` in vault-01. Put it under the best category heading (Try, Build next, Fix, Setup, Parked). Format: `- [ ] **Short title** — added YYYY-MM-DD`, then indented lines (two spaces and `- `) for the notes and links. Keep the title short; the long explanation goes in the indented notes.
+- "Add this repo" means: add `- [ ] **owner/name**` to `repos.md` under Editing or Other. Names only.
+- Edit only those two files, keep every other line as it is, commit them. The Hub's Project Manager tab shows and edits the same files, so never leave them half written.
+
 ## If the AI forgets
 
 The owner can paste: *"Re-read playbook/INTRO.md and tell me which rule you just skipped."*

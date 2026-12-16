@@ -5,6 +5,7 @@ The phone page (over Tailscale) that pulls GitHub changes onto the laptops, cont
 Rules: `AGENTS.md`. Feature details: `docs/HUB-NOTES.md`. Playbook entry: `playbook/START.md`.
 
 ## Recent changes
+- Project Manager tab rebuilt for the owner: Overview (sentences, status bars, next things), Checklist (`todo.md`), Repos (`repos.md`), Projects board. Lists live in vault-01, edited by hand (tick, edit, drag, move, delete with confirm) or by an AI; the Hub commits, never pushes. Details in docs/HUB-NOTES.md.
 - Intro for a new AI chat: `playbook/INTRO.md` (what the AI reads first, says it read, token-efficient mode) and a card at the top of the Project Manager tab with the one line to paste plus the last 48 hours of commit titles (`src/intro.mjs`, route `/api/intro`; the vault is left out). Project AGENTS template and the bring-up checklist point to it.
 - Now-playing bar: a title or artist that is too long for the bar now slides left (and back, with a pause at each end) instead of spilling out of the card; the slide carries on when the page redraws the bar.
 - Top bar on every page: laptop name, battery + plug and a power-mode chip (tap to pick Efficiency / Balanced / Performance). The Vibe Edit tab became **Project Manager** (the projects board inside the Hub). Vibe Edit's code moved into the `vibe-editing` repository (history kept; the old starter files sit in its `archive/`).
