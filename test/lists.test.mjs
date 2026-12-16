@@ -77,7 +77,7 @@ describe('the checklist and repository lists (todo.md, repos.md)', () => {
     writeFileSync(join(v, 'other.md'), 'changed but not staged by the Hub\n')
     const r = readList(v, 'todo')
     assert.equal(r.exists, false)
-    assert.deepEqual(r.model.cats.map((c) => c.name), ['Try', 'Build next', 'Fix', 'Setup', 'Parked'])
+    assert.deepEqual(r.model.cats.map((c) => c.name), ['To do'])
     r.model.cats[0].items.push({ done: false, title: 'First', meta: '', notes: [] })
     const s = await saveList({ vaultDir: v, kind: 'todo', rev: r.rev, model: r.model })
     assert.equal(s.committed, true)

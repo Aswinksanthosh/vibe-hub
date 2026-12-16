@@ -1,6 +1,7 @@
 # Playbook changelog
 
 ## 1.2.0
+- The checklist (`todo.md`) is ONE plain list under `## To do`: no categories.
 - "Update the overview": how an AI refreshes `overview.md` (Next / Working fine / Done) in vault-01.
 - INTRO.md: how to add to the owner's checklist (`todo.md`) and repo list (`repos.md`) in vault-01.
 

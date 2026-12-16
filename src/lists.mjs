@@ -17,7 +17,7 @@ import { join } from 'node:path'
 import { git } from './projects.mjs'
 
 export const KINDS = {
-  todo: { file: 'todo.md', head: '# Todo', cats: ['Try', 'Build next', 'Fix', 'Setup', 'Parked'], what: 'Todo list' },
+  todo: { file: 'todo.md', head: '# Todo', cats: ['To do'], what: 'Todo list' },
   repos: { file: 'repos.md', head: '# Repositories', cats: ['Editing', 'Other'], what: 'Repository list' },
 }
 export const LIMITS = { cats: 12, items: 400, title: 200, meta: 120, note: 400, notes: 40, cat: 60, text: 20, preface: 2000, bytes: 300_000 }

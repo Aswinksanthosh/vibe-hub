@@ -4,10 +4,12 @@
 // Every text is shown with textContent; the only link made is an http(s) address found in the item (or owner/name for a repository).
 const Lists = (() => {
   const KINDS = {
-    todo: { root: 'pm-todo', checks: true, placeholder: 'Add something to do…', addCat: 'Add a category' },
+    todo: { root: 'pm-todo', checks: true, single: true, placeholder: 'Add something to do…', addCat: 'Add a category' },
     repos: { root: 'pm-repos', checks: false, placeholder: 'Add owner/name…', addCat: 'Add a group' },
   }
   const state = {}
+  // one plain list (no category cards) while the file has just one section
+  const isSingle = (kind) => !!KINDS[kind].single && state[kind].model.cats.length === 1
   const h = (tag, cls, text) => {
     const e = document.createElement(tag)
     if (cls) e.className = cls
@@ -104,7 +106,7 @@ const Lists = (() => {
     root.append(h('p', 'lstatus hint small-hint'))
     if (keepStatus) setStatus(kind, oldText, oldBad)
     st.model.cats.forEach((cat, ci) => root.append(catCard(kind, cat, ci)))
-    root.append(addCatForm(kind))
+    if (!isSingle(kind)) root.append(addCatForm(kind))
   }
 
   function catCard(kind, cat, ci) {
@@ -113,18 +115,20 @@ const Lists = (() => {
     const card = h('section', 'card lcat')
     const open = spec.checks ? cat.items.filter((i) => !i.done) : cat.items
     const done = spec.checks ? cat.items.filter((i) => i.done) : []
-    const head = h('div', 'lcat-head')
-    head.append(h('h3', '', cat.name), h('span', 'lcount', spec.checks ? `${done.length} / ${cat.items.length}` : String(cat.items.length)))
-    const pen = h('button', 'mini', '✎')
-    pen.type = 'button'
-    pen.setAttribute('aria-label', `Edit the category ${cat.name}`)
-    head.append(pen)
-    card.append(head)
-    const catForm = catEditor(kind, ci)
-    catForm.hidden = true
-    pen.addEventListener('click', () => (catForm.hidden = !catForm.hidden))
-    card.append(catForm)
-    for (const t of cat.text) card.append(h('p', 'hint small-hint', plain(t)))
+    if (!isSingle(kind)) {
+      const head = h('div', 'lcat-head')
+      head.append(h('h3', '', cat.name), h('span', 'lcount', spec.checks ? `${done.length} / ${cat.items.length}` : String(cat.items.length)))
+      const pen = h('button', 'mini', '✎')
+      pen.type = 'button'
+      pen.setAttribute('aria-label', `Edit the category ${cat.name}`)
+      head.append(pen)
+      card.append(head)
+      const catForm = catEditor(kind, ci)
+      catForm.hidden = true
+      pen.addEventListener('click', () => (catForm.hidden = !catForm.hidden))
+      card.append(catForm)
+      for (const t of cat.text) card.append(h('p', 'hint small-hint', plain(t)))
+    }
     const ul = h('ul', 'litems')
     for (const it of open) ul.append(itemEl(kind, ci, it, false))
     card.append(ul)
@@ -245,7 +249,7 @@ const Lists = (() => {
       o.selected = k === ci
       where.append(o)
     })
-    f.append(field('Title', title), field('Notes (one per line)', notes), field('Small label (a date or a tag)', meta), field('Category', where))
+    f.append(field('Title', title), field('Notes (one per line)', notes), field('Small label (a date or a tag)', meta), ...(isSingle(kind) ? [] : [field('Category', where)]))
     const row = h('div', 'lrow')
     const save = h('button', 'primary', 'Save')
     save.type = 'submit'

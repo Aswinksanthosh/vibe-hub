@@ -36,7 +36,7 @@ Typing or speaking by hand? Just say: *"Read INTRO.md from vibe-hub."* Opened in
 
 ## The owner's checklist and repo list
 
-- "Add this to the checklist" means: append an item to `todo.md` in vault-01. Put it under the best category heading (Try, Build next, Fix, Setup, Parked). Format: `- [ ] **Short title** — added YYYY-MM-DD`, then indented lines (two spaces and `- `) for the notes and links. Keep the title short; the long explanation goes in the indented notes.
+- "Add this to the checklist" means: append an item to `todo.md` in vault-01. Put it at the top of the single `## To do` section (the owner wants ONE plain list, no categories; if the file still has several sections, merge them into one). Format: `- [ ] **Short title** — added YYYY-MM-DD`, then indented lines (two spaces and `- `) for the notes and links. Keep the title short; the long explanation goes in the indented notes.
 - "Add this repo" means: add `- [ ] **owner/name**` to `repos.md` under Editing or Other. Names only.
 - "Update the overview" means: rewrite `overview.md` in vault-01 from the projects' `context.md` files, `projects.md`, `todo.md`, and `repos.md`. Keep `## Next`, `## Working fine`, `## Done` (at most 8 short lines each), `## Recommendation` (**1 to 3 short sentences max**, saying what to start right now and what can wait), and `## Recent chats` (up to 8 short dated lines), plus `Updated: YYYY-MM-DD` under the title. Say only what you checked; do not list a feature as working if it was not tried. The Hub shows `## Recommendation` on the Project Manager's Recommendation tab.
 - Edit only those files, keep every other line as it is, commit them. The Hub's Project Manager tab shows and edits the same files, so never leave them half written.
