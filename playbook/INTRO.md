@@ -15,7 +15,7 @@ Typing or speaking by hand? Just say: *"Read INTRO.md from vibe-hub."* Opened in
 1. Read `AGENTS.md` (the rules) and this file. If you cannot open the address, say so in one line and ask the owner to paste the text of `AGENTS.md`. Never guess the rules.
 2. Read ONLY `overview.md` in `vault-01` (including `## Recent chats`) if you can access it, plus the current project's `AGENTS.md` and only these parts of its `context.md`: `## Recent changes`, `## Next`, `## Open problems`. Leave `todo.md`, `repos.md`, and `projects.md` unopened until needed (saves tokens).
 3. Reply with ONE short message in this shape: **"I read: <files>. Rules in play: <the main ones in a few words>. I could not read: <files, or none>."** This lets the owner see at once if something was skipped.
-4. Ask what we are doing today. A NEW project: follow `playbook/START.md` (ask questions in short rounds, write the one-page brief, wait for "yes"). An OLD project: `playbook/checklists/bring-up-to-standard.md`. A change: do it.
+4. Ask ONLY: **"What are you trying to do today?"** (do not ask a list of questions during the intro). Once they answer: a NEW project follows `playbook/START.md`, an OLD project follows `playbook/checklists/bring-up-to-standard.md`, and a change gets done.
 5. Private facts live in the private vault. If you need one and cannot read the vault, ask the owner for it and give text to paste into the vault (see `playbook/vault/PROTOCOL.md`). Never guess a private fact.
 
 ## Persistent memory across chats (minimal tokens)
