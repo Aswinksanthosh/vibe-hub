@@ -281,3 +281,11 @@ button.loading::after { content: ''; position: absolute; inset: -2px; border-rad
 .ladd input{flex:1}
 .lcatadd{margin:0 0 12px}
 @media (prefers-reduced-motion:reduce){.ov-track i{transition:none}}
+/* Lists: the Hub's general ".card button{width:100%}" must not stretch these small buttons. */
+.hubtab .lcat button,.hubtab .lcatadd button,.hubtab .ladd button,.hubtab .ledit button{width:auto;flex:0 0 auto;min-height:36px;padding:0 10px}
+.hubtab .lcat button.ldrag{width:32px;min-width:32px;min-height:36px;padding:0;background:transparent;border:0}
+.hubtab .lcat button.lcheck{width:30px;min-width:30px;min-height:30px;padding:0}
+.hubtab .lcat button.mini{min-width:36px;padding:0 8px}
+.hubtab .lcat button.mini2,.hubtab .ledit button.mini2{min-height:38px;padding:0 12px}
+.hubtab .lcat summary{min-height:32px;display:flex;align-items:center}
+.lcat-head h3{min-width:0}

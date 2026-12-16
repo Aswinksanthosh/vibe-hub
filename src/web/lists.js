@@ -5,7 +5,7 @@
 const Lists = (() => {
   const KINDS = {
     todo: { root: 'pm-todo', checks: true, placeholder: 'Add something to do…', addCat: 'Add a category' },
-    repos: { root: 'pm-repos', checks: false, placeholder: 'Add a repository, like owner/name…', addCat: 'Add a group' },
+    repos: { root: 'pm-repos', checks: false, placeholder: 'Add owner/name…', addCat: 'Add a group' },
   }
   const state = {}
   const h = (tag, cls, text) => {
