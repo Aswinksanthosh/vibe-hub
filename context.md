@@ -5,6 +5,7 @@ The phone page (over Tailscale) that pulls GitHub changes onto the laptops, cont
 Rules: `AGENTS.md`. Feature details: `docs/HUB-NOTES.md`. Playbook entry: `playbook/START.md`.
 
 ## Recent changes
+- Top bar on every page: laptop name, battery + plug and a power-mode chip (tap to pick Efficiency / Balanced / Performance). The Vibe Edit tab became **Project Manager** (the projects board inside the Hub). Vibe Edit's code moved into the `vibe-editing` repository (history kept; the old starter files sit in its `archive/`).
 - Projects board built live inside the Hub (Code > Services > Open Projects board): reads the vault's `projects.md` and each project's `context.md` every time it is opened.
 - Rules and templates moved in from the old `project-manager` repo: `AGENTS.md` (one rule file for every AI), `playbook/`, and the long Hub notes moved to `docs/HUB-NOTES.md`.
 - Console Clear button, Gaming Mode card (Laptop screen / TV switch), Boot menu (rEFInd) switch, copy buttons in the Console.

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // A pretend laptop, to look at the whole hub on any computer (nothing real is done):   node bin/demo.mjs [port] [theme] [name]
-import { mkdirSync, mkdtempSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createAuth } from '../src/auth.mjs'
@@ -23,7 +23,11 @@ const info = {
   apps: ['Discord', 'Spotify', 'Chrome', 'OBS Studio'], volume: { level: 42, muted: false }, mode: 'balanced',
   steam: { user: 'DemoPlayer', playing: '', id: '1', avatar: false, accounts: [{ id: '1', name: 'DemoPlayer' }, { id: '2', name: 'Second Account' }] },
 }
-const actions = { info: async () => info, run: async (a, arg) => `Demo: ${a}${arg ? ` (${arg})` : ''}. Nothing was really done.`, avatar: async () => null, gameArt: async () => null }
+const actions = { info: async () => info, run: async (a, arg) => {
+    if (/^mode_(saver|balanced|gaming)$/.test(a)) info.mode = a.slice(5)
+    return `Demo: ${a}${arg ? ` (${arg})` : ''}. Nothing was really done.`
+  },
+  header: async () => ({ name: info.name, battery: { percent: 82, onBattery: false }, mode: info.mode }), avatar: async () => null, gameArt: async () => null }
 const pin = createPin({ file: join(dir, 'pin.json') })
 const pcConfig = { allow: ['loopback'] }
 const settings = createSettings({ file: join(dir, 'pc-config.json'), appsFile: join(dir, 'apps.json'), config: pcConfig, pin, run: async () => ({ ok: true, out: '' }), platform: 'linux', version: 'demo' })
@@ -34,6 +38,20 @@ const services = {
   setStartup: async (id, on) => ({ ok: true, enabled: on, message: `Demo: ${id} ${on ? 'will' : 'will not'} start with the laptop.` }),
   restartMany: async (ids) => ({ results: ids.map((id) => ({ id, ok: true, message: 'Demo.' })), selfRestart: false }),
 }
-const config = normalizeConfig({ root, allow: ['loopback'], name: process.argv[4] || 'ROG', theme: process.argv[3] || 'auto' })
+// a pretend private list, so the Project Manager tab has something to show (nothing real)
+const vault = join(dir, 'vault-01')
+mkdirSync(vault)
+writeFileSync(join(vault, 'projects.md'), `# projects (pretend)
+
+| Project | Repo | Type | Visibility | Status | Licence today | Move to Shield? | Backup |
+|---|---|---|---|---|---|---|---|
+| Demo Site | demo-site | static site | public | live, used every week | MIT | yes | GitHub |
+| Phone Remote | phone-remote | node tool | public | working | check | yes | GitHub |
+| Dream App | dream-app | python tool | private | [idea] only a sketch | none | optional | none yet |
+
+## Open items
+- Try the playbook with a tiny trial project.
+`)
+const config = normalizeConfig({ root, allow: ['loopback'], name: process.argv[4] || 'ROG', theme: process.argv[3] || 'auto', vaultDir: vault })
 const server = createHub({ config, auth, pc, services, links: createLinks({ file: join(dir, 'links.json') }), saveSettings: (p) => Object.assign(config, p), editAuth: createAuth({ file: join(dir, 'edit.json') }), pairing: () => ({ url: 'http://100.0.0.1/?k=demo', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#000"/></svg>' }) })
 server.listen(port, '127.0.0.1', () => console.log(`Demo running. Open: http://127.0.0.1:${port}/?k=${key}`))

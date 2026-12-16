@@ -151,7 +151,7 @@ body.admin .hubtab .seg button#cmode-admin[aria-pressed="true"]{border-color:var
 .hubtab .card > .top{margin-bottom:10px}
 
 /* Vibe Edit, shown inside the page */
-.hubtab #edit-frame{display:block;width:100%;height:calc(100vh - 150px);height:calc(100dvh - 150px);min-height:420px;border:1px solid var(--line);border-radius:var(--rt);background:rgba(0,0,0,.25)}
+.hubtab #board-frame{display:block;width:100%;height:calc(100vh - 150px);height:calc(100dvh - 150px);min-height:420px;border:1px solid var(--line);border-radius:var(--rt);background:rgba(0,0,0,.25)}
 
 /* ---- off until it is known to work: dim and grey, then a slow, soft light-up ---- */
 .gate{position:relative;overflow:hidden;transition:opacity 1.4s cubic-bezier(.22,1,.36,1),filter 1.4s cubic-bezier(.22,1,.36,1),transform 1.4s cubic-bezier(.22,1,.36,1),border-color 1.4s,background-color 1.4s}
@@ -214,3 +214,13 @@ button.loading::after { content: ''; position: absolute; inset: -2px; border-rad
 .hubtab .startsw{display:flex; align-items:center; gap:10px; margin:6px 0 4px; color:var(--dim); font-size:.9rem;}
 .hubtab .startsw input,.hubtab input.pick{width:22px; height:22px; accent-color:var(--accent); flex:none;}
 .hubtab .card .top input.pick{margin-right:8px;}
+
+/* thin row under the laptop name: battery + plug, and the power-mode chip with its small menu */
+.hstat{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-2px 0 8px;font-size:.85rem;color:var(--dim)}
+.hstat .hbat.low{color:var(--bad);font-weight:700}
+.hchip{font:inherit;font-size:.82rem;min-height:30px;padding:0 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--text);cursor:pointer;transition:transform .12s,border-color .12s}
+.hchip:active{transform:scale(.96)}
+.hchip[aria-expanded="true"]{border-color:var(--a)}
+.hmenu{position:absolute;z-index:30;top:34px;right:0;display:flex;flex-direction:column;gap:4px;min-width:170px;padding:6px;background:var(--bg);border:1px solid var(--line);border-radius:var(--rb);box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.hmenu button{font:inherit;text-align:left;min-height:42px;padding:0 12px;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.hmenu button[aria-pressed="true"]{background:var(--a);border-color:var(--a);color:#06121c}

@@ -77,7 +77,8 @@ export function createDiary({ dir, auth, base = '/diary', cookie = 'vhd', label 
       }
       if (made.error) return text(res, 404, made.error) || true
       const body = Buffer.from(made.html, 'utf8')
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': body.length, ...setCookie, ...HEAD })
+      // a built page may be shown inside the hub's own page and nowhere else
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': body.length, ...setCookie, ...HEAD, 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'self'" })
       res.end(body)
       return true
     }

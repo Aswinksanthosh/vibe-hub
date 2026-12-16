@@ -811,3 +811,15 @@ test('the Bluetooth list asks Windows about all paired devices in ONE call (a ca
   assert.match(BT_LIST, /83DA6326/)
   assert.match(BT_LIST, /104EA319/)
 })
+
+test('header: name, battery and the last chosen power mode, light enough for the top bar of every page', async (t) => {
+  const { actions } = lab(t, { ps: { 'Win32_Battery': '63|1\n' } })
+  const h = await actions.header()
+  assert.equal(typeof h.name, 'string')
+  assert.deepEqual(h.battery, { percent: 63, onBattery: true })
+  assert.equal(h.mode, '', 'no mode chosen yet: the chip says "Power mode"')
+  const desktop = lab(t, { ps: { 'Win32_Battery': '' } })
+  assert.equal((await desktop.actions.header()).battery, null, 'a PC without a battery shows no battery')
+  const linux = lab(t, { platform: 'linux' })
+  assert.equal((await linux.actions.header()).battery, null, 'not Windows: nothing asked from PowerShell')
+})

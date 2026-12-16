@@ -48,13 +48,14 @@ describe('the page', () => {
     assert.deepEqual(missing, [])
   })
   test('the top menu (programs), the bottom bar (hub sections) and the parts of the Code page match their panels', () => {
-    for (const a of ['hub', 'pc', 'edit']) assert.match(html, new RegExp(`data-app="${a}"`))
+    for (const a of ['hub', 'pc', 'board']) assert.match(html, new RegExp(`data-app="${a}"`))
     for (const t of ['code', 'away', 'settings']) {
       assert.match(html, new RegExp(`data-tab="${t}"`))
       assert.match(html, new RegExp(`id="tab-${t}"`))
     }
     assert.match(html, /id="tab-pc"/)
-    assert.match(html, /id="tab-edit"/)
+    assert.match(html, /id="tab-board"/)
+    assert.match(html, /id="hstat"/, 'the thin row with battery and power mode is on every page')
     assert.doesNotMatch(html, /data-tab="home"|id="tab-home"/, 'there is no Home page any more')
     for (const s of ['projects', 'services', 'console']) {
       assert.match(html, new RegExp(`data-sub="${s}"`))
@@ -74,7 +75,7 @@ describe('the page', () => {
   test('the page may show Vibe Edit in a frame (its port only) and may not be framed itself', async () => {
     const res = await fetch(`http://127.0.0.1:${port}/`)
     const csp = res.headers.get('content-security-policy')
-    assert.match(csp, /frame-src http:\/\/\*:8802(;|$)/)
+    assert.match(csp, /frame-src 'self' http:\/\/\*:8802(;|$)/)
     assert.match(csp, /frame-ancestors 'none'/)
   })
 })

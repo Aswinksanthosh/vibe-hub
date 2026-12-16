@@ -1,7 +1,7 @@
 'use strict'
-// Two menus. The TOP menu picks the program: Vibe Hub, Remote PC or Vibe Edit. The BOTTOM bar (only for Vibe Hub) picks its section:
+// Two menus. The TOP menu picks the program: Vibe Hub, Remote PC or Project Manager. The BOTTOM bar (only for Vibe Hub) picks its section:
 // Code, Away or Settings; Code has three parts (Projects, Services, Console). A page's loader runs the first time it opens.
-// Names for showTab: code, away, settings, projects, services, console, pc, edit ("home" is the old name of code).
+// Names for showTab: code, away, settings, projects, services, console, pc, board ("home" is the old name of code).
 const tabLoaders = new Map()
 const tabsOpened = new Set()
 const HUB_TABS = ['code', 'away', 'settings']
@@ -29,19 +29,19 @@ function showSub(name) {
 function showApp(app) {
   document.querySelectorAll('[data-app]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.app === app)))
   document.getElementById('tab-pc').hidden = app !== 'pc'
-  document.getElementById('tab-edit').hidden = app !== 'edit'
+  document.getElementById('tab-board').hidden = app !== 'board'
   for (const t of HUB_TABS) document.getElementById(`tab-${t}`).hidden = app !== 'hub' || t !== lastHub
   document.getElementById('bottombar').hidden = app !== 'hub'
   document.body.classList.toggle('with-bottom', app === 'hub')
   if (app === 'pc') window.PCUI?.start()
   else window.PCUI?.stop()
-  if (app === 'pc' || app === 'edit') openOnce(app)
+  if (app === 'pc' || app === 'board') openOnce(app)
 }
 
 function showTab(name) {
   if (name === 'home') name = 'code'
   let remember = name
-  if (name === 'pc' || name === 'edit') showApp(name)
+  if (name === 'pc' || name === 'board') showApp(name)
   else {
     let sub = ''
     if (SUBS.includes(name)) {
@@ -77,7 +77,7 @@ document.querySelectorAll('[data-app]').forEach((b) =>
 // Wait until every script has registered its page; a link ending in #services opens it, otherwise the page you were on last time.
 document.addEventListener('DOMContentLoaded', () => {
   let want = location.hash.slice(1)
-  const known = (n) => ['pc', 'edit', 'home', ...HUB_TABS, ...SUBS].includes(n)
+  const known = (n) => ['pc', 'board', 'home', ...HUB_TABS, ...SUBS].includes(n)
   if (!known(want)) {
     try {
       want = localStorage.getItem('hub-tab') || 'code'

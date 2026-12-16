@@ -825,6 +825,8 @@ export function createActions({
       const d = await discoverGames()
       return { files: d.files, steam: d.steam, otherDrives: d.otherDrives, added: d.added, total: d.list.length }
     },
+    /** A light answer for the top bar of every page: this laptop's name, its battery (asked at most every 30 s) and the power mode chosen last. */
+    header: async () => ({ name: hostname(), battery: await Promise.resolve(laptopBattery()).catch(() => null), mode: readMode() }),
     /** The windows open on this PC (for the page's Windows list). */
     windows: windowsFeature.list,
     clipboardSet: clipboard.set,

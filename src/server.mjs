@@ -36,7 +36,8 @@ const FILES = {
   '/gaming.js': ['gaming.js', 'text/javascript; charset=utf-8'],
   '/everything.js': ['everything.js', 'text/javascript; charset=utf-8'],
   '/home.js': ['home.js', 'text/javascript; charset=utf-8'],
-  '/edit.js': ['edit.js', 'text/javascript; charset=utf-8'],
+  '/board.js': ['board.js', 'text/javascript; charset=utf-8'],
+  '/header.js': ['header.js', 'text/javascript; charset=utf-8'],
   '/gate.js': ['gate.js', 'text/javascript; charset=utf-8'],
   '/pc-common.js': ['pc-common.js', 'text/javascript; charset=utf-8'],
   '/pc.js': ['pc.js', 'text/javascript; charset=utf-8'],
@@ -47,8 +48,8 @@ const FILES = {
   '/icon-512.png': ['icon-512.png', 'image/png'],
   '/apple-touch-icon.png': ['apple-touch-icon.png', 'image/png'],
 }
-// Vibe Edit (its own port on this laptop) may be shown inside the page; nothing else may be framed, and nobody may frame the hub.
-export const cspFor = (editPort) => `default-src 'self'; img-src 'self' data: blob:; frame-src http://*:${Number(editPort) || 8802}; frame-ancestors 'none'`
+// The projects board (this hub's own /board/) and Vibe Edit (its own port on this laptop) may be shown inside the page; nothing else may be framed, and nobody may frame the hub.
+export const cspFor = (editPort) => `default-src 'self'; img-src 'self' data: blob:; frame-src 'self' http://*:${Number(editPort) || 8802}; frame-ancestors 'none'`
 const HEADERS = {
   'Content-Security-Policy': cspFor(8802),
   'X-Content-Type-Options': 'nosniff',
@@ -201,6 +202,7 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
           away: !away ? { ok: false, reason: 'Away mode is not available here.' } : win ? yes : { ok: false, reason: 'Away mode needs the Windows laptop.' },
           pc: !pc ? { ok: false, reason: 'The PC controls are switched off on this laptop.' } : pc.control ? yes : { ok: false, reason: 'The PC controls need Windows.' },
           edit: prog('vibeedit', 'Vibe Edit'),
+          board: yes,
           tv: prog('remotetv', 'Remote TV'),
         }
         return send(res, 200, { items })

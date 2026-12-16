@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
+import { createServer } from 'node:http'
 import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 import { createAuth } from '../src/auth.mjs'
 import { normalizeConfig } from '../src/config.mjs'
-import { fileFor } from '../src/diary.mjs'
+import { createDiary, fileFor } from '../src/diary.mjs'
 import { createHub } from '../src/server.mjs'
 
 describe('the diary app served from the laptop', () => {
@@ -75,4 +76,18 @@ describe('the diary app served from the laptop', () => {
   test('the hub keeps working beside it', async () => {
     assert.equal((await get('/health')).status, 200)
   })
+})
+
+test('a built page (the projects board) may be framed by this hub only', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dp-'))
+  const auth = createAuth({ file: join(dir, 'p.json') })
+  const k = auth.add('x').key
+  const d = createDiary({ dir: '', auth, base: '/page', cookie: 'tp', label: 'Test', what: 'test page', page: () => ({ html: '<!doctype html><p>hi</p>' }) })
+  const s = createServer((req, res) => d.handle(req, res, new URL(req.url, 'http://x'), '127.0.0.1') || res.end('no'))
+  await new Promise((r) => s.listen(0, '127.0.0.1', r))
+  const res = await fetch(`http://127.0.0.1:${s.address().port}/page/?k=${k}`)
+  assert.equal(res.status, 200)
+  assert.match(res.headers.get('content-security-policy'), /frame-ancestors 'self'/)
+  assert.match(res.headers.get('content-security-policy'), /default-src 'none'/)
+  s.close()
 })

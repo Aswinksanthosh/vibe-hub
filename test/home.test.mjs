@@ -151,10 +151,11 @@ describe('home routes', () => {
     assert.match(items.pc.reason, /switched off/)
     assert.equal(items.console.ok, true)
   })
-  test('the page has the top menu, the Vibe Edit page and the theme sheet', async () => {
+  test('the page has the top menu, the Project Manager page and the theme sheet', async () => {
     const html = await (await fetch(`http://127.0.0.1:${port}/`)).text()
-    assert.match(html, /data-app="edit"/)
+    assert.match(html, /data-app="board"/)
     assert.match(html, /theme\.css/)
-    assert.equal((await fetch(`http://127.0.0.1:${port}/edit.js`)).status, 200)
+    assert.equal((await fetch(`http://127.0.0.1:${port}/board.js`)).status, 200)
+    assert.equal((await fetch(`http://127.0.0.1:${port}/header.js`)).status, 200)
   })
 })

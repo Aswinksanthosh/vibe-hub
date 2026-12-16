@@ -183,6 +183,15 @@ export function createPcApi({ auth, pin = null, settings = null, pairing = null,
     }
     if (pin?.isSet() && !unlocked(xUnlock, who.id)) return json(res, 401, { error: 'Enter your PIN.', code: 'pin' })
 
+    if (path === '/api/header') {
+      // Name, battery and power mode for the top bar (nothing private: no PowerShell is started here except the battery check, cached for 30 s).
+      if (!actions?.header) return json(res, 404, { error: 'Not available here.' })
+      try {
+        return json(res, 200, await actions.header())
+      } catch (err) {
+        return json(res, 502, { error: String(err?.message ?? err).slice(0, 200) })
+      }
+    }
     if (path === '/api/windows') {
       // The windows open on this PC (titles can be private, so only a paired phone, and its PIN if one is set, may see them).
       if (!actions?.windows) return json(res, 404, { error: 'Windows are not available here.' })
