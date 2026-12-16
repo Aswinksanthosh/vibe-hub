@@ -5,6 +5,7 @@ The phone page (over Tailscale) that pulls GitHub changes onto the laptops, cont
 Rules: `AGENTS.md`. Feature details: `docs/HUB-NOTES.md`. Playbook entry: `playbook/START.md`.
 
 ## Recent changes
+- Now-playing bar: a title or artist that is too long for the bar now slides left (and back, with a pause at each end) instead of spilling out of the card; the slide carries on when the page redraws the bar.
 - Top bar on every page: laptop name, battery + plug and a power-mode chip (tap to pick Efficiency / Balanced / Performance). The Vibe Edit tab became **Project Manager** (the projects board inside the Hub). Vibe Edit's code moved into the `vibe-editing` repository (history kept; the old starter files sit in its `archive/`).
 - Projects board built live inside the Hub (Code > Services > Open Projects board): reads the vault's `projects.md` and each project's `context.md` every time it is opened.
 - Projects board is easier to read: columns Working, Building, Idea, a small bar chart per project (changes per week for the last 8 weeks, read from each project's Git history on the laptop), and old projects (parked, or no change for 60 days) folded into a closed "Show old projects" list.

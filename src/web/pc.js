@@ -17,6 +17,49 @@ function nowPos() {
   const m = nowState.media
   return m ? Math.min(m.end || 0, m.pos + (m.playing ? (Date.now() - nowState.at) / 1000 : 0)) : 0
 }
+// A song title or artist that is too long for the bar slides to the left (and back, with a short pause at each end) instead of being cut off.
+// The text stays in one inner span; the box measures it again whenever the bar changes size (phone turned, bar shown).
+function marqueeLine(cls, text) {
+  const box = el('div', cls)
+  box.append(el('span', 'nowin', text))
+  return box
+}
+const watchedRows = new WeakSet()
+// The page redraws this bar every few seconds, which would send a sliding title back to its start. So each line remembers when its slide began
+// and a redrawn line starts that far into the same movement (a negative animation-delay).
+const slideStart = new Map()
+function fitMarquee(row) {
+  for (const box of row.querySelectorAll('.nowtitle, .nowartist')) {
+    const inner = box.firstChild
+    const over = inner.scrollWidth - box.clientWidth
+    if (over <= 2) {
+      box.classList.remove('scroll')
+      continue
+    }
+    // only (re)start the slide when the distance really changed, so the clock ticking does not send it back to the start
+    const shift = -over + 'px'
+    if (box.classList.contains('scroll') && box.style.getPropertyValue('--shift') === shift) continue
+    const id = box.className.split(' ')[0] + '|' + inner.textContent
+    if (!slideStart.has(id)) {
+      if (slideStart.size > 6) slideStart.clear()
+      slideStart.set(id, performance.now())
+    }
+    const dur = Math.max(7, over / 22 + 4)
+    box.style.setProperty('--shift', shift)
+    box.style.setProperty('--dur', dur + 's')
+    box.style.setProperty('--delay', -(((performance.now() - slideStart.get(id)) / 1000) % (2 * dur)) + 's')
+    box.classList.remove('scroll')
+    void box.offsetWidth
+    box.classList.add('scroll')
+  }
+}
+function watchMarquee(row) {
+  requestAnimationFrame(() => fitMarquee(row))
+  if (watchedRows.has(row) || typeof ResizeObserver === 'undefined') return
+  watchedRows.add(row)
+  new ResizeObserver(() => fitMarquee(row)).observe(row)
+}
+
 function drawNow() {
   const row = document.querySelector('.nowrow')
   if (!row) return
@@ -34,7 +77,7 @@ function drawNow() {
     const art = el('div', 'nowart')
     art.append(icon('note'))
     const txt = el('div', 'nowtxt')
-    txt.append(el('div', 'nowtitle', m.title), el('div', 'nowartist', m.artist))
+    txt.append(marqueeLine('nowtitle', m.title), marqueeLine('nowartist', m.artist))
     const prog = el('div', 'nowprog')
     const meter = el('div', 'nowmeter')
     meter.setAttribute('role', 'progressbar')
@@ -43,6 +86,7 @@ function drawNow() {
     prog.append(el('span', 'nowt1', '0:00'), meter, el('span', 'nowt2', '0:00'))
     txt.append(prog)
     row.append(art, txt)
+    watchMarquee(row)
   }
   row.classList.toggle('playing', m.playing)
   const art = row.querySelector('.nowart')
