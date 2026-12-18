@@ -12,7 +12,11 @@ function gPaint(s) {
   $('hgtv').hidden = !oneTap
   $('hgstop').hidden = oneTap
   $('hgstart').hidden = oneTap
-  $('hgstate').textContent = s.desktop?.active ? 'The desktop is running on the laptop screen.' : s.active ? 'Gaming Mode is running (it shows on the TV).' : `Gaming Mode is stopped (${s.state}).`
+  // sddm is also "active" when the login screen started a desktop, so go by what is really on screen.
+  $('hgstate').textContent = s.desktop?.active ? 'The desktop is running on the laptop screen.' : s.active && s.session === 'desktop' ? 'A desktop is open, started by the login screen (Steam big screen may be hidden behind it).' : s.active ? 'Gaming Mode is running (it shows on the TV).' : `Gaming Mode is stopped (${s.state}).`
+  $('hgautorow').hidden = !oneTap
+  $('hgauto').checked = !!s.auto?.on
+  $('hgautonote').textContent = !oneTap ? '' : s.auto?.note ? s.auto.note : s.auto?.on ? 'On: checks every 10 seconds. At most 2 switches per start, and it stops itself after a problem.' : 'Off. Needs the one-tap desktop (run the setup script once).'
   $('hglaptop').disabled = !!s.desktop?.active
   $('hgtv').disabled = !!s.active
   $('hgstop').disabled = !s.active
@@ -47,3 +51,18 @@ async function gChange(verb) {
 }
 
 for (const [id, verb] of [['hglaptop', 'laptop'], ['hgtv', 'tv'], ['hgstop', 'stop'], ['hgstart', 'start']]) $(id).addEventListener('click', () => gChange(verb))
+
+$('hgauto').addEventListener('change', async () => {
+  const on = $('hgauto').checked
+  if (on && !confirm('Switch by itself? When a desktop opens from the login screen, the screen goes black for about 10 seconds and the desktop starts again on the laptop screen. Save your work first. Gaming Mode on the TV stays as it is (it pauses 10 minutes after you start it here).')) {
+    $('hgauto').checked = false
+    return
+  }
+  try {
+    gPaint(await api('/api/gaming/auto', { on }))
+    gSay(on ? 'Automatic switch is on.' : 'Automatic switch is off.')
+  } catch (err) {
+    gSay(err.message, true)
+    loadGaming().catch(() => {})
+  }
+})

@@ -37,3 +37,5 @@ Rules: `AGENTS.md`. Feature details: `docs/HUB-NOTES.md`. Playbook entry: `playb
 - No silent `catch {}` that hides a real error.
 - No secrets, personal data, IP addresses or device IDs in the repo or its history.
 - Every phone-supplied value is picked from a fixed list, never used as a path or command.
+
+- Gaming Mode card: automatic switch to the laptop screen (off by default, see docs/HUB-NOTES.md). Untested on the real laptop.

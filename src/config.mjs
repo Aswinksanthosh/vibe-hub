@@ -18,6 +18,7 @@ export const defaults = () => ({
   diaryDir: '', // the folder that holds the diary app (its index.html); empty = vault-01/diary-app next to this hub
   vaultDir: '', // the private vault folder (it holds projects.md for the projects board); empty = vault-01 next to this hub
   boardOwner: '', // your GitHub user name, only to add "Open on GitHub" links to the projects board (letters, digits, hyphens)
+  autoLaptop: false, // Bazzite: when the desktop opens (started by the login screen), switch by itself to the one-tap desktop on the laptop screen (Settings card)
   servicePorts: {}, // only if a program uses another port, e.g. { "remotetv": 8793 }
 })
 
@@ -45,6 +46,7 @@ export function normalizeConfig(raw) {
     diaryDir: typeof c.diaryDir === 'string' ? c.diaryDir.slice(0, 500) : d.diaryDir,
     vaultDir: typeof c.vaultDir === 'string' ? c.vaultDir.slice(0, 500) : d.vaultDir,
     boardOwner: typeof c.boardOwner === 'string' && /^[A-Za-z0-9-]{1,39}$/.test(c.boardOwner.trim()) ? c.boardOwner.trim() : d.boardOwner,
+    autoLaptop: c.autoLaptop === true,
     servicePorts: Object.fromEntries(Object.entries(c.servicePorts && typeof c.servicePorts === 'object' ? c.servicePorts : {}).filter(([, v]) => Number.isInteger(v) && v >= 1 && v <= 65535)),
   }
 }

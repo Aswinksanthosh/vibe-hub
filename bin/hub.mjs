@@ -51,7 +51,7 @@ const adminCall = async (op, body) => {
 }
 const away = createAway({ run: realRun, statePath: join(paths.dir, 'away.json'), log })
 const boot = createBootMenu({ run: realRun, log })
-const gaming = createGameMode({ run: realRun })
+const gaming = createGameMode({ run: realRun, autoOn: () => loadConfig(paths.config).autoLaptop === true, saveAuto: (on) => saveSettings({ autoLaptop: on }) })
 const names = () => findProjects(config.root, config.hide)
 // Which program a project folder runs as (the folder names the owner's projects normally have).
 const SERVICE_BY_FOLDER = { remotetv: 'remotetv', 'vibe-edit': 'vibeedit', vibeedit: 'vibeedit', 'vibe-hub': 'hub', vibehub: 'hub' }
@@ -82,4 +82,6 @@ server.listen(config.port, '0.0.0.0', () => {
   // Away mode may have run out while the laptop or the hub was off: put the settings back now.
   away.resume().catch((e) => log(`away resume failed: ${e.message}\n`))
   pc?.start()
+  // Bazzite: the automatic switch to the laptop screen (off unless turned on in Settings). Checks every 10 s, from here, outside the session it may close.
+  setInterval(() => gaming.tick().catch((e) => log(`gaming tick failed: ${e.message}\n`)), 10_000).unref()
 })
