@@ -205,6 +205,33 @@
     <button id="hgstart" type="button" class="wide">Start Gaming Mode (for the TV)</button>
     <p id="hgnote" class="hint small-hint"></p>
   </details>
+  <details class="fold" id="hpower" hidden>
+    <summary>Power: mode, sleep and battery limit</summary>
+    <p class="hint small-hint">Power mode and the sleep timer work at once. The charge limit needs a one-time setup typed on the Bazzite keyboard (it asks for your password): <code>bash linux/allow-power-control.sh</code>. The sleep timer is for the KDE desktop; Gaming Mode has its own setting.</p>
+    <p id="hpstate"></p>
+    <div id="hpmodebox">
+      <strong>Power mode</strong>
+      <div class="seg" id="hpmode">
+        <button type="button" data-mode="saver">Power saving</button>
+        <button type="button" data-mode="balanced">Balanced</button>
+        <button type="button" data-mode="turbo">Turbo</button>
+      </div>
+    </div>
+    <div id="hpsleepbox">
+      <strong>Go to sleep after</strong>
+      <select id="hpsleep" aria-label="Go to sleep after"></select>
+    </div>
+    <div id="hplimitbox">
+      <strong>Battery charge limit</strong>
+      <div class="seg" id="hplimit">
+        <button type="button" data-limit="50">50%</button>
+        <button type="button" data-limit="60">60%</button>
+        <button type="button" data-limit="80">80%</button>
+        <button type="button" data-limit="100">100%</button>
+      </div>
+    </div>
+    <p id="hpnote" class="hint small-hint"></p>
+  </details>
   <details class="fold" id="hstart" open>
     <summary>Start-up: what starts with the laptop</summary>
     <p class="hint small-hint">A switch for each program. It takes effect the next time the laptop turns on or you sign in; a program that is running now keeps running.</p>
@@ -267,6 +294,7 @@
 <script src="console.js"></script>
 <script src="away.js"></script>
 <script src="gaming.js"></script>
+<script src="power.js"></script>
 <script src="everything.js"></script>
 </body>
 </html>

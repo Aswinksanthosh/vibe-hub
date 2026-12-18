@@ -277,6 +277,7 @@ registerTab('settings', () => {
   loadLaptop().catch((err) => hSay(err.message, true))
   loadServices().catch(() => {})
   loadGaming().catch(() => {})
+  loadPower().catch(() => {})
 })
 $('hpc').addEventListener('toggle', () => {
   if ($('hpc').open) window.PCSettings?.start()

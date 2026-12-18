@@ -715,7 +715,7 @@ function soundCard(pc) {
 
 function modeCard(pc, run) {
   const mode = el('div', 'card')
-  mode.append(section('bolt', 'Power mode', 'Windows'))
+  mode.append(section('bolt', 'Power', 'Windows'))
   const seg = el('div', 'seg')
   for (const [k, label, ic] of [['saver', 'Efficiency', 'leaf'], ['balanced', 'Balanced', 'balance'], ['gaming', 'Performance', 'bolt']]) {
     seg.append(tile(ic, label, run('mode_' + k), { cls: pc.mode === k ? 'on' : '' }))
@@ -748,6 +748,11 @@ function modeCard(pc, run) {
     }
     mode.append(el('div', 'note', 'These are the Windows timers. A sleeping PC cannot be reached from the phone.'))
   }
+  // The charge limit has no outside switch on Windows: this opens MyASUS on the laptop, where it is set (Battery Health Charging).
+  const limit = el('div', 'timer')
+  limit.append(el('div', 'timer-t', 'Charge limit'))
+  limit.append(tile('battery', 'Open MyASUS', run('myasus'), {}))
+  mode.append(limit)
   const gpuBox = gpuRow(pc)
   if (gpuBox) mode.append(gpuBox)
   return mode

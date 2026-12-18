@@ -36,6 +36,7 @@ const FILES = {
   '/hints.js': ['hints.js', 'text/javascript; charset=utf-8'],
   '/away.js': ['away.js', 'text/javascript; charset=utf-8'],
   '/gaming.js': ['gaming.js', 'text/javascript; charset=utf-8'],
+  '/power.js': ['power.js', 'text/javascript; charset=utf-8'],
   '/everything.js': ['everything.js', 'text/javascript; charset=utf-8'],
   '/home.js': ['home.js', 'text/javascript; charset=utf-8'],
   '/lists.js': ['lists.js', 'text/javascript; charset=utf-8'],
@@ -93,7 +94,7 @@ function readBody(req, limit = MAX_BODY) {
 }
 
 /** `selfDir`: the folder this program runs from. Pulling it restarts the program (the launcher starts it again). */
-export function createHub({ config, auth, editAuth = null, pc = null, pairing = null, links = null, saveSettings = () => {}, services = null, shell = null, adminCall = null, boot = null, gaming = null, away = null, updateAll = null, serviceOf = () => null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
+export function createHub({ config, auth, editAuth = null, pc = null, pairing = null, links = null, saveSettings = () => {}, services = null, shell = null, adminCall = null, boot = null, power = null, gaming = null, away = null, updateAll = null, serviceOf = () => null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
   const busy = new Set()
   const files = Object.fromEntries(Object.entries(FILES).map(([p, [f, type]]) => [p, { body: readFileSync(join(WEB, f)), type }]))
   const known = () => findProjects(config.root, config.hide)
@@ -321,6 +322,18 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
         }
         if (op === 'stop') {
           const r = await away.stop()
+          return send(res, r.error ? 400 : 200, r)
+        }
+        return send(res, 404, { error: 'Not found.' })
+      }
+      if (url.pathname.startsWith('/api/power/')) {
+        // Bazzite: power mode, sleep timer and battery charge limit. The phone sends only a choice from a fixed list (src/power.mjs); never a command or a path.
+        if (!power) return send(res, 404, { error: 'Not available.' })
+        const op = url.pathname.slice('/api/power/'.length)
+        if (op === 'state') return send(res, 200, await power.status())
+        const arg = { mode: body.mode, sleep: body.minutes, limit: body.percent }
+        if (Object.hasOwn(arg, op)) {
+          const r = await power[op](arg[op])
           return send(res, r.error ? 400 : 200, r)
         }
         return send(res, 404, { error: 'Not found.' })

@@ -109,6 +109,8 @@ There is no one-click installer for Linux, and it has **not been tested on a rea
 
 **Screen mode by cable** (Bazzite, optional, untested on a real Bazzite): `bash linux/screen-by-cable.sh --print` shows what it would pick (no password, changes nothing). `bash linux/screen-by-cable.sh` installs a small start-up service that, before the login screen, looks at the HDMI ports: cable connected = Steam Gaming Mode (the TV); no cable = the KDE desktop on the laptop screen. It writes only `/etc/sddm.conf.d/zz-vibehub-session.conf` and never edits Bazzite's own files or `10-gamescope-session.conf`. `--status` shows what it chose; `--remove` takes it away (Bazzite then starts Gaming Mode as before). The choice is only for that boot (the file is removed again a minute later), so Steam's "Switch to Desktop" still works with the cable in. It decides only at boot; plug the cable in before turning the laptop on, or use the Hub's Gaming Mode card.
 
+**Power card** (Bazzite, Settings > Power; untested on a real Bazzite): power mode (power saving, balanced, turbo), a sleep timer (5 minutes to 5 hours or never; for the KDE desktop) and a battery charge limit (50, 60, 80 or 100 percent, kept after a restart). Mode and sleep work at once. The charge limit needs a one-time setup typed on the Bazzite keyboard: `bash linux/allow-power-control.sh` (`--print` shows what it writes, `--remove` undoes it). On Windows the same things are in the Remote PC tab, section Power; the charge limit there is set in MyASUS, which the button opens.
+
 ## Settings
 
 `%USERPROFILE%\.vibehub\config.json` (created on first start):
