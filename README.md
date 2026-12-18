@@ -107,6 +107,8 @@ There is no one-click installer for Linux, and it has **not been tested on a rea
 
 **Gaming Mode card** (Settings, only on Bazzite): **Laptop screen** stops Steam's Gaming Mode and starts the KDE desktop on the laptop screen; **TV** brings Gaming Mode back. It needs a one-time setup on the laptop's own keyboard (it asks for your password): `bash linux/allow-gaming-switch.sh` (`--print` to look first, `--remove` to undo). It writes one polkit rule (start and stop of exactly `sddm.service` and `vibehub-desktop.service`, for your user only) and one systemd unit that never starts at boot. If the desktop does not stay up, Gaming Mode is started again by itself.
 
+**Screen mode by cable** (Bazzite, optional, untested on a real Bazzite): `bash linux/screen-by-cable.sh --print` shows what it would pick (no password, changes nothing). `bash linux/screen-by-cable.sh` installs a small start-up service that, before the login screen, looks at the HDMI ports: cable connected = Steam Gaming Mode (the TV); no cable = the KDE desktop on the laptop screen. It writes only `/etc/sddm.conf.d/zz-vibehub-session.conf` and never edits Bazzite's own files or `10-gamescope-session.conf`. `--status` shows what it chose; `--remove` takes it away (Bazzite then starts Gaming Mode as before). The choice is only for that boot (the file is removed again a minute later), so Steam's "Switch to Desktop" still works with the cable in. It decides only at boot; plug the cable in before turning the laptop on, or use the Hub's Gaming Mode card.
+
 ## Settings
 
 `%USERPROFILE%\.vibehub\config.json` (created on first start):
