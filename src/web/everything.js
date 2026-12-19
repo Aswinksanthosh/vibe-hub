@@ -87,7 +87,12 @@ $('etoggle').addEventListener('click', () => {
   $('esteps').hidden = !$('esteps').hidden
   $('etoggle').textContent = $('esteps').hidden ? 'Details' : 'Hide'
 })
-$('eall').addEventListener('click', () => startRun({}, 'Pull the newest code for every project and restart Remote TV, Vibe Edit and this hub (the PC controls are inside it)? They are unavailable for about half a minute.'))
+// On Linux (Bazzite) the button updates the hub alone; the other programs are Windows tasks that do not exist there.
+let eLinux = false
+api('/api/availability').then((r) => { eLinux = !!(r.items && r.items.services && !r.items.services.ok) }).catch(() => {})
+$('eall').addEventListener('click', () => startRun({}, eLinux
+  ? 'Pull the newest Vibe Hub code and restart the hub? It is unavailable for about half a minute.'
+  : 'Pull the newest code for every project and restart Remote TV, Vibe Edit and this hub (the PC controls are inside it)? They are unavailable for about half a minute.'))
 
 // If an update is already running (or just finished) when the page opens, show it.
 api('/api/everything/status').then(({ state }) => {

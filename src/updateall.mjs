@@ -45,7 +45,7 @@ export function runNode(script, cwd, timeoutMs = 180_000) {
   })
 }
 
-export function createUpdateAll({ names, pull, selfPull = null, run = runNode, services, statePath, selfName = '', serviceOf = () => null, now = Date.now, log = () => {} }) {
+export function createUpdateAll({ names, pull, selfPull = null, run = runNode, services, statePath, selfName = '', serviceOf = () => null, now = Date.now, platform = process.platform, log = () => {} }) {
   let state = readJson(statePath, null)
   if (state?.running) {
     // A previous run was cut off (the hub or the laptop stopped): do not show "working" forever.
@@ -73,7 +73,31 @@ export function createUpdateAll({ names, pull, selfPull = null, run = runNode, s
    * opts.only = one project's folder name: do it for that project alone (pull it, then restart its program).
    * opts.pull = false: only restart (no pull). With no `only` it is the whole "Restart everything".
    */
+  /**
+   * Linux (Bazzite): the hub alone. Pull the hub's own folder, then restart the hub (the systemd user service starts it again by itself).
+   * Other projects are never touched here, and no Windows tasks exist. A failed pull means no restart (nothing new to load).
+   */
+  async function goLinux() {
+    const done = step(`Pull ${selfName || 'vibe-hub'}`)
+    let r
+    try {
+      r = selfPull ? await selfPull() : { ok: false, message: 'The hub folder is not known.' }
+    } catch (e) {
+      r = { ok: false, message: e.message }
+    }
+    done(r.ok ? 'ok' : 'failed', r.ok ? (r.changed ? 'Updated.' : 'Already up to date.') : r.message)
+    if (r.ok) step('Restart Vibe Hub (this page reloads in a few seconds)')('ok', 'Restarting now.')
+    else step('Restart')('skipped', 'Nothing was updated, so the hub keeps running as it is.')
+    state.notes = []
+    state.done = true
+    state.finishedAt = now()
+    save()
+    log(`update-hub (linux) done: ${state.steps.map((x) => `${x.label}=${x.status}`).join(', ')}\n`)
+    if (r.ok) services.restartSelf()
+  }
+
   async function go(opts = {}) {
+    if (platform !== 'win32') return goLinux()
     const only = opts.only || ''
     const doPull = opts.pull !== false
     const notes = []
@@ -131,7 +155,7 @@ export function createUpdateAll({ names, pull, selfPull = null, run = runNode, s
   /** Starts it in the background. Returns { error } if one is already running, or if `only` is not a project. */
   function start(opts = {}) {
     if (running) return { error: 'Already running.' }
-    if (opts.only && !names().includes(opts.only)) return { error: 'Unknown project.' }
+    if (platform === 'win32' && opts.only && !names().includes(opts.only)) return { error: 'Unknown project.' }
     running = true
     state = { running: true, startedAt: now(), done: false, only: opts.only || '', steps: [], notes: [] }
     save()
