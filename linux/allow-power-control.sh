@@ -4,7 +4,7 @@
 #   1. /etc/vibehub/set-battery-limit.sh  - a tiny root helper: writes 50, 60, 80 or 100 into the battery's charge limit and remembers it
 #   2. vibehub-battery-limit@.service     - runs the helper for ONE of those four values (the phone can only pick from them)
 #   3. vibehub-battery-limit-restore.service - puts the remembered value back at every boot (the limit is lost on restart otherwise)
-#   4. a polkit rule that lets YOUR user start exactly those four units (50, 60, 80, 100) and switch the power profile. Nothing else.
+#   4. a polkit rule that lets YOUR user start exactly those four units (50, 60, 80, 100), switch the power profile, and power off / restart / suspend the laptop. Nothing else.
 # Power mode and the sleep timer need no root: powerprofilesctl and KDE's own settings file.
 #   bash linux/allow-power-control.sh            install (run again any time: it just rewrites the files)
 #   bash linux/allow-power-control.sh --print    only show what would be written
@@ -58,7 +58,7 @@ ExecStart=$HELPER restore
 WantedBy=multi-user.target
 "
 
-RULE_TEXT="// Vibe Hub: lets the user '$NAME' start ONLY these four battery-limit units and switch the power profile. Nothing else.
+RULE_TEXT="// Vibe Hub: lets the user '$NAME' start ONLY these four battery-limit units, switch the power profile, and power off, restart or suspend the laptop. Nothing else.
 polkit.addRule(function (action, subject) {
   if (subject.user != \"$NAME\") return;
   if (action.id == \"org.freedesktop.systemd1.manage-units\" && action.lookup(\"verb\") == \"start\") {
@@ -69,6 +69,7 @@ polkit.addRule(function (action, subject) {
     }
   }
   if (action.id == \"net.hadess.PowerProfiles.switch-profile\") return polkit.Result.YES;
+  if (/^org\\.freedesktop\\.login1\\.(power-off|reboot|suspend)(-multiple-sessions)?\$/.test(action.id)) return polkit.Result.YES;
 });
 "
 

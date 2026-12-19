@@ -232,6 +232,40 @@
     </div>
     <p id="hpnote" class="hint small-hint"></p>
   </details>
+  <details class="fold" id="hlpc" hidden>
+    <summary>Laptop controls: power, volume, apps</summary>
+    <p class="hint small-hint">The basic Remote PC buttons for this Bazzite laptop. Sleep, restart and shut down need a one-time setup (see Power above). Shut down and restart ask you to tap twice.</p>
+    <p id="hlstate"></p>
+    <div id="hlpowerbox">
+      <strong>Power</strong>
+      <div class="seg" id="hlpower">
+        <button type="button" data-action="sleep">Sleep</button>
+        <button type="button" data-action="restart">Restart</button>
+        <button type="button" data-action="shutdown">Shut down</button>
+      </div>
+    </div>
+    <div id="hlvolbox">
+      <strong>Volume</strong>
+      <div class="seg" id="hlvol">
+        <button type="button" data-action="down">Quieter</button>
+        <button type="button" data-action="mute">Mute</button>
+        <button type="button" data-action="up">Louder</button>
+      </div>
+    </div>
+    <div id="hlmediabox">
+      <strong>Music and video</strong>
+      <div class="seg" id="hlmedia">
+        <button type="button" data-action="previous">Previous</button>
+        <button type="button" data-action="play-pause">Play / pause</button>
+        <button type="button" data-action="next">Next</button>
+      </div>
+    </div>
+    <div id="hlappsbox">
+      <strong>Apps</strong>
+      <div class="seg" id="hlapps"></div>
+    </div>
+    <p id="hlnote" class="hint small-hint"></p>
+  </details>
   <details class="fold" id="hstart" open>
     <summary>Start-up: what starts with the laptop</summary>
     <p class="hint small-hint">A switch for each program. It takes effect the next time the laptop turns on or you sign in; a program that is running now keeps running.</p>
@@ -295,6 +329,7 @@
 <script src="away.js"></script>
 <script src="gaming.js"></script>
 <script src="power.js"></script>
+<script src="lpc.js"></script>
 <script src="everything.js"></script>
 </body>
 </html>
