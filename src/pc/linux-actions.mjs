@@ -1,0 +1,261 @@
+/**
+ * The Linux (Bazzite) engine behind the SAME Remote PC page as on Windows: it returns the same data shapes as src/pc/actions.mjs
+ * (info, header, run, media ...), so src/web/pc.js draws the same cards. Step 1 covers: top bar (name, battery), player bar, volume and
+ * sound output, power mode + sleep timer + charge limit, power buttons, Steam and a few apps. The Windows-only parts (Bluetooth, window list,
+ * clipboard, games list, your own buttons and app list) are left out and their cards stay hidden.
+ *
+ * Safety is the same as everywhere in the hub: the phone sends a word from a fixed list (an action name) and maybe one short argument that is
+ * CHECKED against a fixed list or a number range, never used as a path or a command. Every command is a fixed one (wpctl, playerctl,
+ * powerprofilesctl, systemctl, steam, gtk-launch); power, sleep timer and charge limit reuse src/power.mjs and src/linuxpc.mjs.
+ * Untested on a real Bazzite (only with pretend commands and files).
+ */
+import { readFileSync, readdirSync } from 'node:fs'
+import { homedir, hostname as osHostname } from 'node:os'
+import { join } from 'node:path'
+import { SLEEP_CHOICES } from '../power.mjs'
+
+const MODE_OF = { 'power-saver': 'saver', balanced: 'balanced', performance: 'gaming' }
+const KEY_OF = { saver: 'saver', balanced: 'balanced', gaming: 'turbo' }
+const SINK = '@DEFAULT_AUDIO_SINK@'
+const POWER_DIR = '/sys/class/power_supply'
+const APP_LABELS = { Steam: 'steam', 'Big Picture (laptop screen)': 'bigpicture' }
+
+export const NAMES = [
+  'steam_open', 'steam_bigpicture', 'app', 'lock', 'sleep', 'restart', 'shutdown', 'shutdown_cancel', 'screen_off', 'status', 'update', 'restart_remote',
+  'timer_set', 'mode_saver', 'mode_balanced', 'mode_gaming', 'volume_set', 'mute_set', 'audio_set', 'limit_set',
+  'volume_up', 'volume_down', 'mute', 'media_playpause', 'media_next', 'media_prev',
+]
+
+const realSys = {
+  read: (f) => {
+    try {
+      return readFileSync(f, 'utf8').trim()
+    } catch {
+      return null
+    }
+  },
+  ls: (d) => {
+    try {
+      return readdirSync(d)
+    } catch {
+      return []
+    }
+  },
+}
+
+const clean = (v, n) => String(v ?? '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, n)
+
+/** The sinks (sound outputs) from `wpctl status`: [{ id, name, current }]. */
+export function parseSinks(text) {
+  const out = []
+  let inSinks = false
+  for (const raw of String(text ?? '').split(/\r?\n/)) {
+    const head = /^[\s│├└─]*(Devices|Sinks|Sink endpoints|Sources|Source endpoints|Filters|Streams):\s*$/.exec(raw)
+    if (head) {
+      inSinks = head[1] === 'Sinks'
+      continue
+    }
+    if (/^\S/.test(raw)) inSinks = false // a new top-level part (Audio, Video, Settings)
+    if (!inSinks) continue
+    const m = /^[\s│├└─]*(\*)?\s*(\d{1,6})\.\s+(.+?)(?:\s+\[vol:[^\]]*\])?\s*$/.exec(raw)
+    if (m) out.push({ id: Number(m[2]), name: clean(m[3], 80), current: Boolean(m[1]) })
+  }
+  return out
+}
+
+/** { title, artist, playing, pos, end } from `playerctl metadata` (tab separated: title, artist, status, position in microseconds, length in microseconds). */
+export function parseMedia(text) {
+  const line = String(text ?? '').trim().split(/\r?\n/)[0] ?? ''
+  const [title, artist, status, pos, len] = line.split('\t')
+  if (!clean(title, 120)) return null
+  const secs = (us) => (Number.isFinite(Number(us)) && Number(us) >= 0 && Number(us) < 86_400e6 ? Math.floor(Number(us) / 1e6) : 0)
+  const end = secs(len)
+  return { title: clean(title, 120), artist: clean(artist, 120), playing: /^Playing$/i.test(status ?? ''), pos: end ? Math.min(secs(pos), end) : 0, end }
+}
+
+/** The Steam user name from Steam's own login file (read only; empty when it is not there). */
+export function steamUserFrom(text) {
+  const blocks = String(text ?? '').split(/"\d{17}"\s*\{/).slice(1)
+  for (const b of blocks) {
+    if (/"MostRecent"\s+"1"/.test(b)) {
+      const m = /"PersonaName"\s+"([^"]{1,60})"/.exec(b)
+      if (m) return clean(m[1], 60)
+    }
+  }
+  return ''
+}
+
+export function createLinuxActions({ run, power, lpc, launch, hostname = osHostname, sys = realSys, home = homedir(), version = '', platform = process.platform, restart = () => {} }) {
+  if (platform !== 'linux') return null
+  const boot = Date.now().toString(36)
+  const model = () => clean(sys.read('/sys/class/dmi/id/product_name') ?? '', 60)
+
+  async function sinks() {
+    const r = await run('wpctl', ['status'])
+    return r.ok ? parseSinks(r.out) : []
+  }
+
+  async function battery() {
+    const bat = (sys.ls ? sys.ls(POWER_DIR) : []).find((n) => /^BAT\d$/.test(n))
+    if (!bat) return null
+    const cap = Number(sys.read(`${POWER_DIR}/${bat}/capacity`))
+    const status = sys.read(`${POWER_DIR}/${bat}/status`) ?? ''
+    return Number.isFinite(cap) && cap >= 0 && cap <= 100 ? { percent: cap, onBattery: /^Discharging$/i.test(status) } : null
+  }
+
+  const steamUser = () => {
+    const text = sys.read(join(home, '.local', 'share', 'Steam', 'config', 'loginusers.vdf')) ?? sys.read(join(home, '.steam', 'steam', 'config', 'loginusers.vdf'))
+    return text ? steamUserFrom(text) : ''
+  }
+
+  async function info() {
+    const safe = (p, empty) => Promise.resolve(p).catch(() => empty)
+    const [pw, l, outs, bat] = await Promise.all([safe(power.status(), null), safe(lpc.status(), null), safe(sinks(), []), safe(battery(), null)])
+    const sleep = pw?.sleep
+    const v = l?.volume
+    return {
+      name: hostname(),
+      model: model(),
+      os: 'linux',
+      version,
+      update: { available: false, boot },
+      games: [],
+      gameArt: [],
+      buttons: [],
+      mode: pw?.mode?.available ? (MODE_OF[{ saver: 'power-saver', balanced: 'balanced', turbo: 'performance' }[pw.mode.current]] ?? '') : '',
+      favorites: [],
+      customGames: [],
+      timers: sleep?.available ? { screen: null, sleep: sleep.minutes } : null,
+      timerChoices: sleep?.available ? { screen: [], sleep: SLEEP_CHOICES } : null,
+      volume: v?.available ? { level: v.percent, muted: v.muted } : null,
+      headphones: [],
+      btConnected: [],
+      btBattery: {},
+      handsFree: null,
+      gpu: null,
+      battery: bat,
+      outputs: outs.map((s) => s.name),
+      outputNow: outs.find((s) => s.current)?.name ?? '',
+      charge: pw?.limit?.available ? { percent: pw.limit.percent, choices: pw.limit.choices, setup: pw.limit.setup } : null,
+      apps: Object.keys(APP_LABELS).filter((label) => (l?.apps ?? []).some((a) => a.id === APP_LABELS[label])),
+      steam: { user: steamUser(), playing: null, id: '', avatar: false, accounts: [] },
+    }
+  }
+
+  const fail = (r) => {
+    if (r?.error) throw new Error(r.error)
+    return r?.message ?? 'Done.'
+  }
+
+  async function perform(action, arg) {
+    switch (action) {
+      case 'volume_up':
+        return fail(await lpc.volume('up'))
+      case 'volume_down':
+        return fail(await lpc.volume('down'))
+      case 'mute':
+        return fail(await lpc.volume('mute'))
+      case 'media_playpause':
+        return fail(await lpc.media('play-pause'))
+      case 'media_next':
+        return fail(await lpc.media('next'))
+      case 'media_prev':
+        return fail(await lpc.media('previous'))
+      case 'volume_set': {
+        const text = String(arg ?? '')
+        const n = Number(text)
+        if (!/^\d{1,3}$/.test(text) || n > 100) throw new Error('The volume is a whole number from 0 to 100.')
+        const r = await run('wpctl', ['set-volume', SINK, `${n}%`])
+        if (!r.ok) throw new Error('Could not change the volume (wpctl did not answer).')
+        return `Volume ${n}%.`
+      }
+      case 'mute_set': {
+        if (arg !== 'on' && arg !== 'off') throw new Error('Mute is on or off.')
+        const r = await run('wpctl', ['set-mute', SINK, arg === 'on' ? '1' : '0'])
+        if (!r.ok) throw new Error('Could not change the sound (wpctl did not answer).')
+        return arg === 'on' ? 'Muted.' : 'Sound on.'
+      }
+      case 'audio_set': {
+        const want = String(arg ?? '').toLowerCase().trim()
+        const sink = (await sinks()).find((s) => s.name.toLowerCase() === want)
+        if (!sink) throw new Error('That audio output is not available on this laptop right now.')
+        const r = await run('wpctl', ['set-default', String(sink.id)])
+        if (!r.ok) throw new Error('Could not switch the audio output.')
+        return `Sound now plays on ${sink.name}.`
+      }
+      case 'mode_saver':
+      case 'mode_balanced':
+      case 'mode_gaming':
+        return fail(await power.mode(KEY_OF[action.slice(5)]))
+      case 'timer_set': {
+        const m = /^(screen|sleep):(\d{1,3})$/.exec(String(arg ?? ''))
+        if (!m) throw new Error('Pick one of the times in the list.')
+        if (m[1] === 'screen') throw new Error('The screen timer is not available on Linux yet. Use System Settings, Power Management.')
+        return fail(await power.sleep(Number(m[2])))
+      }
+      case 'limit_set': {
+        if (!/^\d{2,3}$/.test(String(arg ?? ''))) throw new Error('Pick one of the charge limits in the list.')
+        return fail(await power.limit(Number(arg)))
+      }
+      case 'sleep':
+        return fail(await lpc.power('sleep'))
+      case 'restart':
+        return fail(await lpc.power('restart'))
+      case 'shutdown':
+        return fail(await lpc.power('shutdown'))
+      case 'shutdown_cancel':
+        return 'Nothing is waiting to be cancelled: on this laptop restart and turn off happen at once.'
+      case 'lock': {
+        const r = await run('loginctl', ['lock-session'])
+        if (!r.ok) throw new Error('Could not lock the screen from here.')
+        return 'Locked.'
+      }
+      case 'screen_off':
+        throw new Error('Screen off is not available on Linux yet.')
+      case 'steam_open':
+        return fail(await lpc.app('steam'))
+      case 'steam_bigpicture': {
+        const r = await launch('steam', ['steam://open/bigpicture'])
+        if (!r.ok) throw new Error('Could not start Steam. Is someone signed in to the desktop?')
+        return 'Opening Big Picture.'
+      }
+      case 'app': {
+        const id = APP_LABELS[String(arg ?? '')]
+        if (!id) throw new Error('That app is not in the list.')
+        return fail(await lpc.app(id))
+      }
+      case 'status': {
+        const [i] = await Promise.all([info()])
+        return [`${i.name}${i.model ? ` (${i.model})` : ''}`, i.battery ? `Battery ${i.battery.percent}%${i.battery.onBattery ? ', on battery' : ', plugged in'}` : '', i.volume ? `Volume ${i.volume.muted ? 'muted' : `${i.volume.level}%`}` : '', i.mode ? `Power mode: ${i.mode}` : ''].filter(Boolean).join('. ') + '.'
+      }
+      case 'update':
+        return 'Vibe Hub updates on Bazzite with the update button at the top of the page.'
+      case 'restart_remote':
+        restart()
+        return 'Restarting Vibe Hub: reload this page in about 15 seconds.'
+      default:
+        throw new Error('That is not available on Linux yet.')
+    }
+  }
+
+  async function media() {
+    const r = await run('playerctl', ['metadata', '--format', '{{title}}\t{{artist}}\t{{status}}\t{{position}}\t{{mpris:length}}'])
+    return r.ok ? parseMedia(r.out) : null
+  }
+
+  return {
+    names: NAMES,
+    info,
+    run: perform,
+    header: async () => ({ name: hostname(), battery: await battery().catch(() => null), mode: (await info().catch(() => ({}))).mode ?? '' }),
+    media,
+    cover: async () => null,
+    avatar: async () => null,
+    gameArt: async () => null,
+    problems: () => [],
+    gameSources: async () => null,
+    handsFreeInfo: async () => null,
+    btAudioReport: async () => [],
+    timings: async () => [],
+  }
+}

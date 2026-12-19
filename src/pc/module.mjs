@@ -7,6 +7,10 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { networkInterfaces } from 'node:os'
 import { join } from 'node:path'
 import { createActions, runCommand } from './actions.mjs'
+import { createLinuxActions } from './linux-actions.mjs'
+import { createPower } from '../power.mjs'
+import { createLinuxPc, realLaunch } from '../linuxpc.mjs'
+import { realRun } from '../services.mjs'
 import { loadConfig } from './config.mjs'
 import { runDoctor } from './doctor.mjs'
 import { writeAtomic } from './fsutil.mjs'
@@ -36,7 +40,17 @@ export function createPc({ auth, home, platform = process.platform, exit = (c) =
           },
           readdir: readdirSync,
         })
-      : null
+      : platform === 'linux'
+        ? createLinuxActions({
+            run: realRun,
+            power: createPower({ run: realRun }),
+            lpc: createLinuxPc({ run: realRun }),
+            launch: realLaunch,
+            version,
+            platform,
+            restart: () => setTimeout(() => exit(RESTART_CODE), 1500),
+          })
+        : null
   const pin = createPin({ file: paths.pin })
   const settings = createSettings({ file: paths.config, appsFile: paths.apps, config, pin, run: runCommand, platform, version, appDir })
   const diagnostics = async () => {

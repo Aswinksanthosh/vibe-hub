@@ -32,14 +32,21 @@ function lPaint(s) {
   $('hlappsbox').hidden = !(s.apps || []).length
 }
 
-// Called by tabs.js when the Remote PC tab opens: on Linux this page replaces the Windows PC page, elsewhere the PC page starts as before.
+// Called by tabs.js when the Remote PC tab opens. The real PC page starts first (on Windows and, now, on Linux too). If it has not come up after a
+// few seconds (an old Hub, or the Linux engine failed), the simple Laptop controls card below is shown instead, so the tab is never empty.
+let lTimer = null
 async function openLpc() {
-  const s = await api('/api/lpc/state').catch(() => null)
-  const on = !!(s && s.supported)
-  $('hlpc').hidden = !on
-  $('pc-root').hidden = on
-  if (on) lPaint(s)
-  else window.PCUI?.start()
+  clearTimeout(lTimer)
+  window.PCUI?.start()
+  lTimer = setTimeout(async () => {
+    const stuck = document.querySelector('#pc-app .loading') || !document.querySelector('#pc-app .content')
+    if (!stuck) return
+    const s = await api('/api/lpc/state').catch(() => null)
+    if (!s || !s.supported) return
+    $('hlpc').hidden = false
+    $('pc-root').hidden = true
+    lPaint(s)
+  }, 7000)
 }
 window.LPC = { open: openLpc }
 
