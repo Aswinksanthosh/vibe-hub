@@ -219,6 +219,7 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
         const by = (id) => sv?.services?.find((s) => s.id === id)
         const yes = { ok: true }
         const win = !sv || sv.supported
+        const lpcOk = lpc ? Boolean((await lpc.status().catch(() => null))?.supported) : false
         const prog = (id, name) => {
           const s = by(id)
           return !sv || !win || s?.installed || s?.running ? yes : { ok: false, reason: `${name} is not installed on this laptop.` }
@@ -228,7 +229,7 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
           services: win ? yes : { ok: false, reason: 'Services can only be restarted on the Windows laptop.' },
           console: config.console === false ? { ok: false, reason: 'The Console is switched off on this laptop.' } : yes,
           away: !away ? { ok: false, reason: 'Away mode is not available here.' } : win ? yes : { ok: false, reason: 'Away mode needs the Windows laptop.' },
-          pc: !pc ? { ok: false, reason: 'The PC controls are switched off on this laptop.' } : pc.control ? yes : { ok: false, reason: 'The PC controls need Windows.' },
+          pc: !pc ? { ok: false, reason: 'The PC controls are switched off on this laptop.' } : pc.control || lpcOk ? yes : { ok: false, reason: 'The PC controls need Windows (or Bazzite).' },
           edit: prog('vibeedit', 'Vibe Edit'),
           board: yes,
           tv: prog('remotetv', 'Remote TV'),

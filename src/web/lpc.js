@@ -1,5 +1,5 @@
 'use strict'
-// Settings > Laptop controls (Bazzite only): power buttons, volume, media keys, a few apps. Shares `api` and `$` (app.js) as page-wide names.
+// The Remote PC tab on Bazzite: Laptop controls (Windows keeps its own PC page, pc.js): power buttons, volume, media keys, a few apps. Shares `api` and `$` (app.js) as page-wide names.
 // The page only sends a word from a fixed list (or an app id the hub itself listed); the hub (src/linuxpc.mjs) maps it to fixed commands.
 let lArm = null // the power button that is waiting for its second tap
 
@@ -32,11 +32,16 @@ function lPaint(s) {
   $('hlappsbox').hidden = !(s.apps || []).length
 }
 
-async function loadLpc() {
+// Called by tabs.js when the Remote PC tab opens: on Linux this page replaces the Windows PC page, elsewhere the PC page starts as before.
+async function openLpc() {
   const s = await api('/api/lpc/state').catch(() => null)
-  $('hlpc').hidden = !s || !s.supported
-  if (s?.supported) lPaint(s)
+  const on = !!(s && s.supported)
+  $('hlpc').hidden = !on
+  $('pc-root').hidden = on
+  if (on) lPaint(s)
+  else window.PCUI?.start()
 }
+window.LPC = { open: openLpc }
 
 async function lCall(path, body) {
   lSay('Working...')

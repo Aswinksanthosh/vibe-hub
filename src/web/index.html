@@ -28,6 +28,40 @@
 
 <section id="tab-pc" hidden>
   <div id="pc-root" class="pctab"><main id="pc-app"><p class="loading">Connecting to your PC…</p></main></div>
+  <div id="hlpc" class="card" hidden>
+    <h2>Laptop controls</h2>
+    <p class="hint small-hint">The basic Remote PC buttons for this Bazzite laptop. Sleep, restart and shut down need a one-time setup (run bash linux/allow-power-control.sh once on the laptop). Shut down and restart ask you to tap twice.</p>
+    <p id="hlstate"></p>
+    <div id="hlpowerbox">
+      <strong>Power</strong>
+      <div class="seg" id="hlpower">
+        <button type="button" data-action="sleep">Sleep</button>
+        <button type="button" data-action="restart">Restart</button>
+        <button type="button" data-action="shutdown">Shut down</button>
+      </div>
+    </div>
+    <div id="hlvolbox">
+      <strong>Volume</strong>
+      <div class="seg" id="hlvol">
+        <button type="button" data-action="down">Quieter</button>
+        <button type="button" data-action="mute">Mute</button>
+        <button type="button" data-action="up">Louder</button>
+      </div>
+    </div>
+    <div id="hlmediabox">
+      <strong>Music and video</strong>
+      <div class="seg" id="hlmedia">
+        <button type="button" data-action="previous">Previous</button>
+        <button type="button" data-action="play-pause">Play / pause</button>
+        <button type="button" data-action="next">Next</button>
+      </div>
+    </div>
+    <div id="hlappsbox">
+      <strong>Apps</strong>
+      <div class="seg" id="hlapps"></div>
+    </div>
+    <p id="hlnote" class="hint small-hint"></p>
+  </div>
 </section>
 
 <section id="tab-board" class="hubtab" hidden>
@@ -231,40 +265,6 @@
       </div>
     </div>
     <p id="hpnote" class="hint small-hint"></p>
-  </details>
-  <details class="fold" id="hlpc" hidden>
-    <summary>Laptop controls: power, volume, apps</summary>
-    <p class="hint small-hint">The basic Remote PC buttons for this Bazzite laptop. Sleep, restart and shut down need a one-time setup (see Power above). Shut down and restart ask you to tap twice.</p>
-    <p id="hlstate"></p>
-    <div id="hlpowerbox">
-      <strong>Power</strong>
-      <div class="seg" id="hlpower">
-        <button type="button" data-action="sleep">Sleep</button>
-        <button type="button" data-action="restart">Restart</button>
-        <button type="button" data-action="shutdown">Shut down</button>
-      </div>
-    </div>
-    <div id="hlvolbox">
-      <strong>Volume</strong>
-      <div class="seg" id="hlvol">
-        <button type="button" data-action="down">Quieter</button>
-        <button type="button" data-action="mute">Mute</button>
-        <button type="button" data-action="up">Louder</button>
-      </div>
-    </div>
-    <div id="hlmediabox">
-      <strong>Music and video</strong>
-      <div class="seg" id="hlmedia">
-        <button type="button" data-action="previous">Previous</button>
-        <button type="button" data-action="play-pause">Play / pause</button>
-        <button type="button" data-action="next">Next</button>
-      </div>
-    </div>
-    <div id="hlappsbox">
-      <strong>Apps</strong>
-      <div class="seg" id="hlapps"></div>
-    </div>
-    <p id="hlnote" class="hint small-hint"></p>
   </details>
   <details class="fold" id="hstart" open>
     <summary>Start-up: what starts with the laptop</summary>

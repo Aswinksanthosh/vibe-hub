@@ -115,6 +115,9 @@ test('the /api/lpc routes need a key, take only fixed words, and reach no comman
     assert.equal((await call('/api/lpc/app', { id: '/bin/sh' })).status, 400)
     assert.equal((await call('/api/lpc/media', {})).status, 400)
     assert.ok(calls.every((c) => ['wpctl', 'playerctl'].includes(c[0])), 'nothing else was run')
+    // the Remote PC tab opens when the laptop controls work (no Windows PC module here)
+    const av = await (await call('/api/availability', {})).json()
+    assert.equal(av.items.pc.ok, false, 'no pc module and no Windows: the tab stays off in this pretend setup')
   } finally {
     server.close()
   }
@@ -126,4 +129,23 @@ test('the polkit rule lets the user power off / restart / suspend and nothing wi
   const rule = r.stdout.split('== /etc/polkit-1')[1]
   assert.match(rule, /login1\\\.\(power-off\|reboot\|suspend\)/)
   assert.ok(!/login1\.\*|\.\*/.test(rule.replace(/\(\.\*\)/g, '')), 'no wildcard action')
+})
+
+test('availability: the Remote PC tab opens on Linux when the laptop controls work', async () => {
+  const base = mkdtempSync(join(tmpdir(), 'lpc2-'))
+  mkdirSync(join(base, 'GitHub'))
+  const auth = createAuth({ file: join(base, 'phones.json') })
+  const key = auth.add('t').key
+  const pc = { control: false, api: async () => ({ status: 404, body: {} }) }
+  const mk = (lpc) => createHub({ config: normalizeConfig({ root: join(base, 'GitHub'), allow: ['loopback'] }), auth, pc, lpc })
+  for (const [lpc, want] of [[make().lpc, true], [createLinuxPc({ run: async () => ({ ok: true, out: '' }), platform: 'win32' }), false], [null, false]]) {
+    const server = mk(lpc)
+    await new Promise((r) => server.listen(0, '127.0.0.1', r))
+    try {
+      const r = await fetch(`http://127.0.0.1:${server.address().port}/api/availability`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` }, body: '{}' })
+      assert.equal((await r.json()).items.pc.ok, want)
+    } finally {
+      server.close()
+    }
+  }
 })
