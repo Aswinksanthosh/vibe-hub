@@ -12,7 +12,7 @@ Read `README.md`, `context.md` and the file list only. Note the type (static / N
 
 ## 2. Compare with the standard
 Make a table: each file or rule from the playbook, and whether the project has it.
-- Files: `AGENTS.md` (short, project version, with the line that points to `playbook/INTRO.md`), `context.md`, `README.md`, `RESUME-WITHOUT-AI.md`, `HEALTH-CHECK.md`, `SECURITY.md`, `LICENSE`, `.gitignore`, `.gitattributes`, tests workflow.
+- Files: `AGENTS.md` (short, project version, with the line that points to `memory.md`), `context.md`, `README.md`, `RESUME-WITHOUT-AI.md`, `HEALTH-CHECK.md`, `SECURITY.md`, `LICENSE`, `.gitignore`, `.gitattributes`, tests workflow.
 - Rules: one branch (`main`), no personal data in files or history, tests exist, errors are visible, README matches the code.
 
 ## 3. Licence

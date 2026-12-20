@@ -15,8 +15,7 @@ import { fileURLToPath } from 'node:url'
 import { isAllowedAddress } from './net.mjs'
 import { buildBoard } from './board.mjs'
 import { createDiary } from './diary.mjs'
-import { buildIntro } from './intro.mjs'
-import { overview, readList, saveList } from './lists.mjs'
+import { readList, saveList } from './lists.mjs'
 import { describe as describeProject, findProjects, pull } from './projects.mjs'
 import { APP_ORDER } from './services.mjs'
 import { cleanName, laptopName } from './config.mjs'
@@ -191,26 +190,17 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
         }
         return send(res, 404, { error: 'Not found.' })
       }
-      if (url.pathname === '/api/lists/get' || url.pathname === '/api/lists/save' || url.pathname === '/api/overview') {
-        // The Project Manager tab: the checklist and the repository list (two fixed files in the private vault) and the Overview numbers.
+      if (url.pathname === '/api/lists/get' || url.pathname === '/api/lists/save') {
+        // The Project Manager tab: the checklist and the repository list (two fixed files in the private vault) .
         const vault = config.vaultDir || (selfDir ? join(dirname(selfDir), 'vault-01') : '')
         if (!vault || !existsSync(vault)) return send(res, 404, { error: 'The private vault folder was not found on this laptop. Set "vaultDir" in the Hub settings.' })
         try {
-          if (url.pathname === '/api/overview') return send(res, 200, overview(vault))
           if (url.pathname === '/api/lists/get') return send(res, 200, readList(vault, String(body.kind)))
           const r = await saveList({ vaultDir: vault, kind: String(body.kind), rev: body.rev, model: body.model })
           if (r.conflict) return send(res, 409, { error: 'The list changed on the laptop (maybe an AI edited it). It was reloaded, so please redo your last change.', ...r })
           return send(res, 200, r)
         } catch (err) {
           return send(res, 400, { error: String(err?.message ?? err).slice(0, 200) })
-        }
-      }
-      if (url.pathname === '/api/intro') {
-        // The text to paste as the first message of a new AI chat: the one line (playbook/INTRO.md) and the last 48 hours of work. Read only.
-        try {
-          return send(res, 200, await buildIntro({ selfDir, root: config.root, hide: config.hide }))
-        } catch {
-          return send(res, 500, { error: 'The intro could not be built.' })
         }
       }
       if (url.pathname === '/api/availability') {

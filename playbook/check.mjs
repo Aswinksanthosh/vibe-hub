@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const REQUIRED = [
   'AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'context.md', 'docs/HUB-NOTES.md',
-  'playbook/START.md', 'playbook/INTRO.md', 'playbook/DESIGN-STANDARD.md', 'playbook/BUILD-ROUTINE.md', 'playbook/VERSION', 'playbook/CHANGELOG.md', 'playbook/check.mjs',
+  'playbook/START.md', 'playbook/DESIGN-STANDARD.md', 'playbook/BUILD-ROUTINE.md', 'playbook/VERSION', 'playbook/CHANGELOG.md', 'playbook/check.mjs',
   'playbook/interview/FLOW.md', 'playbook/interview/QUESTIONS.md', 'playbook/interview/BRIEF.template.md',
   'playbook/types/static-site.md', 'playbook/types/node-tool.md', 'playbook/types/python-tool.md', 'playbook/types/notes-guide.md',
   'playbook/templates/README.template.md', 'playbook/templates/context.template.md', 'playbook/templates/AGENTS.template.md',
@@ -52,8 +52,7 @@ export function checkPlaybook(root) {
   const agents = read('AGENTS.md')
   if (agents.split('\n').length > 120) bad('AGENTS.md is longer than 120 lines: move detail into docs/HUB-NOTES.md or a checklist')
   if (!agents.includes('playbook/START.md')) bad('AGENTS.md must point to playbook/START.md')
-  if (!agents.includes('playbook/INTRO.md')) bad('AGENTS.md must point to playbook/INTRO.md (the start-of-every-chat routine)')
-  if (!/```text\n[^`]*\{\{HUB_URL\}\}[^`]*```/.test(read('playbook/INTRO.md'))) bad('playbook/INTRO.md needs the one line to paste (a ```text block with {{HUB_URL}})')
+  if (!agents.includes('memory.md')) bad('AGENTS.md must point to memory.md (the start-of-every-chat routine)')
   for (const f of ['CLAUDE.md', 'GEMINI.md']) {
     const t = read(f)
     if (!/AGENTS\.md/.test(t) || t.split('\n').length > 10) bad(`${f} must only point to AGENTS.md`)

@@ -41,7 +41,26 @@ const services = {
 // a pretend private list, so the Project Manager tab has something to show (nothing real)
 const vault = join(dir, 'vault-01')
 mkdirSync(vault)
-writeFileSync(join(vault, 'overview.md'), '# Overview\nUpdated: 2026-12-16\n\n## Next\n- Try the new page on the phone\n- Push the vault\n\n## Working fine\n- Hub header\n- Checklist and repo list\n\n## Done\n- Project Manager tab\n')
+writeFileSync(join(vault, 'repos.md'), `# Repositories to try
+
+## To try
+
+- [ ] **video-captions-ai**
+  https://github.com/example/video-captions-ai
+  Makes subtitles from speech on your own computer. Seen in a YouTube video about editing.
+- [ ] **tiny-notes**
+  https://github.com/example/tiny-notes
+  A very small notes app. Good to learn from.
+`)
+writeFileSync(join(vault, 'todo.md'), `# Todo
+
+## To do
+
+- [ ] **Try video-captions-ai on one clip** — added 2026-12-20
+  Repo: video-captions-ai
+- [ ] **Add the new phone to the Hub** — added 2026-12-19
+- [x] **Fold the Power mode card** — added 2026-12-18
+`)
 writeFileSync(join(vault, 'projects.md'), `# projects (pretend)
 
 | Project | Repo | Type | Visibility | Status | Licence today | Move to Shield? | Backup |

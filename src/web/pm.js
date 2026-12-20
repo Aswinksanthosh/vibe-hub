@@ -1,75 +1,16 @@
 'use strict'
-// The Project Manager part of the top menu: made for the OWNER to read (an AI reads the vault and context.md instead).
-// Four small tabs: Overview (what is next, what works, what is done: read from overview.md in the vault), Checklist, Repos (names saved for later) and Projects (the board).
-const PM_TABS = ['rec', 'todo', 'repos']
-let pmCurrent = 'rec'
-let introLoaded = false
-
-
-function fillList(id, rows, empty) {
-  const ul = $(id)
-  ul.textContent = ''
-  for (const t of rows) {
-    const li = document.createElement('li')
-    li.textContent = t
-    ul.append(li)
-  }
-  if (!rows.length) {
-    const li = document.createElement('li')
-    li.className = 'ov-empty'
-    li.textContent = empty
-    ul.append(li)
-  }
-}
-async function loadOverview() {
-  const note = $('ov-note')
-  note.textContent = ''
-  try {
-    const d = await api('/api/overview')
-    const none = d.exists ? 'Nothing here yet.' : 'No recommendations yet. Ask your AI: "update the overview".'
-    fillList('ov-rec', d.recommendation || [], none)
-    if (d.updated) note.textContent = 'Updated ' + d.updated + '. Ask your AI to "update the overview" to refresh it.'
-  } catch (err) {
-    note.textContent = err.message
-  }
-}
-
-// The intro for a new AI chat: one line + the last 48 hours. Shown so you can read what you are about to paste, then copied with one tap.
-async function loadIntro() {
-  const out = $('intro-text')
-  const btn = $('intro-copy')
-  const note = $('intro-note')
-  out.textContent = 'Reading your projects…'
-  try {
-    const d = await api('/api/intro')
-    out.textContent = d.text
-    btn.disabled = false
-    note.textContent = 'Only commit titles are used, never file contents. The private vault is left out.'
-  } catch (err) {
-    out.textContent = ''
-    note.textContent = err.message
-  }
-}
-$('intro-card').addEventListener('toggle', () => {
-  if ($('intro-card').open && !introLoaded) {
-    introLoaded = true
-    loadIntro()
-  }
-})
-$('intro-copy').addEventListener('click', async () => {
-  const ok = await window.PCK?.copyText($('intro-text').textContent)
-  $('intro-note').textContent = ok ? 'Copied. Paste it as your first message.' : 'Could not copy here. Press and hold the text above to copy it.'
-})
+// The Project Manager page of the bottom bar (Board): made for the OWNER, to track what to do next. Two tabs: To do (one list you can tick, edit,
+// drag and delete) and Repos to try (names, links and a short description of repositories you want to try later). Both are small Markdown lists in the
+// private vault (todo.md, repos.md), see lists.js.
+const PM_TABS = ['todo', 'repos']
+let pmCurrent = 'todo'
 
 function showPm(name) {
-  if (!PM_TABS.includes(name)) name = 'rec'
+  if (!PM_TABS.includes(name)) name = 'todo'
   pmCurrent = name
   document.querySelectorAll('[data-pm]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.pm === name)))
   for (const t of PM_TABS) $('pm-' + t).hidden = t !== name
-  if (name === 'rec') loadOverview()
-  else if (name === 'todo' || name === 'repos') {
-    if (!Lists.pending(name)) Lists.load(name)
-  }
+  if (!Lists.pending(name)) Lists.load(name)
   try {
     localStorage.setItem('hub-pm', name)
   } catch {
@@ -79,13 +20,21 @@ function showPm(name) {
 document.querySelectorAll('[data-pm]').forEach((b) => b.addEventListener('click', () => showPm(b.dataset.pm)))
 
 // every time the Project Manager is opened again, its page is read again (an AI may have changed the files meanwhile)
-window.PM = { shown: () => showPm(pmCurrent) }
+window.PM = {
+  shown: () => showPm(pmCurrent),
+  // a task's repo chip: show that repo's description
+  async openRepo(name) {
+    showPm('repos')
+    await Lists.load('repos')
+    Lists.openRepo(name)
+  },
+}
 registerTab('board', () => {
-  let want = 'rec'
+  let want = 'todo'
   try {
-    want = localStorage.getItem('hub-pm') || 'rec'
+    want = localStorage.getItem('hub-pm') || 'todo'
   } catch {
-    want = 'rec'
+    want = 'todo'
   }
   showPm(want)
 })

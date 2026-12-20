@@ -231,26 +231,13 @@ button.loading::after { content: ''; position: absolute; inset: -2px; border-rad
 .hmenu button{font:inherit;text-align:left;min-height:42px;padding:0 12px;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;cursor:pointer}
 .hmenu button[aria-pressed="true"]{background:var(--a);border-color:var(--a);color:#06121c}
 
-/* the intro text for a new AI chat (Project Manager tab) */
-.intro-text{margin:8px 0;padding:10px 12px;max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:.82rem/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--text);background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px}
 
 /* Project Manager: four small tabs, the Overview, and the two editable lists (Checklist, Repos) */
 .pmnav{display:flex;gap:6px;margin:0 0 12px}
 .pmnav button{flex:1 1 0;min-width:0;font:inherit;font-size:.9rem;font-weight:600;color:var(--dim);background:var(--card);border:1px solid var(--line);border-radius:var(--rb);min-height:42px;padding:4px 2px;cursor:pointer}
 .pmnav button[aria-selected="true"]{color:var(--text);border-color:var(--a);box-shadow:inset 0 -3px 0 var(--a)}
 .pmpanel .card{margin:0 0 12px}
-.ov-says p{margin:0 0 6px;font-size:1.02rem;line-height:1.45}
-.ov-says p:last-child{margin:0}
-.ov-h{margin:0 0 10px;font-size:1rem}
-.ov-bar{display:grid;grid-template-columns:78px 1fr 28px;align-items:center;gap:8px;margin:0 0 8px;font-size:.9rem}
-.ov-bar b{text-align:right}
-.ov-track{height:14px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
-.ov-track i{display:block;height:100%;border-radius:99px;transition:width .5s}
 .lane-Idea{background:#6aa9ff}.lane-Building{background:var(--warn)}.lane-Working{background:var(--ok)}.lane-Parked{background:#8b95a5}.lane-Unsorted{background:#b48cff}
-.ov-next{margin:0;padding-left:22px}
-.ov-next li{margin:0 0 8px;line-height:1.35}
-.ov-next small{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--dim);font-size:.75rem}
-.intro-card summary{cursor:pointer;font-weight:700}
 .lstatus{min-height:1.2em;margin:0 0 8px}
 .lstatus.bad{color:var(--bad)}
 .lcat-head{display:flex;align-items:center;gap:8px;margin:0 0 8px}
@@ -286,7 +273,6 @@ button.loading::after { content: ''; position: absolute; inset: -2px; border-rad
 .ladd{display:flex;gap:8px;margin:10px 0 0}
 .ladd input{flex:1}
 .lcatadd{margin:0 0 12px}
-@media (prefers-reduced-motion:reduce){.ov-track i{transition:none}}
 /* Lists: the Hub's general ".card button{width:100%}" must not stretch these small buttons. */
 .hubtab .lcat button,.hubtab .lcatadd button,.hubtab .ladd button,.hubtab .ledit button{width:auto;flex:0 0 auto;min-height:36px;padding:0 10px}
 .hubtab .lcat button.ldrag{width:32px;min-width:32px;min-height:36px;padding:0;background:transparent;border:0}
@@ -295,7 +281,13 @@ button.loading::after { content: ''; position: absolute; inset: -2px; border-rad
 .hubtab .lcat button.mini2,.hubtab .ledit button.mini2{min-height:38px;padding:0 12px}
 .hubtab .lcat summary{min-height:32px;display:flex;align-items:center}
 .lcat-head h3{min-width:0}
-.ov-list{margin:0;padding-left:20px}
-.ov-list li,.ov-next li{margin:0 0 8px;line-height:1.4;overflow-wrap:anywhere}
-.ov-empty{color:var(--dim);list-style:none;margin-left:-20px}
-.ov-next-card{border-color:var(--a)}
+/* Repos to try: a name you tap to open a short description; a task can point at one of them */
+.lrepo{width:100%}
+.lrepo>summary{cursor:pointer;font-weight:700;list-style:revert}
+.lrepo>.lnote{display:block;margin:6px 0 4px;white-space:normal;line-height:1.4}
+.lopen{display:inline-block;margin:2px 0 4px;color:var(--a);font-weight:600}
+.lchip{font:inherit;font-size:.78rem;margin-top:4px;padding:2px 10px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--a);cursor:pointer;text-align:left;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lrepoadd{flex-wrap:wrap}
+.lrepoadd input,.lrepoadd textarea{flex:1 1 100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:var(--rb);padding:8px 10px;box-sizing:border-box}
+.lrepo>summary::after{content:" ▾";color:var(--dim)}
+.lrepo[open]>summary::after{content:" ▴"}

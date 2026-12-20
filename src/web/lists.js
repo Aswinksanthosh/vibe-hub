@@ -5,7 +5,7 @@
 const Lists = (() => {
   const KINDS = {
     todo: { root: 'pm-todo', checks: true, single: true, placeholder: 'Add something to do…', addCat: 'Add a category' },
-    repos: { root: 'pm-repos', checks: false, placeholder: 'Add owner/name…', addCat: 'Add a group' },
+    repos: { root: 'pm-repos', checks: false, single: true, placeholder: 'Name of the repo…', addCat: 'Add a group' },
   }
   const state = {}
   // one plain list (no category cards) while the file has just one section
@@ -30,6 +30,25 @@ const Lists = (() => {
     const first = plain((it.notes[0] || '').replace(/^\s*[-*]\s*/, ''))
     return first.length > 110 ? first.slice(0, 108) + '…' : first
   }
+
+  // a repo to try: the first note that is just an http(s) address is its link, the other notes are its 1-2 sentence description
+  const URL_ONLY = /^https?:\/\/[^\s]+$/
+  const repoParts = (it) => {
+    const notes = it.notes.map((n) => n.trim())
+    const i = notes.findIndex((n) => URL_ONLY.test(n))
+    const link = i >= 0 ? notes[i] : linkOf('repos', it)
+    return { link, desc: notes.filter((n, k) => k !== i && n).map(plain).join(' ') }
+  }
+  // a task can point at a repo to try: one note line "Repo: <name>"
+  const repoOf = (it) => {
+    const n = it.notes.find((x) => /^Repo: /.test(x.trim()))
+    return n ? n.trim().slice(6).trim() : ''
+  }
+  const setRepo = (it, name) => {
+    it.notes = it.notes.filter((x) => !/^Repo: /.test(x.trim()))
+    if (name) it.notes.unshift('Repo: ' + name)
+  }
+  const repoNames = () => ((state.repos && state.repos.model) || { cats: [] }).cats.flatMap((c) => c.items.map((i) => i.title))
 
   function setStatus(kind, text, bad) {
     const p = $(KINDS[kind].root).querySelector('.lstatus')
@@ -168,20 +187,45 @@ const Lists = (() => {
       li.append(box)
     }
     const txt = h('div', 'ltxt')
-    txt.append(h('span', 'ltitle', plain(it.title)))
-    if (it.meta) txt.append(h('span', 'lmeta', it.meta))
-    const note = shortNote(it)
-    if (note) txt.append(h('span', 'lnote', note))
-    if (it.notes.length > 1 || (it.notes[0] || '').length > 110) {
-      const more = h('details', 'lmore')
-      more.append(h('summary', '', 'More'))
-      const pre = h('div', 'lmore-text')
-      pre.textContent = it.notes.map((n) => plain(n.replace(/^\s*[-*]\s*/, '• '))).join('\n')
-      more.append(pre)
-      txt.append(more)
+    const view = { ...it, notes: it.notes.filter((n) => !/^Repo: /.test(n.trim())) }
+    if (kind === 'repos') {
+      // name on top; tap it to open a 1-2 sentence description and the link
+      const { link, desc } = repoParts(it)
+      const d = h('details', 'lrepo')
+      d.dataset.title = it.title
+      d.append(h('summary', 'ltitle', plain(it.title)), h('p', 'lnote', desc || 'No description yet. Tap the pencil to add one.'))
+      if (/^https?:\/\//.test(link)) {
+        const a = h('a', 'lopen', 'Open the link ↗')
+        a.href = link
+        a.target = '_blank'
+        a.rel = 'noopener noreferrer'
+        d.append(a)
+      }
+      txt.append(d)
+    } else {
+      txt.append(h('span', 'ltitle', plain(it.title)))
+      if (it.meta) txt.append(h('span', 'lmeta', it.meta))
+      const rn = repoOf(it)
+      if (rn) {
+        const chip = h('button', 'lchip', '🔗 ' + rn)
+        chip.type = 'button'
+        chip.setAttribute('aria-label', 'Show the repo ' + rn)
+        chip.addEventListener('click', () => window.PM?.openRepo(rn))
+        txt.append(chip)
+      }
+      const note = shortNote(view)
+      if (note) txt.append(h('span', 'lnote', note))
+      if (view.notes.length > 1 || (view.notes[0] || '').length > 110) {
+        const more = h('details', 'lmore')
+        more.append(h('summary', '', 'More'))
+        const pre = h('div', 'lmore-text')
+        pre.textContent = view.notes.map((n) => plain(n.replace(/^\s*[-*]\s*/, '• '))).join('\n')
+        more.append(pre)
+        txt.append(more)
+      }
     }
     li.append(txt)
-    const url = linkOf(kind, it)
+    const url = kind === 'repos' ? '' : linkOf(kind, view)
     if (url) {
       const a = h('a', 'lgo', '↗')
       a.href = url
@@ -236,12 +280,33 @@ const Lists = (() => {
     const title = h('input')
     title.maxLength = 200
     title.value = it.title
+    const isRepo = kind === 'repos'
     const notes = h('textarea')
-    notes.rows = 5
-    notes.value = it.notes.join('\n')
+    notes.rows = isRepo ? 3 : 5
+    const parts = isRepo ? repoParts(it) : null
+    notes.value = isRepo ? parts.desc : it.notes.filter((n) => !/^Repo: /.test(n.trim())).join('\n')
+    if (isRepo) notes.maxLength = 300
+    const link = h('input')
+    link.type = 'url'
+    link.maxLength = 300
+    link.placeholder = 'https://github.com/…'
+    link.value = isRepo ? (URL_ONLY.test(parts.link) ? parts.link : '') : ''
     const meta = h('input')
     meta.maxLength = 120
     meta.value = it.meta
+    const repoPick = h('select')
+    if (!isRepo) {
+      const none = h('option', '', 'No repo')
+      none.value = ''
+      repoPick.append(none)
+      const cur = repoOf(it)
+      for (const n of [...new Set([cur, ...repoNames()].filter(Boolean))]) {
+        const o = h('option', '', n)
+        o.value = n
+        o.selected = n === cur
+        repoPick.append(o)
+      }
+    }
     const where = h('select')
     st.model.cats.forEach((c, k) => {
       const o = h('option', '', c.name)
@@ -249,7 +314,11 @@ const Lists = (() => {
       o.selected = k === ci
       where.append(o)
     })
-    f.append(field('Title', title), field('Notes (one per line)', notes), field('Small label (a date or a tag)', meta), ...(isSingle(kind) ? [] : [field('Category', where)]))
+    f.append(
+      ...(isRepo
+        ? [field('Name', title), field('Link', link), field('What it is (1 or 2 sentences)', notes)]
+        : [field('Title', title), field('Notes (one per line)', notes), field('Small label (a date or a tag)', meta), field('Repo to try (optional)', repoPick)]),
+      ...(isSingle(kind) ? [] : [field('Category', where)]))
     const row = h('div', 'lrow')
     const save = h('button', 'primary', 'Save')
     save.type = 'submit'
@@ -275,8 +344,17 @@ const Lists = (() => {
       const t = title.value.replace(/\*\*/g, '').trim()
       if (!t) return setStatus(kind, 'An item needs a title.', true)
       it.title = t
-      it.notes = notes.value.split('\n').map((x) => x.trimEnd()).filter((x) => x.trim()).slice(0, 40)
-      it.meta = meta.value.trim()
+      if (isRepo) {
+        const l = link.value.trim()
+        if (l && !URL_ONLY.test(l)) return setStatus(kind, 'The link must start with http:// or https://', true)
+        it.notes = [l, notes.value.replace(/\s+/g, ' ').trim()].filter(Boolean)
+      } else {
+        const keep = it.notes.filter((x) => /^Repo: /.test(x.trim()))
+        it.notes = notes.value.split('\n').map((x) => x.trimEnd()).filter((x) => x.trim()).slice(0, 39)
+        it.notes.unshift(...keep)
+        setRepo(it, repoPick.value)
+        it.meta = meta.value.trim()
+      }
       const to = Number(where.value)
       if (to !== ci) {
         const from = st.model.cats[ci].items
@@ -288,7 +366,39 @@ const Lists = (() => {
     return f
   }
 
+  function addRepoForm(kind, cat) {
+    const f = h('form', 'ladd lrepoadd')
+    const name = h('input')
+    name.maxLength = 200
+    name.placeholder = 'Name of the repo…'
+    name.setAttribute('aria-label', 'Name of the repo')
+    const link = h('input')
+    link.type = 'url'
+    link.maxLength = 300
+    link.placeholder = 'Link (https://…)'
+    link.setAttribute('aria-label', 'Link')
+    const desc = h('textarea')
+    desc.rows = 2
+    desc.maxLength = 300
+    desc.placeholder = 'What it is, in 1 or 2 sentences'
+    desc.setAttribute('aria-label', 'What it is')
+    const b = h('button', 'primary', 'Add')
+    b.type = 'submit'
+    f.append(name, link, desc, b)
+    f.addEventListener('submit', (e) => {
+      e.preventDefault()
+      const t = name.value.replace(/\*\*/g, '').trim()
+      if (!t) return
+      const l = link.value.trim()
+      if (l && !URL_ONLY.test(l)) return setStatus(kind, 'The link must start with http:// or https://', true)
+      cat.items.unshift({ done: false, title: t, meta: '', notes: [l, desc.value.replace(/\s+/g, ' ').trim()].filter(Boolean) })
+      changed(kind)
+    })
+    return f
+  }
+
   function addForm(kind, cat) {
+    if (kind === 'repos') return addRepoForm(kind, cat)
     const f = h('form', 'ladd')
     const input = h('input')
     input.maxLength = 200
@@ -409,5 +519,14 @@ const Lists = (() => {
     document.addEventListener('pointercancel', up)
   }
 
-  return { load, pending: (kind) => !!(state[kind] && (state[kind].saving || state[kind].timer)) }
+  // open one repo's description (used by the repo chip on a task)
+  function openRepo(name) {
+    const el = [...$(KINDS.repos.root).querySelectorAll('details.lrepo')].find((d) => d.dataset.title === name)
+    if (el) {
+      el.open = true
+      el.scrollIntoView({ block: 'center' })
+    }
+  }
+
+  return { load, openRepo, pending: (kind) => !!(state[kind] && (state[kind].saving || state[kind].timer)) }
 })()

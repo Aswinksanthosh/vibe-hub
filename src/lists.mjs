@@ -18,7 +18,7 @@ import { git } from './projects.mjs'
 
 export const KINDS = {
   todo: { file: 'todo.md', head: '# Todo', cats: ['To do'], what: 'Todo list' },
-  repos: { file: 'repos.md', head: '# Repositories', cats: ['Editing', 'Other'], what: 'Repository list' },
+  repos: { file: 'repos.md', head: '# Repositories to try', cats: ['To try'], what: 'Repository list' },
 }
 export const LIMITS = { cats: 12, items: 400, title: 200, meta: 120, note: 400, notes: 40, cat: 60, text: 20, preface: 2000, bytes: 300_000 }
 
@@ -174,33 +174,4 @@ export async function saveList({ vaultDir, kind, rev, model }) {
   renameSync(tmp, file)
   const g = await commitFile(vaultDir, spec.file, `${spec.what}: edited from the Hub`)
   return { rev: sha(text), model: next, committed: g.committed, ahead: g.ahead, note: g.note }
-}
-
-/** The short sentences and the numbers for the Overview: checklist, repositories and projects by status. */
-// The Overview page is plain Markdown in the vault (overview.md), written and kept up to date by an AI:
-//   ## Next / ## Working fine / ## Done / ## Recommendation, each with "- " lines. Read only here.
-const OV_SECTIONS = { next: /^next/i, working: /^working/i, done: /^done/i, recommendation: /^recommend/i }
-export function overview(vaultDir) {
-  const out = { exists: false, updated: '', next: [], working: [], done: [], recommendation: [] }
-  let text = ''
-  try {
-    text = readFileSync(join(vaultDir, 'overview.md'), 'utf8').slice(0, 60000)
-    out.exists = true
-  } catch {
-    return out
-  }
-  let cur = null
-  for (const raw of text.split(/\r?\n/)) {
-    const line = raw.replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trimEnd()
-    const h = /^##\s+(.+)$/.exec(line)
-    if (h) {
-      cur = Object.keys(OV_SECTIONS).find((k) => OV_SECTIONS[k].test(h[1].trim())) ?? null
-      continue
-    }
-    const u = /^updated:\s*(.{1,40})$/i.exec(line)
-    if (u) out.updated = u[1]
-    const b = /^\s*[-*]\s+(?:\[[ xX]\]\s+)?(.+)$/.exec(line)
-    if (b && cur && out[cur].length < 30) out[cur].push(b[1].replace(/\*\*/g, '').slice(0, 220))
-  }
-  return out
 }

@@ -2,7 +2,7 @@
 
 Rules for any AI working in this repository. Short on purpose.
 
-0. Every new chat: read `playbook/INTRO.md` in the owner's Vibe Hub repository ({{PLAYBOOK_URL}}) and say which files you read.
+0. Every new chat: read `memory.md` first and say which files you read.
 1. Read `context.md` first. Update it in the same commit as every change or idea.
 2. The owner's general rules are in the owner's Vibe Hub repository (folder `playbook/`): {{PLAYBOOK_URL}} (`AGENTS.md`). If you can read it, follow it. If not, follow the lines below.
 3. Short, friendly, plain English. Ask a few questions before anything big. Stop and ask before: storing data or logins, anything paid, deleting a feature, file or library.

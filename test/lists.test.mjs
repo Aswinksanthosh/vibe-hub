@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { describe, test } from 'node:test'
 import { createAuth } from '../src/auth.mjs'
 import { normalizeConfig } from '../src/config.mjs'
-import { clean, parse, readList, saveList, serialize, starter, overview } from '../src/lists.mjs'
+import { clean, parse, readList, saveList, serialize, starter } from '../src/lists.mjs'
 import { createHub } from '../src/server.mjs'
 
 const tmp = (p) => mkdtempSync(join(tmpdir(), p))
@@ -111,19 +111,23 @@ describe('the checklist and repository lists (todo.md, repos.md)', () => {
     assert.ok(existsSync(join(v, 'repos.md')))
   })
 
-  test('the overview reads next / working / done from overview.md and survives a missing file', () => {
-    const v = tmp('ov-')
-    writeFileSync(join(v, 'overview.md'), '# Overview\nUpdated: 2026-12-16\n\n## Next\n- **Try it** on the laptop\n- [ ] Pick a licence\n\n## Working fine\n- Hub header\n\n## Done\n- Project Manager tab\n\n## Recommendation\n- Start now: test on phone\n\n## Other\n- ignored\n')
-    const o = overview(v)
-    assert.equal(o.exists, true)
-    assert.equal(o.updated, '2026-12-16')
-    assert.deepEqual(o.next, ['Try it on the laptop', 'Pick a licence'])
-    assert.deepEqual(o.working, ['Hub header'])
-    assert.deepEqual(o.done, ['Project Manager tab'])
-    assert.deepEqual(o.recommendation, ['Start now: test on phone'])
-    const none = overview(tmp('ov2-'))
-    assert.equal(none.exists, false)
-    assert.deepEqual(none.next, [])
+  test('a repo to try keeps its link and short description, and a task keeps its "Repo:" line, through save and read', async () => {
+    const v = tmp('rt-')
+    const model = {
+      preface: '# Repositories to try',
+      cats: [{ name: 'To try', text: [], items: [{ done: false, title: 'cool-tool', meta: '', notes: ['https://github.com/a/cool-tool', 'Edits videos from text. Seen in a video.'] }] }],
+    }
+    const r = readList(v, 'repos')
+    const s = await saveList({ vaultDir: v, kind: 'repos', rev: r.rev, model })
+    assert.deepEqual(s.model.cats[0].items[0].notes, ['https://github.com/a/cool-tool', 'Edits videos from text. Seen in a video.'])
+    const back = readList(v, 'repos').model.cats[0].items[0]
+    assert.equal(back.title, 'cool-tool')
+    assert.equal(back.notes[0], 'https://github.com/a/cool-tool')
+    assert.equal(starter('repos').cats[0].name, 'To try')
+    const todo = { preface: '# Todo', cats: [{ name: 'To do', text: [], items: [{ done: false, title: 'Try it', meta: 'added 2026-12-20', notes: ['Repo: cool-tool', 'after lunch'] }] }] }
+    const rt = readList(v, 'todo')
+    await saveList({ vaultDir: v, kind: 'todo', rev: rt.rev, model: todo })
+    assert.deepEqual(readList(v, 'todo').model.cats[0].items[0].notes, ['Repo: cool-tool', 'after lunch'])
   })
 
   test('routes: a paired phone only, a vault that is missing says so, saves conflict with 409, big lists are accepted', async (t) => {
@@ -153,14 +157,13 @@ describe('the checklist and repository lists (todo.md, repos.md)', () => {
     assert.match((await again.json()).error, /changed on the laptop/)
     const bad = await post('/api/lists/save', { kind: 'todo', rev: j.rev, model: { cats: [{ name: '' }] } })
     assert.equal(bad.status, 400)
-    assert.equal((await post('/api/overview', {})).status, 200)
     // more than 320 KB is refused: the server cuts the connection (as it does for any oversized request)
     const huge = await post('/api/lists/save', { kind: 'todo', rev: j.rev, model: { cats: [{ name: 'A', items: [{ title: 'x'.repeat(400_000) }] }] } }).catch(() => null)
     assert.ok(huge === null || huge.status !== 200, 'a request over 320 KB is not accepted')
     const nov = createHub({ config: normalizeConfig({ root, allow: ['loopback'], vaultDir: join(dir, 'nope') }), auth })
     t.after(() => nov.close())
     await new Promise((r) => nov.listen(0, '127.0.0.1', r))
-    const r404 = await fetch(`http://127.0.0.1:${nov.address().port}/api/overview`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${k}` }, body: '{}' })
+    const r404 = await fetch(`http://127.0.0.1:${nov.address().port}/api/lists/get`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${k}` }, body: '{}' })
     assert.equal(r404.status, 404)
     assert.match((await r404.json()).error, /vault folder was not found/)
   })

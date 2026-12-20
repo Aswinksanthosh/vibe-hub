@@ -10,7 +10,7 @@ This repository has two jobs:
 
 ## Start here (in this order)
 
-0. **Every new chat**: read `playbook/INTRO.md` first and follow it. It says what to read, what to say you read, and the token-efficient mode.
+0. **Every new chat**: read `memory.md` first (short: state, open items), then say in ONE line which files you read and ask only "What are you trying to do today?". Token-efficient mode, always on: short replies, no recap, read only the part that answers, never open videos or lock files, ask 3 or 4 short questions per round with tap-ready answers, prefer small edits, run only the tests that touch the change while working and the full suite before pushing.
 1. Starting a NEW project, or tidying an old one: read `playbook/START.md` and follow it. Do NOT create files or a repository yet.
 2. Changing the Hub's code: read `context.md`, then only the part of `docs/HUB-NOTES.md` about the feature you touch. Do not read everything.
 3. Private facts live in the owner's private vault (default `vault-01`). If you can read it, read `playbook/vault/PROTOCOL.md` first. If you cannot, follow its "vault missing" part.
@@ -68,3 +68,4 @@ This repository has two jobs:
 ## Memory file and branches
 - Read `memory.md` first in a new chat; update it at the end of every task (state, open items, date).
 - Use only the `main` branch and create no extra branches; run the tests before pushing.
+- "Add to the checklist": in `vault-01/todo.md`, put `- [ ] **Short title** — added YYYY-MM-DD` at the top of `## To do` (one plain list; optional indented line `Repo: <name>`). "Add this repo": in `vault-01/repos.md` under `## To try`: `- [ ] **name**`, then indented lines: the link, then 1-2 sentences. Keep every other line; commit, never push.

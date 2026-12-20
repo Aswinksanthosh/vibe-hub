@@ -65,6 +65,11 @@ describe('the page', () => {
       assert.match(html, new RegExp(`id="sub-${s}"`))
     }
   })
+  test('the Board has only the To do and Repos to try tabs (no Recommendation, no intro)', () => {
+    assert.match(html, /data-pm="todo"/)
+    assert.match(html, /data-pm="repos"/)
+    assert.doesNotMatch(html, /data-pm="rec"|id="pm-rec"|intro-card|intro-copy/)
+  })
   test('the Console has a Clear button that empties the command box and the output', () => {
     assert.match(html, /<button id="cclear" type="button">Clear<\/button>/)
     const js = readFileSync(join(WEB, 'console.js'), 'utf8')
