@@ -141,7 +141,7 @@ test('accessibility: the player bar buttons, mute, slider and song progress have
 })
 
 test('clipboard box: paste then send to the PC, and get the PC clipboard to copy on the phone', () => {
-  assert.ok(js.includes("call('/api/clipboard', { text: inbox.value })") && js.includes("call('/api/clipboard', {})") && js.includes('sys.append(clipboardBox())') && js.includes("copyText(outbox.value)"))
+  assert.ok(js.includes("call('/api/clipboard', { text: inbox.value })") && js.includes("call('/api/clipboard', {})") && js.includes('sys.append(clipboardBox())') && js.includes("copyText(j.text)") && js.includes("'Get PC clipboard and copy'") && !js.includes("'Copy on phone'"))
 })
 
 test('the card slide-in plays once when the page opens, never again on a refresh', () => {
