@@ -106,6 +106,8 @@ test('power buttons run the right Windows commands', async (t) => {
   assert.match(decode(calls.at(-1)), /SetSuspendState/)
   await actions.run('screen_off')
   assert.match(decode(calls.at(-1)), /0xF170/)
+  assert.match(await actions.run('myasus'), /MyASUS is opening/)
+  assert.match(decode(calls.at(-1)), /shell:AppsFolder\\B9ECED6F\.MyASUS_qmba6cd70vzyy!App/, 'a fixed program name, nothing from the phone')
 })
 
 test('cancel with nothing waiting gives a plain error', async (t) => {
@@ -123,7 +125,7 @@ test('media keys press the right key the right number of times', async (t) => {
 
 test('everything refuses cleanly on a system that is not Windows', async (t) => {
   const { actions } = lab(t, { platform: 'linux' })
-  for (const a of ['steam_open', 'lock', 'restart', 'shutdown', 'sleep', 'screen_off', 'volume_up', 'close_game', 'app']) {
+  for (const a of ['steam_open', 'lock', 'restart', 'shutdown', 'sleep', 'screen_off', 'myasus', 'volume_up', 'close_game', 'app']) {
     await assert.rejects(actions.run(a, 'x'), /Windows only/, a)
   }
   const info = await actions.info()
@@ -474,6 +476,8 @@ test('timers: screen and sleep timers are read in minutes, set for plugged in an
   assert.deepEqual(info.timerChoices.screen.at(-1), 0, 'the last choice is "never"')
   assert.equal(await a.run('timer_set', 'screen:15'), 'Screen turns off after 15 minutes.')
   assert.ok(calls.includes('powercfg.exe /change monitor-timeout-ac 15') && calls.includes('powercfg.exe /change monitor-timeout-dc 15'))
+  assert.equal(await a.run('timer_set', 'sleep:300'), 'PC goes to sleep after 300 minutes.', 'five hours is a choice now')
+  assert.ok(calls.includes('powercfg.exe /change standby-timeout-ac 300') && calls.includes('powercfg.exe /change standby-timeout-dc 300'))
   assert.equal(await a.run('timer_set', 'sleep:0'), 'PC never goes to sleep by itself.')
   assert.ok(calls.includes('powercfg.exe /change standby-timeout-ac 0'))
   assert.equal((await a.info()).timers.screen, 15, 'the page shows the new value at once')

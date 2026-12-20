@@ -15,7 +15,7 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
-export const BOOT_TASK = { status: 'VibeHub-BootMenu-Status', on: 'VibeHub-BootMenu-On', off: 'VibeHub-BootMenu-Off', conf: 'VibeHub-BootMenu-Default' }
+export const BOOT_TASK = { status: 'VibeHub-BootMenu-Status', on: 'VibeHub-BootMenu-On', off: 'VibeHub-BootMenu-Off', conf: 'VibeHub-BootMenu-Default', confLinux: 'VibeHub-BootMenu-DefaultLinux' }
 export const bootDir = (env = process.env) => join(env.ProgramData || 'C:\\ProgramData', 'VibeHubBoot')
 
 /** Shared PowerShell helpers: find the rEFInd entries, read the boot order, write the answer file. */
@@ -68,7 +68,7 @@ Write-Status`
  * (refind.conf.vibehub-bak), the old timeout / default_selection lines are commented out, and our own block is rewritten each time.
  * The EFI partition is opened on a free drive letter and released again. The answer goes to conf.json.
  */
-export const DEFAULT_COMMAND = String.raw`$ErrorActionPreference = 'Stop'
+const defaultCommand = (selection, message) => String.raw`$ErrorActionPreference = 'Stop'
 $dir = Join-Path $env:ProgramData 'VibeHubBoot'
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 function Done($ok, $msg) {
@@ -93,17 +93,23 @@ try {
     if ($skip) { continue }
     $keep += ($l -replace '^\s*(timeout|default_selection)\b', '#$&')
   }
-  $keep += @('', $begin, 'timeout 5', 'default_selection Microsoft', $end)
+  $keep += @('', $begin, 'timeout 5', '${selection}', $end)
   Set-Content -Path $conf -Value $keep -Encoding ASCII
-  Done $true 'Windows is the default; the rEFInd menu waits 5 seconds.'
+  Done $true '${message}'
 } catch { Done $false ('Could not change the settings: ' + $_.Exception.Message) }
 finally { if ($letter -and (Test-Path ($letter + ':\'))) { mountvol ($letter + ':') /D } }`
+
+export const DEFAULT_COMMAND = defaultCommand('default_selection Microsoft', 'Windows is the default; the rEFInd menu waits 5 seconds.')
+/** Bazzite first: rEFInd takes the first entry whose title contains one of these words (the owner's Bazzite entry is a Fedora-based Linux). */
+export const LINUX_SELECTION = 'Bazzite,Fedora'
+export const DEFAULT_LINUX_COMMAND = defaultCommand(`default_selection "${LINUX_SELECTION}"`, 'Bazzite is the default; the rEFInd menu waits 5 seconds. If the wrong one starts, press the Windows button here or tell Claude the exact name in the rEFInd menu.')
 
 export const BOOT_TASKS = [
   { name: BOOT_TASK.status, command: STATUS_COMMAND },
   { name: BOOT_TASK.on, command: ON_COMMAND },
   { name: BOOT_TASK.off, command: OFF_COMMAND },
   { name: BOOT_TASK.conf, command: DEFAULT_COMMAND },
+  { name: BOOT_TASK.confLinux, command: DEFAULT_LINUX_COMMAND },
 ]
 
 const b64 = (script) => Buffer.from(String(script), 'utf16le').toString('base64')
@@ -206,13 +212,15 @@ export function createBootMenu({ run, platform = process.platform, stateFile = j
     }
   }
 
-  /** Windows first with a 5 second menu (rEFInd's refind.conf). Works with Secure Boot on or off: it only edits a settings file. */
-  async function setDefault() {
+  /** Windows (or Bazzite) first with a 5 second menu (rEFInd's refind.conf). Works with Secure Boot on or off: it only edits a settings file. */
+  async function setDefault(os = 'windows') {
     if (!win) return { error: 'Only works on the Windows laptop.' }
+    if (os !== 'windows' && os !== 'linux') return { error: 'Pick Windows or Bazzite.' }
+    const task = os === 'linux' ? BOOT_TASK.confLinux : BOOT_TASK.conf
     if (busy) return { error: 'Busy: wait a few seconds.' }
     busy = true
     try {
-      const q = await run('schtasks.exe', ['/query', '/tn', BOOT_TASK.conf])
+      const q = await run('schtasks.exe', ['/query', '/tn', task])
       if (!q.ok) return { error: 'Not set up yet: run Boot-Setup.cmd once more on the laptop (it asks for administrator rights).' }
       const readConf = () => {
         try {
@@ -222,13 +230,13 @@ export function createBootMenu({ run, platform = process.platform, stateFile = j
         }
       }
       const before = readConf()?.at ?? 0
-      const r = await run('schtasks.exe', ['/run', '/tn', BOOT_TASK.conf])
+      const r = await run('schtasks.exe', ['/run', '/tn', task])
       if (!r.ok) return { error: (r.err || 'Could not start the task.').slice(0, 160) }
       for (let i = 0; i < 24; i++) {
         await sleep(500)
         const now = readConf()
         if (now && now.at > before) {
-          log(`boot menu default (Windows, 5 s): ${now.ok ? 'ok' : `FAILED ${now.message}`}\n`)
+          log(`boot menu default (${os === 'linux' ? 'Bazzite' : 'Windows'}, 5 s): ${now.ok ? 'ok' : `FAILED ${now.message}`}\n`)
           return { ok: now.ok, message: now.message || (now.ok ? 'Done.' : 'It did not work.') }
         }
       }

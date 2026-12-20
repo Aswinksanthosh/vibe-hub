@@ -153,7 +153,7 @@ export function createPcApi({ auth, pin = null, settings = null, pairing = null,
     probes.set(key, { at: Date.now(), value })
     return value
   }
-  const knownActions = new Set(ACTIONS)
+  const knownActions = new Set(actions?.names ?? ACTIONS)
 
   // A typed PIN gives this phone a session token for config.pinHours; it also stops working when the PIN changes.
   const unlocks = new Map() // token -> { id, version, expires }

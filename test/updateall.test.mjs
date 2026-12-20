@@ -32,6 +32,7 @@ function make({ pulls = {}, remotePcDir = '/rp', runOk = true, restartFail = [],
     restartSelf: () => calls.push('exit75'),
   }
   const ua = createUpdateAll({
+    platform: 'win32',
     names: () => names,
     pull: async (n) => {
       calls.push(`pull:${n}`)
@@ -81,7 +82,7 @@ describe('restart everything', () => {
     const atRestart = m.stateAtHubRestart()
     assert.equal(atRestart.done, true)
     assert.equal(atRestart.steps.at(-1).label.startsWith('Restart Vibe Hub'), true)
-    const fresh = createUpdateAll({ names: () => [], pull: async () => ({}), services: {}, statePath: m.statePath })
+    const fresh = createUpdateAll({ platform: 'win32', names: () => [], pull: async () => ({}), services: {}, statePath: m.statePath })
     assert.equal(fresh.status().done, true, 'a new hub process reads the saved result')
   })
   test('a failing pull is reported but does not stop the rest', async () => {
@@ -96,7 +97,7 @@ describe('restart everything', () => {
   })
   test('a pull that throws is a failed step, not a crash', async () => {
     const calls = []
-    const ua = createUpdateAll({ names: () => ['a'], pull: async () => { throw new Error('git missing') }, remotePc: () => null, services: { restartMany: async (ids) => ({ results: ids.map((id) => ({ id, ok: true, message: 'ok' })), selfRestart: ids.includes('hub') }), restartSelf: () => calls.push('exit') }, statePath: join(tmp(), 'u.json') })
+    const ua = createUpdateAll({ platform: 'win32', names: () => ['a'], pull: async () => { throw new Error('git missing') }, remotePc: () => null, services: { restartMany: async (ids) => ({ results: ids.map((id) => ({ id, ok: true, message: 'ok' })), selfRestart: ids.includes('hub') }), restartSelf: () => calls.push('exit') }, statePath: join(tmp(), 'u.json') })
     ua.start()
     const st = await finished(ua)
     assert.equal(st.steps[0].status, 'failed')
@@ -208,5 +209,41 @@ describe('restart everything api', () => {
     await until(async () => (await (await call('/api/everything/status')).json()).state?.done === true)
     const st = (await (await call('/api/everything/status')).json()).state
     assert.ok(st.steps.length >= 6)
+  })
+})
+
+describe('update the hub (Linux, Bazzite)', () => {
+  const lin = (selfPull, statePath = join(tmp(), 'l.json')) => {
+    const calls = []
+    const ua = createUpdateAll({
+      platform: 'linux',
+      names: () => ['vault-01', 'vibe-hub', 'other'],
+      pull: async (n) => (calls.push(`pull:${n}`), { ok: true, changed: false, files: [], message: '' }),
+      selfPull: async () => (calls.push('pull:self'), selfPull),
+      services: { restartMany: async (ids) => (calls.push(`restart:${ids}`), { results: [] }), restartSelf: () => calls.push('exit75') },
+      statePath, selfName: 'vibe-hub',
+    })
+    return { ua, calls }
+  }
+  test('pulls ONLY the hub folder, then restarts the hub; nothing else is touched', async () => {
+    const { ua, calls } = lin({ ok: true, changed: true, files: ['src/a.mjs'], message: '' })
+    assert.deepEqual(ua.start(), { started: true })
+    const st = await finished(ua)
+    assert.deepEqual(calls, ['pull:self', 'exit75'])
+    assert.deepEqual(st.steps.map((s) => s.status), ['ok', 'ok'])
+  })
+  test('a project name from the phone changes nothing: still the hub alone', async () => {
+    const { ua, calls } = lin({ ok: true, changed: false, files: [], message: '' })
+    assert.deepEqual(ua.start({ only: 'vault-01' }), { started: true })
+    await finished(ua)
+    assert.deepEqual(calls, ['pull:self', 'exit75'])
+  })
+  test('a failed pull means no restart, and the page says so', async () => {
+    const { ua, calls } = lin({ ok: false, changed: false, files: [], message: 'local changes would be overwritten' })
+    ua.start()
+    const st = await finished(ua)
+    assert.deepEqual(calls, ['pull:self'])
+    assert.equal(st.steps[0].status, 'failed')
+    assert.equal(st.steps[1].status, 'skipped')
   })
 })

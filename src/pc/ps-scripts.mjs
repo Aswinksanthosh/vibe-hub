@@ -21,6 +21,9 @@ export const keyScript = (vk, times) =>
 export const SCREEN_OFF = String.raw`Add-Type -Namespace W -Name M -MemberDefinition '[DllImport("user32.dll")] public static extern int SendMessage(int h, int m, int w, int l);'
 [W.M]::SendMessage(0xFFFF, 0x0112, 0xF170, 2) | Out-Null`
 
+// Opens the MyASUS app (its Battery Health Charging page sets the charge limit). A fixed name, nothing from the phone. Fails when MyASUS is not installed.
+export const MYASUS = String.raw`Start-Process 'shell:AppsFolder\B9ECED6F.MyASUS_qmba6cd70vzyy!App'`
+
 // Real sleep (not hibernate), whatever the "Fast startup" setting is.
 export const SLEEP = String.raw`Add-Type -AssemblyName System.Windows.Forms
 [void][System.Windows.Forms.Application]::SetSuspendState([System.Windows.Forms.PowerState]::Suspend, $false, $false)`

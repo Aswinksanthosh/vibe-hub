@@ -7,7 +7,7 @@
  * encoded command, so no quoting of the text can change what runs.
  */
 
-import { AUDIO_LIST, BT_AUDIO_REPORT, BATTERY, BT_LIST, BT_NAMES, CLIP_GET, CLOSE_GAME, DRIVES, MODEL, MODES, SCREEN_OFF, SLEEP, START_NAMES, TOGGLE_DESKTOP, audioScript, btScript, cleanModel, clipSetScript, duration, keyScript, psArgs, startAppScript, volumeScript, windowsScript } from './ps-scripts.mjs'
+import { AUDIO_LIST, BT_AUDIO_REPORT, BATTERY, BT_LIST, BT_NAMES, CLIP_GET, CLOSE_GAME, DRIVES, MODEL, MODES, MYASUS, SCREEN_OFF, SLEEP, START_NAMES, TOGGLE_DESKTOP, audioScript, btScript, cleanModel, clipSetScript, duration, keyScript, psArgs, startAppScript, volumeScript, windowsScript } from './ps-scripts.mjs'
 import { memo, swr } from './cache.mjs'
 import { createClipboard, createMedia, createWindows } from './pc-features.mjs'
 import { WILDCARD, knownButtons, knownCustomApps, knownFavorites } from './known.mjs'
@@ -70,6 +70,7 @@ export const ACTIONS = [
   'shutdown',
   'shutdown_cancel',
   'screen_off',
+  'myasus',
   'app',
   'button',
   'status',
@@ -344,7 +345,7 @@ export function createActions({
   // Windows program, no PowerShell). Set for both "plugged in" and "on battery", so the choice is simple.
   const TIMERS = {
     screen: { ac: 'monitor-timeout-ac', dc: 'monitor-timeout-dc', sub: 'SUB_VIDEO', setting: 'VIDEOIDLE', choices: [1, 2, 3, 5, 10, 15, 20, 30, 60, 0], text: (m) => (m ? `Screen turns off after ${m} minute${m === 1 ? '' : 's'}.` : 'Screen never turns off by itself.') },
-    sleep: { ac: 'standby-timeout-ac', dc: 'standby-timeout-dc', sub: 'SUB_SLEEP', setting: 'STANDBYIDLE', choices: [5, 10, 15, 20, 30, 45, 60, 120, 0], text: (m) => (m ? `PC goes to sleep after ${m} minute${m === 1 ? '' : 's'}.` : 'PC never goes to sleep by itself.') },
+    sleep: { ac: 'standby-timeout-ac', dc: 'standby-timeout-dc', sub: 'SUB_SLEEP', setting: 'STANDBYIDLE', choices: [5, 10, 15, 20, 30, 45, 60, 120, 180, 300, 0], text: (m) => (m ? `PC goes to sleep after ${m} minute${m === 1 ? '' : 's'}.` : 'PC never goes to sleep by itself.') },
   }
   async function readTimer(kind) {
     const t = TIMERS[kind]
@@ -590,6 +591,14 @@ export function createActions({
           throw new Error('There is no turn off or restart waiting to be cancelled.')
         })
         return 'Cancelled. The PC stays on.'
+      case 'myasus':
+        winOnly()
+        try {
+          await ps(MYASUS)
+        } catch {
+          throw new Error('MyASUS is not installed on this PC, or Windows would not open it. The charge limit is set inside MyASUS (Customization, Battery Health Charging).')
+        }
+        return 'MyASUS is opening on the laptop. Set Battery Health Charging there (it offers Maximum Battery Life, about 60 percent).'
       case 'screen_off':
         await ps(SCREEN_OFF)
         return 'Screen off. Moving the mouse turns it back on.'

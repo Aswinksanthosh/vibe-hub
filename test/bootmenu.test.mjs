@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 import { createAuth } from '../src/auth.mjs'
-import { BOOT_TASK, BOOT_TASKS, DEFAULT_COMMAND, OFF_COMMAND, ON_COMMAND, STATUS_COMMAND, bootRemoveScript, bootSetupScript, createBootMenu, parseBootState, parseConfState } from '../src/bootmenu.mjs'
+import { BOOT_TASK, BOOT_TASKS, DEFAULT_COMMAND, DEFAULT_LINUX_COMMAND, OFF_COMMAND, ON_COMMAND, STATUS_COMMAND, bootRemoveScript, bootSetupScript, createBootMenu, parseBootState, parseConfState } from '../src/bootmenu.mjs'
 import { LOCAL_LABEL, localLink } from '../src/local.mjs'
 import { normalizeConfig } from '../src/config.mjs'
 import { createHub } from '../src/server.mjs'
@@ -27,7 +27,7 @@ function fakeLaptop({ secureBoot = 'off', entries = 2, on = false, tasks = Objec
     if (args[0] === '/run') {
       if (!tasks.includes(args[2])) return { ok: false, out: '', err: 'not found' }
       if (silent) return { ok: true, out: '', err: '' }
-      if (args[2] === BOOT_TASK.conf) {
+      if (args[2] === BOOT_TASK.conf || args[2] === BOOT_TASK.confLinux) {
         L.confRuns++
         L.at += 1
         writeFileSync(confFile, JSON.stringify({ ok: confOk, message: confOk ? 'Windows is the default; the rEFInd menu waits 5 seconds.' : 'The rEFInd settings file was not found on the EFI partition.', at: L.at }))
@@ -265,4 +265,20 @@ test('the PowerShell of the locked tasks, the setup and the removal parses', { s
   for (const [name, script] of [...BOOT_TASKS.map((t) => [t.name, t.command]), ['setup', bootSetupScript()], ['remove', bootRemoveScript]]) {
     assert.doesNotThrow(() => execFileSync('powershell.exe', ['-NoProfile', '-Command', check], { input: script, stdio: ['pipe', 'pipe', 'pipe'] }), name)
   }
+})
+
+describe('Bazzite as the default boot choice', () => {
+  test('the fixed command differs from the Windows one only in the choice, with the same backup and safety', () => {
+    assert.match(DEFAULT_LINUX_COMMAND, /'default_selection "Bazzite,Fedora"'/)
+    assert.ok(!/default_selection Microsoft/.test(DEFAULT_LINUX_COMMAND))
+    for (const part of [/refind\.conf/, /vibehub-bak/, /'timeout 5'/, /mountvol \(\$letter \+ ':'\) \/S/, /mountvol \(\$letter \+ ':'\) \/D/]) assert.match(DEFAULT_LINUX_COMMAND, part)
+    assert.ok(!/bcdedit|Remove-Item|\/delete|Format-|Clear-Disk|Set-Disk/i.test(DEFAULT_LINUX_COMMAND))
+    assert.ok(BOOT_TASKS.some((t) => t.name === BOOT_TASK.confLinux && t.command === DEFAULT_LINUX_COMMAND))
+  })
+  test('the hub starts the right locked task, and only for the two known words', async () => {
+    const { boot, L } = make()
+    assert.equal((await boot.setDefault('linux')).ok, true)
+    assert.ok(L.calls.some((c) => c.includes('/run') && c.includes(BOOT_TASK.confLinux)))
+    for (const bad of ['Bazzite', 'linux; id', '', null, 5, {}]) assert.match((await boot.setDefault(bad)).error, /Windows or Bazzite/)
+  })
 })

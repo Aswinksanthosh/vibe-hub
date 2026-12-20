@@ -715,7 +715,8 @@ function soundCard(pc) {
 
 function modeCard(pc, run) {
   const mode = el('div', 'card')
-  mode.append(section('bolt', 'Power mode', 'Windows'))
+  const linux = pc.os === 'linux'
+  mode.append(section('bolt', 'Power', linux ? 'Linux' : 'Windows'))
   const seg = el('div', 'seg')
   for (const [k, label, ic] of [['saver', 'Efficiency', 'leaf'], ['balanced', 'Balanced', 'balance'], ['gaming', 'Performance', 'bolt']]) {
     seg.append(tile(ic, label, run('mode_' + k), { cls: pc.mode === k ? 'on' : '' }))
@@ -746,7 +747,22 @@ function modeCard(pc, run) {
       row.append(dropdown(choices.map(label), label(now), (v) => act('timer_set', kind + ':' + choices[choices.map(label).indexOf(v)])))
       mode.append(row)
     }
-    mode.append(el('div', 'note', 'These are the Windows timers. A sleeping PC cannot be reached from the phone.'))
+    mode.append(el('div', 'note', linux ? 'This is the KDE sleep timer (desktop mode). A sleeping laptop cannot be reached from the phone.' : 'These are the Windows timers. A sleeping PC cannot be reached from the phone.'))
+  }
+  // Windows has no outside switch for the charge limit: this opens MyASUS on the laptop. On Linux the limit is set from here.
+  if (linux) {
+    if (pc.charge) {
+      const limit = el('div', 'timer')
+      limit.append(el('div', 'timer-t', 'Charge limit'))
+      limit.append(dropdown(pc.charge.choices.map((c) => c + '%'), pc.charge.percent + '%', (v) => act('limit_set', String(parseInt(v, 10)))))
+      mode.append(limit)
+      if (!pc.charge.setup) mode.append(el('div', 'note', 'One-time setup needed: run  bash linux/allow-power-control.sh  on the laptop.'))
+    }
+  } else {
+    const limit = el('div', 'timer')
+    limit.append(el('div', 'timer-t', 'Charge limit'))
+    limit.append(tile('battery', 'Open MyASUS', run('myasus'), {}))
+    mode.append(limit)
   }
   const gpuBox = gpuRow(pc)
   if (gpuBox) mode.append(gpuBox)
@@ -796,9 +812,9 @@ function appsCard(pc) {
     b.append(el('div', 'letter', name.charAt(0).toUpperCase()), el('span', '', name))
     g2.append(b)
   }
-  if (!apps.length) appsIn.append(el('div', 'empty', 'No apps yet. Press "Add or remove apps" below.'))
+  if (!apps.length) appsIn.append(el('div', 'empty', pc.os === 'linux' ? 'No apps found yet.' : 'No apps yet. Press "Add or remove apps" below.'))
   appsIn.append(g2)
-  appsIn.append(appManager())
+  if (pc.os !== 'linux') appsIn.append(appManager())
   card.append(acc('apps', apps.length ? 'Apps (' + apps.length + ')' : 'Apps', appsIn, 'grid'))
   return card
 }
@@ -1355,7 +1371,8 @@ function render() {
     p.append(playerBar(pc))
     const steam = steamCard(pc, run)
     if (steam) p.append(steam)
-    p.append(soundCard(pc), bluetoothCard(pc), modeCard(pc, run), windowsCard(), appsCard(pc))
+    if (pc.os === 'linux') p.append(soundCard(pc), modeCard(pc, run), appsCard(pc))
+    else p.append(soundCard(pc), bluetoothCard(pc), modeCard(pc, run), windowsCard(), appsCard(pc))
     const mine = buttonsCard(pc)
     if (mine) p.append(mine)
   }

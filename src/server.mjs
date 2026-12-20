@@ -36,6 +36,8 @@ const FILES = {
   '/hints.js': ['hints.js', 'text/javascript; charset=utf-8'],
   '/away.js': ['away.js', 'text/javascript; charset=utf-8'],
   '/gaming.js': ['gaming.js', 'text/javascript; charset=utf-8'],
+  '/power.js': ['power.js', 'text/javascript; charset=utf-8'],
+  '/lpc.js': ['lpc.js', 'text/javascript; charset=utf-8'],
   '/everything.js': ['everything.js', 'text/javascript; charset=utf-8'],
   '/home.js': ['home.js', 'text/javascript; charset=utf-8'],
   '/lists.js': ['lists.js', 'text/javascript; charset=utf-8'],
@@ -93,7 +95,7 @@ function readBody(req, limit = MAX_BODY) {
 }
 
 /** `selfDir`: the folder this program runs from. Pulling it restarts the program (the launcher starts it again). */
-export function createHub({ config, auth, editAuth = null, pc = null, pairing = null, links = null, saveSettings = () => {}, services = null, shell = null, adminCall = null, boot = null, gaming = null, away = null, updateAll = null, serviceOf = () => null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
+export function createHub({ config, auth, editAuth = null, pc = null, pairing = null, links = null, saveSettings = () => {}, services = null, shell = null, adminCall = null, boot = null, power = null, lpc = null, gaming = null, away = null, updateAll = null, serviceOf = () => null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
   const busy = new Set()
   const files = Object.fromEntries(Object.entries(FILES).map(([p, [f, type]]) => [p, { body: readFileSync(join(WEB, f)), type }]))
   const known = () => findProjects(config.root, config.hide)
@@ -217,6 +219,7 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
         const by = (id) => sv?.services?.find((s) => s.id === id)
         const yes = { ok: true }
         const win = !sv || sv.supported
+        const lpcOk = lpc ? Boolean((await lpc.status().catch(() => null))?.supported) : false
         const prog = (id, name) => {
           const s = by(id)
           return !sv || !win || s?.installed || s?.running ? yes : { ok: false, reason: `${name} is not installed on this laptop.` }
@@ -226,7 +229,7 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
           services: win ? yes : { ok: false, reason: 'Services can only be restarted on the Windows laptop.' },
           console: config.console === false ? { ok: false, reason: 'The Console is switched off on this laptop.' } : yes,
           away: !away ? { ok: false, reason: 'Away mode is not available here.' } : win ? yes : { ok: false, reason: 'Away mode needs the Windows laptop.' },
-          pc: !pc ? { ok: false, reason: 'The PC controls are switched off on this laptop.' } : pc.control ? yes : { ok: false, reason: 'The PC controls need Windows.' },
+          pc: !pc ? { ok: false, reason: 'The PC controls are switched off on this laptop.' } : pc.control || lpcOk ? yes : { ok: false, reason: 'The PC controls need Windows (or Bazzite).' },
           edit: prog('vibeedit', 'Vibe Edit'),
           board: yes,
           tv: prog('remotetv', 'Remote TV'),
@@ -325,6 +328,30 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
         }
         return send(res, 404, { error: 'Not found.' })
       }
+      if (url.pathname.startsWith('/api/power/')) {
+        // Bazzite: power mode, sleep timer and battery charge limit. The phone sends only a choice from a fixed list (src/power.mjs); never a command or a path.
+        if (!power) return send(res, 404, { error: 'Not available.' })
+        const op = url.pathname.slice('/api/power/'.length)
+        if (op === 'state') return send(res, 200, await power.status())
+        const arg = { mode: body.mode, sleep: body.minutes, limit: body.percent }
+        if (Object.hasOwn(arg, op)) {
+          const r = await power[op](arg[op])
+          return send(res, r.error ? 400 : 200, r)
+        }
+        return send(res, 404, { error: 'Not found.' })
+      }
+      if (url.pathname.startsWith('/api/lpc/')) {
+        // Bazzite: basic PC controls (power buttons, volume, media keys, a few apps). The phone sends only a word from a fixed list (src/linuxpc.mjs); never a command or a path.
+        if (!lpc) return send(res, 404, { error: 'Not available.' })
+        const op = url.pathname.slice('/api/lpc/'.length)
+        if (op === 'state') return send(res, 200, await lpc.status())
+        const arg = { power: body.action, volume: body.action, media: body.action, app: body.id }
+        if (Object.hasOwn(arg, op)) {
+          const r = await lpc[op](arg[op])
+          return send(res, r.error ? 400 : 200, r)
+        }
+        return send(res, 404, { error: 'Not found.' })
+      }
       if (url.pathname.startsWith('/api/gaming/')) {
         // Bazzite: stop or start Gaming Mode (the sddm login screen). The phone sends no text; the hub runs one of two fixed commands (src/gamemode.mjs).
         if (!gaming) return send(res, 404, { error: 'Not available.' })
@@ -347,7 +374,7 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
           return send(res, r.error ? 400 : 200, r)
         }
         if (op === 'default') {
-          const r = await boot.setDefault()
+          const r = await boot.setDefault(body.os === undefined ? 'windows' : body.os)
           return send(res, r.error ? 400 : 200, r)
         }
         return send(res, 404, { error: 'Not found.' })

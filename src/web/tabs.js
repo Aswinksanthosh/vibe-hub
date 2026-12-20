@@ -33,7 +33,7 @@ function showApp(app) {
   for (const t of HUB_TABS) document.getElementById(`tab-${t}`).hidden = app !== 'hub' || t !== lastHub
   document.getElementById('bottombar').hidden = app !== 'hub'
   document.body.classList.toggle('with-bottom', app === 'hub')
-  if (app === 'pc') window.PCUI?.start()
+  if (app === 'pc') window.LPC ? window.LPC.open() : window.PCUI?.start()
   else window.PCUI?.stop()
   if (app === 'pc' || app === 'board') {
     const first = !tabsOpened.has(app)

@@ -28,6 +28,40 @@
 
 <section id="tab-pc" hidden>
   <div id="pc-root" class="pctab"><main id="pc-app"><p class="loading">Connecting to your PC…</p></main></div>
+  <div id="hlpc" class="card" hidden>
+    <h2>Laptop controls</h2>
+    <p class="hint small-hint">The basic Remote PC buttons for this Bazzite laptop. Sleep, restart and shut down need a one-time setup (run bash linux/allow-power-control.sh once on the laptop). Shut down and restart ask you to tap twice.</p>
+    <p id="hlstate"></p>
+    <div id="hlpowerbox">
+      <strong>Power</strong>
+      <div class="seg" id="hlpower">
+        <button type="button" data-action="sleep">Sleep</button>
+        <button type="button" data-action="restart">Restart</button>
+        <button type="button" data-action="shutdown">Shut down</button>
+      </div>
+    </div>
+    <div id="hlvolbox">
+      <strong>Volume</strong>
+      <div class="seg" id="hlvol">
+        <button type="button" data-action="down">Quieter</button>
+        <button type="button" data-action="mute">Mute</button>
+        <button type="button" data-action="up">Louder</button>
+      </div>
+    </div>
+    <div id="hlmediabox">
+      <strong>Music and video</strong>
+      <div class="seg" id="hlmedia">
+        <button type="button" data-action="previous">Previous</button>
+        <button type="button" data-action="play-pause">Play / pause</button>
+        <button type="button" data-action="next">Next</button>
+      </div>
+    </div>
+    <div id="hlappsbox">
+      <strong>Apps</strong>
+      <div class="seg" id="hlapps"></div>
+    </div>
+    <p id="hlnote" class="hint small-hint"></p>
+  </div>
 </section>
 
 <section id="tab-board" class="hubtab" hidden>
@@ -181,6 +215,7 @@
     <p id="bootstate" class="hint small-hint"></p>
     <button id="bootbtn" type="button" class="wide" disabled>Checking...</button>
     <button id="bootdefbtn" type="button" class="wide">Make Windows the default (menu waits 5 s)</button>
+    <button id="bootlinbtn" type="button" class="wide">Make Bazzite the default (menu waits 5 s)</button>
     <p class="hint small-hint">Puts the rEFInd menu first when the laptop starts, or takes it out so Windows starts straight away. rEFInd only starts with <strong>Secure Boot off</strong> in the BIOS, which this button cannot change, so "on" is refused while Secure Boot is on. The second button edits only the rEFInd settings file (a backup is kept) so Windows starts by itself after 5 seconds and you can pick Bazzite in that time. It uses four locked tasks that Install.cmd (or Boot-Setup.cmd) made once.</p>
   </section>
   <p id="astatus" role="status"></p>
@@ -206,6 +241,33 @@
     <label class="switchrow" id="hgautorow" hidden><input type="checkbox" id="hgauto"> <span>Switch to the laptop screen by itself when the desktop opens</span></label>
     <p id="hgautonote" class="hint small-hint"></p>
     <p id="hgnote" class="hint small-hint"></p>
+  </details>
+  <details class="fold" id="hpower" hidden>
+    <summary>Power: mode, sleep and battery limit</summary>
+    <p class="hint small-hint">Power mode and the sleep timer work at once. The charge limit needs a one-time setup typed on the Bazzite keyboard (it asks for your password): <code>bash linux/allow-power-control.sh</code>. The sleep timer is for the KDE desktop; Gaming Mode has its own setting.</p>
+    <p id="hpstate"></p>
+    <div id="hpmodebox">
+      <strong>Power mode</strong>
+      <div class="seg" id="hpmode">
+        <button type="button" data-mode="saver">Power saving</button>
+        <button type="button" data-mode="balanced">Balanced</button>
+        <button type="button" data-mode="turbo">Turbo</button>
+      </div>
+    </div>
+    <div id="hpsleepbox">
+      <strong>Go to sleep after</strong>
+      <select id="hpsleep" aria-label="Go to sleep after"></select>
+    </div>
+    <div id="hplimitbox">
+      <strong>Battery charge limit</strong>
+      <div class="seg" id="hplimit">
+        <button type="button" data-limit="50">50%</button>
+        <button type="button" data-limit="60">60%</button>
+        <button type="button" data-limit="80">80%</button>
+        <button type="button" data-limit="100">100%</button>
+      </div>
+    </div>
+    <p id="hpnote" class="hint small-hint"></p>
   </details>
   <details class="fold" id="hstart" open>
     <summary>Start-up: what starts with the laptop</summary>
@@ -269,6 +331,8 @@
 <script src="console.js"></script>
 <script src="away.js"></script>
 <script src="gaming.js"></script>
+<script src="power.js"></script>
+<script src="lpc.js"></script>
 <script src="everything.js"></script>
 </body>
 </html>
