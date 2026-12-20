@@ -1,21 +1,22 @@
 #!/usr/bin/env bash
-# Bazzite: choose the screen mode by the HDMI cable, at every boot.
-#   cable plugged in at boot -> Steam Gaming Mode on the TV      no cable -> the KDE desktop on the laptop screen
+# Bazzite: choose the SCREEN of Gaming Mode by the HDMI cable, at every boot (Gaming Mode always starts).
+#   cable plugged in at boot -> Gaming Mode on the TV      no cable -> Gaming Mode on the laptop screen
 #   bash linux/screen-by-cable.sh --print    show what it would pick right now and what would be installed (changes nothing, no password)
 #   bash linux/screen-by-cable.sh            install (asks for your password once)
 #   bash linux/screen-by-cable.sh --status   say whether it is installed and what it chose at the last boot
-#   bash linux/screen-by-cable.sh --remove   take it away again (Bazzite then starts Gaming Mode as before)
-# It touches: /etc/vibehub/pick-session.sh, /etc/systemd/system/vibehub-pick-session.service, /etc/sddm.conf.d/zz-vibehub-session.conf.
-# It never changes ~/.config/environment.d/10-gamescope-session.conf or any file of Bazzite. Untested on a real Bazzite from where it was written.
+#   bash linux/screen-by-cable.sh --remove   take it away again (and its TV file; Bazzite then does what it does by itself)
+# It touches: /etc/vibehub/pick-session.sh, /etc/systemd/system/vibehub-pick-session.service, /etc/environment.d/zz-vibehub-tv.conf (and removes the old /etc/sddm.conf.d/zz-vibehub-session.conf).
+# It never changes anything in your home folder or any file of Bazzite. Untested on a real Bazzite from where it was written.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PICK_SRC="$HERE/pick-session.sh"
 PICK=/etc/vibehub/pick-session.sh
 UNITFILE=/etc/systemd/system/vibehub-pick-session.service
-CONF=/etc/sddm.conf.d/zz-vibehub-session.conf
+CONF=/etc/environment.d/zz-vibehub-tv.conf
+OLDCONF=/etc/sddm.conf.d/zz-vibehub-session.conf
 
 UNIT_TEXT="[Unit]
-Description=Vibe Hub: pick Gaming Mode (HDMI plugged in) or the laptop desktop (no HDMI) before the login screen
+Description=Vibe Hub: Gaming Mode on the TV (HDMI plugged in) or on the laptop screen (no HDMI), decided before the login screen
 Before=sddm.service display-manager.service
 After=systemd-udevd.service
 
@@ -33,21 +34,21 @@ case "${1:-}" in
     echo "== Unit that would be written to $UNITFILE =="; printf '%s\n' "$UNIT_TEXT"
     echo "== What it would pick right now (dry run, nothing written) =="
     tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
-    CONF_DIR="$tmp" WAIT_SECS=0 bash "$PICK_SRC" && cat "$tmp/zz-vibehub-session.conf" 2>/dev/null || true
+    ENV_DIR="$tmp" OLD_SDDM_FILE="$tmp/old" WAIT_SECS=0 bash "$PICK_SRC" && { cat "$tmp/zz-vibehub-tv.conf" 2>/dev/null || echo "(no TV file: Gaming Mode on the laptop screen)"; } || true
     echo "== Video ports =="; for s in /sys/class/drm/card*-*/status; do if [ -r "$s" ]; then echo "$s: $(cat "$s")"; fi; done
     ;;
   --status)
     systemctl is-enabled vibehub-pick-session.service 2>&1 || true
-    if [ -f "$CONF" ]; then echo "== $CONF =="; cat "$CONF"; else echo "(no $CONF: it is removed a minute after boot on purpose; the journal below says what it chose)"; fi
+    if [ -f "$CONF" ]; then echo "== $CONF =="; cat "$CONF"; else echo "(no $CONF: no cable at the last boot, so Gaming Mode is on the laptop screen)"; fi
     journalctl -b -u vibehub-pick-session.service --no-pager 2>/dev/null | tail -5 || true
     ;;
   --remove)
     sudo systemctl disable vibehub-pick-session.service 2>/dev/null || true
     sudo systemctl stop vibehub-pick-clean.timer 2>/dev/null || true
-    sudo rm -f "$UNITFILE" "$PICK" "$CONF"
+    sudo rm -f "$UNITFILE" "$PICK" "$CONF" "$OLDCONF"
     sudo rmdir /etc/vibehub 2>/dev/null || true
     sudo systemctl daemon-reload
-    echo "Removed. Bazzite starts Gaming Mode as before from the next boot."
+    echo "Removed. From the next boot Bazzite starts Gaming Mode by itself, without the TV file."
     ;;
   "")
     [ -f "$PICK_SRC" ] || { echo "pick-session.sh not found next to this script."; exit 1; }
