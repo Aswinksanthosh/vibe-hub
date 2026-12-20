@@ -533,7 +533,6 @@ function render() {
   p.append(phonesCard())
   const sys = systemCard(pc, helper, run)
   if (sys) p.append(sys)
-  if (!helper) p.append(powerCard(run))
   // The footer (and its open drop-down) is kept as long as nothing in it changed.
   const footSig = (data.feedback || '') + '|' + (data.version || '')
   if (sh.foot.dataset.sig !== footSig) {
