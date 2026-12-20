@@ -1,4 +1,4 @@
-# introduction.md
+# memory.md
 
 Read this first in a new chat. It is short on purpose: this repository is **public**, so no personal details are kept here.
 
@@ -16,4 +16,4 @@ Vibe Hub: a plain Node.js page the owner opens on a phone to control their own l
 ## Where to read next
 - `AGENTS.md` (the rules for every AI tool), then `context.md` (decisions and state), then `docs/HUB-NOTES.md` (feature notes) and `README.md`.
 - Tests: `node --test`. Docs check: `node playbook/check.mjs`.
-- The owner's **private** notes (devices, history, state, to-do list) live in a separate private repository named `vault-01`. If it is attached to this chat, also read its `introduction.md`. If it is not attached, ask the owner to attach it. Never copy anything from it into this repository.
+- The owner's **private** notes (devices, history, state, to-do list) live in a separate private repository named `vault-01`. If it is attached to this chat, also read its `memory.md`. If it is not attached, ask the owner to attach it. Never copy anything from it into this repository.
