@@ -21,7 +21,7 @@ Vibe Hub: a plain Node.js page the owner opens on a phone to control their own l
 
 - The owner allowed changing all repos including RemotePc (2026-12-20). RemotePc now has the optional command box (off by default, switched on in that PC's own Settings); untested on a real Windows PC.
 
-- UI (2026-12-20): ONE bottom bar Code | PC | Board | Away | Settings (the top menu is gone); Remote PC has no bottom Power card (the top power icon does it) and RemotePc folds Theme and Phones together. Still to do: Console into Settings > Advanced, Settings grouped, rare Remote PC cards folded.
+- UI (2026-12-20): ONE bottom bar Code | PC | Board | Away | Settings (the top menu is gone); Remote PC has no bottom Power card (the top power icon does it) and RemotePc folds Theme and Phones together. The Console is now a fold at the bottom of Settings. Still to do: rare Remote PC cards folded.
 
 ## Where to read next
 - `AGENTS.md` (the rules for every AI tool), then `context.md` (decisions and state), then `docs/HUB-NOTES.md` (feature notes) and `README.md`.

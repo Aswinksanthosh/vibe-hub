@@ -57,4 +57,4 @@ Rules: `AGENTS.md`. Feature details: `docs/HUB-NOTES.md`. Playbook entry: `playb
 
 ## One bottom bar (owner, 2026-12-20)
 - The top program menu (Vibe Hub | Remote PC | Project Manager) is gone. ONE bottom bar, always shown: Code | PC | Board | Away | Settings (`data-tab` on every button; `showTab('pc'|'board')` in `tabs.js`, the buttons keep `data-gate`). `body.with-bottom` is static in the page. Settings folds are all closed at first. The old `.apps` menu CSS was removed (the PC page's own `.pctab .apps` tile grid stays).
-- Next steps NOT done (owner saw the mockup, wants it): Console moves from the Code sub-tabs into Settings > Advanced; Settings grouped into Laptop, Power, Gaming, Start-up, Advanced; Remote PC with the common cards first and the rare ones folded.
+- DONE same day: the Console moved from the Code sub-tabs into a Settings fold (`#hconsole`, `showTab('console')` opens it); all Settings folds start closed. `gate.js` no longer bounces a deep link to Code just because its button is still lighting up (only a button the laptop switched off, `dataset.reason`). Still NOT done: Remote PC with the common cards first and the rare ones folded.

@@ -84,7 +84,6 @@
   <div id="subnav" class="subnav" role="tablist">
     <button type="button" role="tab" data-gate="projects" data-sub="projects" aria-selected="true">Projects</button>
     <button type="button" role="tab" data-gate="services" data-sub="services" aria-selected="false">Services</button>
-    <button type="button" role="tab" data-gate="console" data-sub="console" aria-selected="false">Console</button>
   </div>
   <div id="sub-projects">
   <div class="bar">
@@ -113,73 +112,6 @@
     <h3 class="inner">Projects board</h3>
     <p class="hint small-hint">Opens the board of all your projects (status, what was done lately, what is next). It is built fresh from your private vault and your projects' context.md files every time you open it, straight from this laptop. Nothing of it is copied or sent anywhere.</p>
     <a id="bdlink" class="btn" href="/board/" target="_blank" rel="noopener noreferrer">Open Projects board</a>
-  </div>
-  </div>
-  <div id="sub-console" hidden>
-  <div class="seg">
-    <button id="cmode-normal" type="button" aria-pressed="true">Normal</button>
-    <button id="cmode-admin" type="button" aria-pressed="false">Admin</button>
-  </div>
-  <p id="cmodehint" class="hint">Runs as you, with normal rights. No PIN.</p>
-  <section id="cadminbox" class="card" hidden>
-    <p class="hint">Full administrator rights from this phone, with no popup on the laptop. It turns itself off when the timer ends.</p>
-    <input id="cpin" type="password" inputmode="numeric" autocomplete="off" placeholder="Admin PIN">
-    <div class="row">
-      <select id="chours" aria-label="Turn admin off after">
-        <option value="1">1 hour</option><option value="2">2 hours</option><option value="3">3 hours</option>
-        <option value="5">5 hours</option><option value="6">6 hours</option><option value="12">12 hours</option>
-        <option value="24">24 hours</option><option value="48">48 hours</option>
-      </select>
-      <button id="carm" type="button" class="primary danger">Turn on admin</button>
-    </div>
-  </section>
-  <div id="cbanner" class="banner" hidden>
-    <span>ADMIN ON &middot; <span id="cleft"></span></span>
-    <button id="coff" type="button">Turn off now</button>
-  </div>
-  <div id="crun">
-    <select id="cproj" aria-label="Folder to run in"></select>
-    <input id="ccmd" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type a command, e.g. git status">
-    <div class="row runrow">
-      <button id="cgo" type="button" class="primary run">Run</button>
-      <button id="cstop" type="button" disabled>Stop</button>
-      <button id="cclear" type="button">Clear</button>
-    </div>
-    <label class="cauto"><input id="cauto" type="checkbox"> Copy the result for Claude by itself when a command ends</label>
-    <details class="cfold">
-      <summary>Clipboard: laptop and phone</summary>
-      <textarea id="cclipin" class="field cliptext" rows="3" maxlength="2000" placeholder="Phone to laptop: paste text here (up to 2000 characters)" aria-label="Text to send to the laptop clipboard"></textarea>
-      <div class="row">
-        <button id="csendclip" type="button" class="primary">Send to laptop clipboard</button>
-      </div>
-      <div class="row">
-        <button id="cgetclip" type="button" class="primary">Get PC clipboard and copy</button>
-      </div>
-      <textarea id="cclipout" class="field cliptext" rows="3" readonly placeholder="The laptop's clipboard will show here" aria-label="Text from the laptop's clipboard"></textarea>
-    </details>
-    <p id="cstatus" role="status"></p>
-    <pre id="cout" hidden></pre>
-    <div id="cresult" hidden>
-      <p id="chint"></p>
-      <div class="row">
-        <button id="ccopy" type="button">Copy output</button>
-        <button id="ccopyclaude" type="button" class="primary">Copy for Claude</button>
-      </div>
-      <textarea id="cshare" rows="6" readonly hidden aria-label="Text to copy"></textarea>
-    </div>
-    <div id="cinput" hidden>
-      <div class="row">
-        <input id="cin" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Send text to the running command">
-        <button id="csend" type="button">Send</button>
-      </div>
-      <div class="row quick">
-        <button type="button" data-send="y">y</button>
-        <button type="button" data-send="n">n</button>
-        <button type="button" data-send="">Enter</button>
-      </div>
-    </div>
-    <h2>Recent</h2>
-    <div id="crecent"></div>
   </div>
   </div>
 </section>
@@ -275,7 +207,7 @@
     </div>
     <p id="hpnote" class="hint small-hint"></p>
   </details>
-  <details class="fold" id="hstart" open>
+  <details class="fold" id="hstart">
     <summary>Start-up: what starts with the laptop</summary>
     <p class="hint small-hint">A switch for each program. It takes effect the next time the laptop turns on or you sign in; a program that is running now keeps running.</p>
     <div id="hstartlist"></div>
@@ -296,6 +228,76 @@
   <details class="fold" id="hpc">
     <summary>PC controls: Steam at start-up, your apps, PIN</summary>
     <div id="pc-settings" class="pctab"></div>
+  </details>
+  <details class="fold" id="hconsole">
+    <summary>Console: run commands on this laptop</summary>
+  <div id="sub-console">
+  <div class="seg">
+    <button id="cmode-normal" type="button" aria-pressed="true">Normal</button>
+    <button id="cmode-admin" type="button" aria-pressed="false">Admin</button>
+  </div>
+  <p id="cmodehint" class="hint">Runs as you, with normal rights. No PIN.</p>
+  <section id="cadminbox" class="card" hidden>
+    <p class="hint">Full administrator rights from this phone, with no popup on the laptop. It turns itself off when the timer ends.</p>
+    <input id="cpin" type="password" inputmode="numeric" autocomplete="off" placeholder="Admin PIN">
+    <div class="row">
+      <select id="chours" aria-label="Turn admin off after">
+        <option value="1">1 hour</option><option value="2">2 hours</option><option value="3">3 hours</option>
+        <option value="5">5 hours</option><option value="6">6 hours</option><option value="12">12 hours</option>
+        <option value="24">24 hours</option><option value="48">48 hours</option>
+      </select>
+      <button id="carm" type="button" class="primary danger">Turn on admin</button>
+    </div>
+  </section>
+  <div id="cbanner" class="banner" hidden>
+    <span>ADMIN ON &middot; <span id="cleft"></span></span>
+    <button id="coff" type="button">Turn off now</button>
+  </div>
+  <div id="crun">
+    <select id="cproj" aria-label="Folder to run in"></select>
+    <input id="ccmd" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type a command, e.g. git status">
+    <div class="row runrow">
+      <button id="cgo" type="button" class="primary run">Run</button>
+      <button id="cstop" type="button" disabled>Stop</button>
+      <button id="cclear" type="button">Clear</button>
+    </div>
+    <label class="cauto"><input id="cauto" type="checkbox"> Copy the result for Claude by itself when a command ends</label>
+    <details class="cfold">
+      <summary>Clipboard: laptop and phone</summary>
+      <textarea id="cclipin" class="field cliptext" rows="3" maxlength="2000" placeholder="Phone to laptop: paste text here (up to 2000 characters)" aria-label="Text to send to the laptop clipboard"></textarea>
+      <div class="row">
+        <button id="csendclip" type="button" class="primary">Send to laptop clipboard</button>
+      </div>
+      <div class="row">
+        <button id="cgetclip" type="button" class="primary">Get PC clipboard and copy</button>
+      </div>
+      <textarea id="cclipout" class="field cliptext" rows="3" readonly placeholder="The laptop's clipboard will show here" aria-label="Text from the laptop's clipboard"></textarea>
+    </details>
+    <p id="cstatus" role="status"></p>
+    <pre id="cout" hidden></pre>
+    <div id="cresult" hidden>
+      <p id="chint"></p>
+      <div class="row">
+        <button id="ccopy" type="button">Copy output</button>
+        <button id="ccopyclaude" type="button" class="primary">Copy for Claude</button>
+      </div>
+      <textarea id="cshare" rows="6" readonly hidden aria-label="Text to copy"></textarea>
+    </div>
+    <div id="cinput" hidden>
+      <div class="row">
+        <input id="cin" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Send text to the running command">
+        <button id="csend" type="button">Send</button>
+      </div>
+      <div class="row quick">
+        <button type="button" data-send="y">y</button>
+        <button type="button" data-send="n">n</button>
+        <button type="button" data-send="">Enter</button>
+      </div>
+    </div>
+    <h2>Recent</h2>
+    <div id="crecent"></div>
+  </div>
+  </div>
   </details>
 </section>
 </main>

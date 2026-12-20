@@ -69,7 +69,7 @@ const Gate = (() => {
     // if the page being shown belongs to a button that stayed off, go back to the hub's Code page
     for (const sel of ['[data-tab][aria-selected="true"]', '[data-sub][aria-selected="true"]']) {
       const cur = document.querySelector(sel)
-      if (cur?.classList.contains('off')) showTab('code')
+      if (cur?.classList.contains('off') && cur.dataset.reason) showTab('code') // only a button the laptop switched off, not one still waiting to light up
     }
   }
 

@@ -1,11 +1,11 @@
 'use strict'
-// ONE menu: the bottom bar (always visible): Code, PC (Remote PC), Board (Project Manager), Away, Settings. Code has three parts
-// (Projects, Services, Console). A page's loader runs the first time it opens.
+// ONE menu: the bottom bar (always visible): Code, PC (Remote PC), Board (Project Manager), Away, Settings. Code has two parts
+// (Projects, Services); the Console is a fold in Settings. A page's loader runs the first time it opens.
 // Names for showTab: code, away, settings, projects, services, console, pc, board ("home" is the old name of code).
 const tabLoaders = new Map()
 const tabsOpened = new Set()
 const HUB_TABS = ['code', 'away', 'settings']
-const SUBS = ['projects', 'services', 'console']
+const SUBS = ['projects', 'services']
 let lastHub = 'code'
 let currentSub = 'projects'
 
@@ -42,6 +42,12 @@ function showApp(app) {
 function showTab(name) {
   if (name === 'home') name = 'code'
   let remember = name
+  if (name === 'console') {
+    // the Console is a fold inside Settings now
+    name = 'settings'
+    const d = document.getElementById('hconsole')
+    if (d) d.open = true
+  }
   if (name === 'pc' || name === 'board') {
     document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)))
     showApp(name)
@@ -68,12 +74,13 @@ function showTab(name) {
 }
 
 // a button that is off (not installed here, or still waiting for the laptop's answer) does not switch page; it only says why
+document.getElementById('hconsole')?.addEventListener('toggle', (e) => e.target.open && openOnce('console'))
 document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => !Gate.blocked(b) && showTab(b.dataset.tab)))
 document.querySelectorAll('[data-sub]').forEach((b) => b.addEventListener('click', () => !Gate.blocked(b) && showTab(b.dataset.sub)))
 // Wait until every script has registered its page; a link ending in #services opens it, otherwise the page you were on last time.
 document.addEventListener('DOMContentLoaded', () => {
   let want = location.hash.slice(1)
-  const known = (n) => ['pc', 'board', 'home', ...HUB_TABS, ...SUBS].includes(n)
+  const known = (n) => ['pc', 'board', 'home', 'console', ...HUB_TABS, ...SUBS].includes(n)
   if (!known(want)) {
     try {
       want = localStorage.getItem('hub-tab') || 'code'

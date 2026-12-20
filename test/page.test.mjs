@@ -58,7 +58,9 @@ describe('the page', () => {
     assert.match(html, /id="tab-board"/)
     assert.match(html, /id="hstat"/, 'the thin row with battery and power mode is on every page')
     assert.doesNotMatch(html, /data-tab="home"|id="tab-home"/, 'there is no Home page any more')
-    for (const s of ['projects', 'services', 'console']) {
+    assert.match(html, /id="hconsole"/, 'the Console is a fold in Settings')
+    assert.match(html, /id="sub-console"/)
+    for (const s of ['projects', 'services']) {
       assert.match(html, new RegExp(`data-sub="${s}"`))
       assert.match(html, new RegExp(`id="sub-${s}"`))
     }
