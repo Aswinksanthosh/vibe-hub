@@ -8,6 +8,8 @@ let adminOn = false // the helper says admin mode is on right now
 let cJob = null // { id, from }
 let cLast = null // the last finished job: { command, status, code, seconds }
 let cPoll = 0
+let cForceCopy = false // set by "Paste, run and copy": copy the result for Claude when this command ends
+let cPasteArmed = false // the box is waiting for a paste
 const cOut = $('cout')
 
 try {
@@ -157,8 +159,9 @@ async function poll() {
     $('cinput').hidden = true
     $('cstop').disabled = true
     $('cgo').disabled = false
+    cForceCopy = false
     recent()
-    if ($('cauto').checked) copyOutput(true) // may be refused by the phone when the command took long: then the text is shown to copy by hand
+    if ($('cauto').checked || cForceCopy) copyOutput(true) // may be refused by the phone when the command took long: then the text is shown to copy by hand
   } catch (err) {
     if (cmode === 'admin' && /Admin mode is off/i.test(err.message)) return lostAdmin()
     cSay(`${err.message} (retrying)`, true)
@@ -288,8 +291,61 @@ $('cmode-normal').addEventListener('click', () => setMode('normal'))
 $('cmode-admin').addEventListener('click', () => setMode('admin'))
 $('carm').addEventListener('click', arm)
 $('coff').addEventListener('click', disarm)
-$('cgo').addEventListener('click', run)
-$('ccmd').addEventListener('keydown', (e) => e.key === 'Enter' && !$('cgo').disabled && run())
+$('cgo').addEventListener('click', () => {
+  cForceCopy = false
+  cPasteArmed = false
+  run()
+})
+
+// One button for: paste what is on the phone, run it, and copy the result for Claude. If the phone lets the page read its clipboard
+// (secure page) it is one tap. The Tailscale page is plain http, so usually it is not allowed: then the box opens and the command
+// runs by itself as soon as you paste into it (long-press, Paste).
+async function pasteRun() {
+  cForceCopy = true
+  try {
+    if (window.isSecureContext && navigator.clipboard && navigator.clipboard.readText) {
+      const text = (await navigator.clipboard.readText()).replace(/[\r\n]+/g, ' ').trim()
+      if (text) {
+        $('ccmd').value = text
+        return run()
+      }
+    }
+  } catch {
+    // not allowed: use the paste into the box way
+  }
+  $('ccmd').value = ''
+  cPasteArmed = true
+  $('ccmd').focus()
+  cSay('Long-press the box and choose Paste: the command runs by itself and the result is copied.')
+}
+$('cpaste').addEventListener('click', pasteRun)
+$('ccmd').addEventListener('paste', () => {
+  if (!cPasteArmed) return
+  cPasteArmed = false
+  setTimeout(() => {
+    $('ccmd').value = $('ccmd').value.replace(/[\r\n]+/g, ' ').trim()
+    run()
+  }, 0)
+})
+// One button: read the laptop's clipboard (text only, same route as the Remote PC page) and copy it on the phone.
+$('cgetclip').addEventListener('click', async () => {
+  $('cgetclip').disabled = true
+  try {
+    const j = await api('/api/pc/clipboard', {})
+    if (!j.text) cSay("The laptop's clipboard has no text.", true)
+    else if (await copyText(j.text)) cSay('Copied on your phone.')
+    else cSay('Got it, but your phone did not allow the automatic copy. The text is shown below: long-press it and choose Copy.', true)
+  } catch (err) {
+    cSay(err.message, true)
+  }
+  $('cgetclip').disabled = false
+})
+$('ccmd').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || $('cgo').disabled) return
+  cForceCopy = false
+  cPasteArmed = false
+  run()
+})
 // Clear: empties the command box and the output so the next line can be pasted straight away. A running command keeps
 // running (Stop is the button for that); only what is on screen is cleared.
 function clearConsole() {
