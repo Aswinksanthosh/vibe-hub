@@ -72,7 +72,16 @@ h1{margin:0;font-size:1.3rem}
 .hubtab #chint{margin:0 0 8px; padding:8px 10px; border-left:3px solid var(--accent); background:rgba(255,255,255,.05); border-radius:6px; overflow-wrap:anywhere;}
 .hubtab #chint:empty{display:none;}
 .hubtab #cresult .row{margin-bottom:8px;}
-.hubtab .cauto{display:flex; align-items:center; gap:8px; font-size:.85rem; margin:6px 0;}
+.hubtab .runrow button{min-height:52px;}
+.hubtab .runrow .run{flex:2; font-size:1.05rem;}
+.hubtab .cauto{display:flex; align-items:center; gap:8px; font-size:.85rem; margin:10px 0 6px; color:var(--dim);}
+.hubtab .cfold{margin-top:12px; border:1px solid var(--line); border-radius:12px; padding:0 12px 12px; background:var(--card);}
+.hubtab .cfold summary{cursor:pointer; padding:12px 0; font-weight:600; list-style:none;}
+.hubtab .cfold summary::-webkit-details-marker{display:none;}
+.hubtab .cfold summary::after{content:"+"; float:right; color:var(--accent);}
+.hubtab .cfold[open] summary::after{content:"\2212";}
+.hubtab .cfold textarea{width:100%; margin-top:8px;}
+.hubtab #cresult .row button{min-height:48px;}
 .hubtab .cauto input{width:auto; margin:0;}
 .hubtab #cshare{width:100%; box-sizing:border-box; font-family:ui-monospace, Consolas, monospace; font-size:.8rem; margin-bottom:10px;}
 .hubtab #cout{background:rgba(0,0,0,.4); border:1px solid var(--line); border-radius:10px; padding:10px; max-height:46vh; overflow:auto; margin:0 0 10px;}

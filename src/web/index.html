@@ -145,16 +145,19 @@
   <div id="crun">
     <select id="cproj" aria-label="Folder to run in"></select>
     <input id="ccmd" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type a command, e.g. git status">
-    <div class="row">
-      <button id="cgetclip" type="button" class="primary">Get PC clipboard and copy</button>
-    </div>
-    <textarea id="cclipout" class="field cliptext" rows="3" readonly placeholder="The laptop's clipboard will show here" aria-label="Text from the laptop's clipboard"></textarea>
-    <div class="row">
-      <button id="cgo" type="button" class="primary">Run</button>
+    <div class="row runrow">
+      <button id="cgo" type="button" class="primary run">Run</button>
       <button id="cstop" type="button" disabled>Stop</button>
       <button id="cclear" type="button">Clear</button>
     </div>
-    <label class="cauto"><input id="cauto" type="checkbox"> Copy for Claude automatically when a command finishes</label>
+    <label class="cauto"><input id="cauto" type="checkbox"> Copy the result for Claude by itself when a command ends</label>
+    <details class="cfold">
+      <summary>Laptop clipboard to phone</summary>
+      <div class="row">
+        <button id="cgetclip" type="button" class="primary">Get PC clipboard and copy</button>
+      </div>
+      <textarea id="cclipout" class="field cliptext" rows="3" readonly placeholder="The laptop's clipboard will show here" aria-label="Text from the laptop's clipboard"></textarea>
+    </details>
     <p id="cstatus" role="status"></p>
     <pre id="cout" hidden></pre>
     <div id="cresult" hidden>
