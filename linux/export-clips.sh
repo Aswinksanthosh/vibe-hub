@@ -67,4 +67,24 @@ for root in "${CLIP_ROOTS[@]}"; do
     rm -rf "$tmp"
   done
 done
+
+# The long background recordings ("REC 4min 35sec" in Steam's Post-Game Summary) are the folders gamerecordings/video/bg_<game>_<time>.
+# The owner wants only clips, so an OLD one is deleted too. A recording Steam is still writing is never touched: it must be idle for
+# BG_IDLE_SECS (default 600 = 10 minutes). Clips are separate copies (their own folders), so deleting a recording does not hurt them.
+BG_IDLE="${BG_IDLE_SECS:-600}"
+case "$BG_IDLE" in ''|*[!0-9]*) BG_IDLE=600 ;; esac
+if [ -n "${VIDEO_DIR:-}" ]; then VIDEO_ROOTS=("$VIDEO_DIR"); else VIDEO_ROOTS=("$HOME"/.local/share/Steam/userdata/*/gamerecordings/video); fi
+if [ "${KEEP_ORIGINALS:-0}" != "1" ]; then
+  for vroot in "${VIDEO_ROOTS[@]}"; do
+    [ -d "$vroot" ] && [ ! -L "$vroot" ] || continue
+    for b in "$vroot"/bg_*; do
+      [ -d "$b" ] && [ ! -L "$b" ] || continue
+      newest="$(find "$b" -type f -printf '%T@\n' 2>/dev/null | sort -n | tail -1)"
+      [ -n "$newest" ] || newest="$(stat -c %Y "$b" 2>/dev/null)"
+      [ -n "$newest" ] || continue
+      [ $(( $(date +%s) - ${newest%.*} )) -ge "$BG_IDLE" ] || continue
+      rm -rf -- "$b" && echo "export-clips: removed old recording $(basename "$b")"
+    done
+  done
+fi
 exit 0

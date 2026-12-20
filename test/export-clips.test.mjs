@@ -29,7 +29,7 @@ function world({ clips }) {
   const ff = join(d, 'fakeffmpeg')
   writeFileSync(ff, '#!/usr/bin/env bash\nargs=("$@"); out="${args[-1]}"; echo "$*" > "$out"\n')
   chmodSync(ff, 0o755)
-  const run = (env = {}) => spawnSync('bash', [job], { encoding: 'utf8', env: { ...process.env, CLIPS_DIR: root, OUT_DIR: out, STEAMAPPS_DIR: apps, FFMPEG: ff, DONE_DIR: join(d, 'done'), MIN_AGE_SECS: '45', ...env } })
+  const run = (env = {}) => spawnSync('bash', [job], { encoding: 'utf8', env: { ...process.env, CLIPS_DIR: root, OUT_DIR: out, STEAMAPPS_DIR: apps, FFMPEG: ff, DONE_DIR: join(d, 'done'), VIDEO_DIR: join(d, 'video'), MIN_AGE_SECS: '45', ...env } })
   return { d, out, run, files: () => (existsSync(out) ? readdirSync(out).filter((f) => f.endsWith('.mp4')) : []) }
 }
 
@@ -88,4 +88,21 @@ test('the original Steam clip folder is deleted only after its .mp4 is made, and
   assert.deepEqual(w.files(), ['Phantom_Blade_Zero_20261220_021510.mp4'])
   assert.ok(!existsSync(join(w.d, 'clips', 'clip_4115450_20261220_021510')))
   assert.ok(existsSync(join(w.d, 'clips', 'clip_4115450_20261220_021520')))
+})
+
+test('an old long recording is deleted, one Steam is still writing is kept, and KEEP_ORIGINALS=1 keeps everything', { skip }, () => {
+  const w = world({ clips: {} })
+  const video = join(w.d, 'video')
+  const mk = (name, old) => {
+    mkdirSync(join(video, name), { recursive: true })
+    const f = join(video, name, 'chunk-stream0-00001.m4s')
+    writeFileSync(f, 'X')
+    if (old) utimesSync(f, new Date(2020, 0, 1), new Date(2020, 0, 1))
+  }
+  mk('bg_4115450_20261220_010000', true)
+  mk('bg_4115450_20261220_020000', false)
+  w.run({ KEEP_ORIGINALS: '1' })
+  assert.deepEqual(readdirSync(video).sort(), ['bg_4115450_20261220_010000', 'bg_4115450_20261220_020000'])
+  w.run()
+  assert.deepEqual(readdirSync(video), ['bg_4115450_20261220_020000'])
 })
