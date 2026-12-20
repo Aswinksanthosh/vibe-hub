@@ -126,25 +126,27 @@ function clipboardBox() {
   outbox.readOnly = true
   outbox.placeholder = "The PC's clipboard will show here"
   outbox.setAttribute('aria-label', "Text from the PC's clipboard")
-  const get = btn("Get PC clipboard", async () => {
+  const get = btn('Get PC clipboard and copy', async () => {
     get.disabled = true
     try {
       const j = await call('/api/clipboard', {})
       outbox.value = j.text || ''
       if (!j.text) say('The PC clipboard has no text.', true)
+      else if (await copyText(j.text)) say('Copied on your phone.')
+      else {
+        outbox.focus()
+        outbox.select()
+        say('Got it, but your phone did not allow the automatic copy. Hold the selected text and choose Copy.', true)
+      }
     } catch (err) {
       say(err.message, true)
     }
     get.disabled = false
   })
-  const copy = btn('Copy on phone', async () => {
-    if (!outbox.value) return say('Get the PC clipboard first.', true)
-    say((await copyText(outbox.value)) ? 'Copied on your phone.' : 'Could not copy. Hold the text and choose Copy.', false)
-  })
   const r1 = el('div', 'row')
   r1.append(send)
   const r2 = el('div', 'row')
-  r2.append(get, copy)
+  r2.append(get)
   box.append(el('div', 'note', 'Phone to PC'), inbox, r1, el('div', 'note', 'PC to phone'), outbox, r2)
   return box
 }
