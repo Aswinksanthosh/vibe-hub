@@ -205,15 +205,18 @@ async function copyText(text) {
     // fall through to the older way
   }
   box.hidden = false
+  box.readOnly = false // phones will not copy from a read-only box
   box.value = text
   box.focus()
   box.select()
+  box.setSelectionRange(0, text.length)
   let ok = false
   try {
     ok = document.execCommand('copy')
   } catch {
     ok = false
   }
+  box.readOnly = true
   if (ok) box.hidden = true
   return ok
 }
@@ -328,17 +331,36 @@ $('ccmd').addEventListener('paste', () => {
   }, 0)
 })
 // One button: read the laptop's clipboard (text only, same route as the Remote PC page) and copy it on the phone.
-$('cgetclip').addEventListener('click', async () => {
-  $('cgetclip').disabled = true
+// On the plain-http page a phone only allows copying right at a tap, and fetching takes too long, so the first tap gets the text and
+// shows it, and the button then says "Tap to copy": that second tap copies at once. On a secure page it copies by itself.
+let cClip = '' // the laptop text waiting for the second tap
+const clipBtn = $('cgetclip')
+function clipReset() {
+  cClip = ''
+  clipBtn.textContent = 'Laptop clipboard to phone'
+}
+clipBtn.addEventListener('click', async () => {
+  if (cClip) {
+    const text = cClip
+    clipReset()
+    if (await copyText(text)) cSay('Copied on your phone.')
+    else cSay('Your phone did not allow the copy. The text is shown below: long-press it and choose Copy.', true)
+    return
+  }
+  clipBtn.disabled = true
   try {
     const j = await api('/api/pc/clipboard', {})
     if (!j.text) cSay("The laptop's clipboard has no text.", true)
-    else if (await copyText(j.text)) cSay('Copied on your phone.')
-    else cSay('Got it, but your phone did not allow the automatic copy. The text is shown below: long-press it and choose Copy.', true)
+    else if (window.isSecureContext && navigator.clipboard && (await copyText(j.text))) cSay('Copied on your phone.')
+    else {
+      cClip = j.text
+      clipBtn.textContent = 'Tap to copy'
+      cSay(`Got ${j.text.length} characters from the laptop. Tap the button again to copy them.`)
+    }
   } catch (err) {
     cSay(err.message, true)
   }
-  $('cgetclip').disabled = false
+  clipBtn.disabled = false
 })
 $('ccmd').addEventListener('keydown', (e) => {
   if (e.key !== 'Enter' || $('cgo').disabled) return

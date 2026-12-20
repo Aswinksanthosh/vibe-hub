@@ -22,5 +22,5 @@ test('Paste, run and copy: reads the phone clipboard when allowed, else runs as 
 })
 
 test('Laptop clipboard to phone: text only, through the same pairing-key route, copied with the page copy helper', () => {
-  assert.ok(js.includes("api('/api/pc/clipboard', {})") && js.includes('copyText(j.text)'))
+  assert.ok(js.includes("api('/api/pc/clipboard', {})") && js.includes('copyText(j.text)') && js.includes('Tap to copy'))
 })
