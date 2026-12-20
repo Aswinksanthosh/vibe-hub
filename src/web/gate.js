@@ -6,7 +6,7 @@
 const Gate = (() => {
   const MIN_MS = 650 // stay off at least this long, so the turn-on is always seen
   const STEP_MS = 190 // one button after another
-  const BASE = { bottombar: 380, subnav: 260 } // the bottom bar and the Code parts light up a little after the top menu
+  const BASE = { bottombar: 120, subnav: 260 } // the bottom bar lights up first, the Code parts a little later
   const t0 = performance.now()
   let release
   const ready = new Promise((r) => (release = r))
@@ -67,8 +67,6 @@ const Gate = (() => {
     }
     release()
     // if the page being shown belongs to a button that stayed off, go back to the hub's Code page
-    const shown = document.querySelector('[data-app][aria-selected="true"]')
-    if (shown?.classList.contains('off')) showTab('code')
     for (const sel of ['[data-tab][aria-selected="true"]', '[data-sub][aria-selected="true"]']) {
       const cur = document.querySelector(sel)
       if (cur?.classList.contains('off')) showTab('code')

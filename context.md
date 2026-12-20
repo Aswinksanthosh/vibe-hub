@@ -54,3 +54,7 @@ Rules: `AGENTS.md`. Feature details: `docs/HUB-NOTES.md`. Playbook entry: `playb
 - Every phone-supplied value is picked from a fixed list, never used as a path or command.
 
 - Gaming Mode card: automatic switch to the laptop screen (off by default, see docs/HUB-NOTES.md). Untested on the real laptop.
+
+## One bottom bar (owner, 2026-12-20)
+- The top program menu (Vibe Hub | Remote PC | Project Manager) is gone. ONE bottom bar, always shown: Code | PC | Board | Away | Settings (`data-tab` on every button; `showTab('pc'|'board')` in `tabs.js`, the buttons keep `data-gate`). `body.with-bottom` is static in the page. Settings folds are all closed at first. The old `.apps` menu CSS was removed (the PC page's own `.pctab .apps` tile grid stays).
+- Next steps NOT done (owner saw the mockup, wants it): Console moves from the Code sub-tabs into Settings > Advanced; Settings grouped into Laptop, Power, Gaming, Start-up, Advanced; Remote PC with the common cards first and the rare ones folded.

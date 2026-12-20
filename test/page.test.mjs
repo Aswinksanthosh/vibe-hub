@@ -47,9 +47,10 @@ describe('the page', () => {
     }
     assert.deepEqual(missing, [])
   })
-  test('the top menu (programs), the bottom bar (hub sections) and the parts of the Code page match their panels', () => {
-    for (const a of ['hub', 'pc', 'board']) assert.match(html, new RegExp(`data-app="${a}"`))
-    for (const t of ['code', 'away', 'settings']) {
+  test('the ONE bottom bar (Code, PC, Board, Away, Settings) and the parts of the Code page match their panels', () => {
+    assert.doesNotMatch(html, /data-app=/, 'there is no top program menu any more')
+    assert.match(html, /<body class="with-bottom">/, 'the bottom bar is always shown')
+    for (const t of ['code', 'pc', 'board', 'away', 'settings']) {
       assert.match(html, new RegExp(`data-tab="${t}"`))
       assert.match(html, new RegExp(`id="tab-${t}"`))
     }

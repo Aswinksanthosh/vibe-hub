@@ -10,9 +10,6 @@ h1{margin:0;font-size:1.3rem}
 .top-bar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .top-bar h1{flex:1;min-width:0}
 .laptop-name{color:var(--accent);font-size:1.5rem;font-weight:800;line-height:1.1;overflow-wrap:anywhere}
-.apps{position:sticky;top:0;z-index:15;display:flex;gap:6px;margin:0 0 12px;padding:6px 0 8px;background:transparent;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.apps button{flex:1 1 0;min-width:0;font:inherit;font-size:.92rem;font-weight:600;color:var(--dim);background:var(--card);border:1px solid var(--line);border-radius:var(--rb);min-height:44px;padding:6px 4px;cursor:pointer}
-.apps button[aria-selected="true"]{background:var(--a);border-color:var(--a);color:#06121c}
 .badge-btn{font:inherit;min-height:28px;padding:0 10px;font-size:.8rem;border-radius:99px;background:#3a1517;border:1px solid var(--bad);color:#ffb4b0;cursor:pointer}
 .strip{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 8px 6px 12px;margin:0 0 10px;font-size:.85rem;color:var(--dim)}
 .strip-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
