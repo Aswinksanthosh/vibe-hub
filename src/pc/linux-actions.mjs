@@ -2,7 +2,7 @@
  * The Linux (Bazzite) engine behind the SAME Remote PC page as on Windows: it returns the same data shapes as src/pc/actions.mjs
  * (info, header, run, media ...), so src/web/pc.js draws the same cards. Step 1 covers: top bar (name, battery), player bar, volume and
  * sound output, power mode + sleep timer + charge limit, power buttons, Steam and a few apps. The Windows-only parts (Bluetooth, window list,
- * clipboard, games list, your own buttons and app list) are left out and their cards stay hidden.
+ * games list, your own buttons and app list) are left out and their cards stay hidden.
  *
  * Safety is the same as everywhere in the hub: the phone sends a word from a fixed list (an action name) and maybe one short argument that is
  * CHECKED against a fixed list or a number range, never used as a path or a command. Every command is a fixed one (wpctl, playerctl,
@@ -10,6 +10,7 @@
  * Untested on a real Bazzite (only with pretend commands and files).
  */
 import { readFileSync, readdirSync } from 'node:fs'
+import { CLIP_MAX } from './ps-scripts.mjs'
 import { homedir, hostname as osHostname } from 'node:os'
 import { join } from 'node:path'
 import { SLEEP_CHOICES } from '../power.mjs'
@@ -147,6 +148,27 @@ export function createLinuxActions({ run, power, lpc, launch, hostname = osHostn
     return r?.message ?? 'Done.'
   }
 
+  // The laptop's clipboard through KDE's Klipper over the user D-Bus (fixed command; the text is ONE argument, never a shell string).
+  // It may hold private things, so it is never logged or kept. It needs the KDE desktop: Gaming Mode has no clipboard.
+  const KLIPPER = ['--user', '--json=short', 'call', 'org.kde.klipper', '/klipper', 'org.kde.klipper.klipper']
+  const noKlipper = () => new Error('The clipboard needs the KDE desktop (Klipper). It does not work in Gaming Mode.')
+  async function clipboardGet() {
+    const r = await run('busctl', [...KLIPPER, 'getClipboardContents'])
+    if (!r.ok) throw noKlipper()
+    try {
+      return String(JSON.parse(r.out).data?.[0] ?? '').slice(0, CLIP_MAX)
+    } catch {
+      throw new Error('Could not read the clipboard.')
+    }
+  }
+  async function clipboardSet(text) {
+    if (typeof text !== 'string' || !text.length) throw new Error('There is nothing to copy.')
+    if (text.length > CLIP_MAX) throw new Error(`That text is too long (limit ${CLIP_MAX} characters).`)
+    const r = await run('busctl', [...KLIPPER, 'setClipboardContents', 's', text])
+    if (!r.ok) throw noKlipper()
+    return `Copied ${text.length} characters to this laptop's clipboard.`
+  }
+
   async function perform(action, arg) {
     switch (action) {
       case 'volume_up':
@@ -249,6 +271,8 @@ export function createLinuxActions({ run, power, lpc, launch, hostname = osHostn
     run: perform,
     header: async () => ({ name: hostname(), battery: await battery().catch(() => null), mode: (await info().catch(() => ({}))).mode ?? '' }),
     media,
+    clipboardGet,
+    clipboardSet,
     cover: async () => null,
     avatar: async () => null,
     gameArt: async () => null,

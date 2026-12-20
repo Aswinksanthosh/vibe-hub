@@ -115,3 +115,25 @@ test('what Linux does not have yet says so, and unknown actions are refused', as
   assert.match(await a.run('status'), /bazzite/)
   assert.ok(NAMES.includes('limit_set') && !NAMES.includes('bt_connect') && !NAMES.includes('window_close'), 'the server accepts only these names')
 })
+
+test('the clipboard is read and written through Klipper with fixed arguments (the text is one argument)', async () => {
+  const calls = []
+  const run = async (file, args) => {
+    calls.push([file, ...args])
+    if (args.includes('getClipboardContents')) return { ok: true, out: JSON.stringify({ type: 's', data: ['hello; rm -rf /'] }) }
+    return { ok: true, out: '' }
+  }
+  const a = createLinuxActions({ platform: 'linux', run, sys: { read: () => null, ls: () => [] }, home: '/h', hostname: () => 'x' })
+  assert.equal(await a.clipboardGet(), 'hello; rm -rf /')
+  assert.match(await a.clipboardSet('a $(b)'), /Copied 6 characters/)
+  const set = calls.find((c) => c.includes('setClipboardContents'))
+  assert.deepEqual(set.slice(0, 3), ['busctl', '--user', '--json=short'])
+  assert.equal(set.at(-1), 'a $(b)')
+  await assert.rejects(a.clipboardSet(''), /nothing to copy/)
+  await assert.rejects(a.clipboardSet('x'.repeat(2001)), /too long/)
+})
+
+test('the clipboard says plainly when Klipper is not there (Gaming Mode)', async () => {
+  const a = createLinuxActions({ platform: 'linux', run: async () => ({ ok: false, out: '' }), sys: { read: () => null, ls: () => [] }, home: '/h', hostname: () => 'x' })
+  await assert.rejects(a.clipboardGet(), /KDE desktop/)
+})
