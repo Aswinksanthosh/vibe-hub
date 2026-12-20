@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 import { createAuth } from '../src/auth.mjs'
-import { BOOT_TASK, BOOT_TASKS, DEFAULT_COMMAND, DEFAULT_LINUX_COMMAND, OFF_COMMAND, ON_COMMAND, STATUS_COMMAND, bootRemoveScript, bootSetupScript, createBootMenu, parseBootState, parseConfState } from '../src/bootmenu.mjs'
+import { BOOT_TASK, BOOT_TASKS, DEFAULT_COMMAND, DEFAULT_LINUX_COMMAND, OFF_COMMAND, ON_COMMAND, STATUS_COMMAND, bootRemoveScript, bootSetupScript, bootSetupSteps, createBootMenu, parseBootState, parseConfState } from '../src/bootmenu.mjs'
 import { LOCAL_LABEL, localLink } from '../src/local.mjs'
 import { normalizeConfig } from '../src/config.mjs'
 import { createHub } from '../src/server.mjs'
@@ -280,5 +280,32 @@ describe('Bazzite as the default boot choice', () => {
     assert.equal((await boot.setDefault('linux')).ok, true)
     assert.ok(L.calls.some((c) => c.includes('/run') && c.includes(BOOT_TASK.confLinux)))
     for (const bad of ['Bazzite', 'linux; id', '', null, 5, {}]) assert.match((await boot.setDefault(bad)).error, /Windows or Bazzite/)
+  })
+})
+
+describe('the setup is done in small steps', () => {
+  test('every step fits on a Windows command line when encoded (the single big script did not: about 32,700 characters at most)', () => {
+    const steps = bootSetupSteps()
+    assert.equal(steps.length, BOOT_TASKS.length + 1, 'one step for the folder, one per task')
+    for (const s of steps) {
+      const encoded = Buffer.from(s, 'utf16le').toString('base64').length
+      assert.ok(encoded < 30_000, `a step is ${encoded} characters encoded`)
+      assert.match(s, /'ok'\s*$/)
+    }
+    assert.ok(Buffer.from(bootSetupScript(), 'utf16le').toString('base64').length > 30_000, 'the single script would be too long (this is why there are steps)')
+  })
+  test('the steps register exactly the tasks, with the same encoded commands, and nothing else', () => {
+    const all = bootSetupSteps().join('\n')
+    for (const t of BOOT_TASKS) {
+      assert.ok(all.includes(`'${t.name}'`), t.name)
+      assert.ok(all.includes(Buffer.from(t.command, 'utf16le').toString('base64')), `${t.name} command`)
+    }
+    assert.equal((all.match(/Register-ScheduledTask/g) || []).length, BOOT_TASKS.length)
+    assert.ok(!/bcdedit|Remove-Item|Format-|Clear-Disk/i.test(all))
+  })
+  test('boot-setup.mjs runs the steps one by one and stops at the first failure', () => {
+    const src = readFileSync(join(import.meta.dirname, '..', 'bin', 'boot-setup.mjs'), 'utf8')
+    assert.match(src, /bootSetupSteps\(\)/)
+    assert.match(src, /process\.exit\(1\)/)
   })
 })

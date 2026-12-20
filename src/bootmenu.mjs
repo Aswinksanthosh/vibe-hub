@@ -114,17 +114,22 @@ export const BOOT_TASKS = [
 
 const b64 = (script) => Buffer.from(String(script), 'utf16le').toString('base64')
 
-/** Run once as administrator: the answer folder (normal users may only read it) and the three tasks (no trigger: they only run when asked). */
-export const bootSetupScript = () => String.raw`$dir = Join-Path $env:ProgramData 'VibeHubBoot'
+/**
+ * Run once as administrator: the answer folder (normal users may only read it) and the tasks (no trigger: they only run when asked).
+ * It is done in SEVERAL SMALL steps, one PowerShell call each: all of it in one call would be longer than Windows allows on a command line
+ * (about 32,700 characters). Every step prints "ok" when it worked.
+ */
+const SETUP_DIR = String.raw`$dir = Join-Path $env:ProgramData 'VibeHubBoot'
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
-icacls $dir /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' | Out-Null
-$user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
-foreach ($t in @(${BOOT_TASKS.map((t) => `@('${t.name}', '${b64(t.command)}')`).join(', ')})) {
-  $a = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand ' + $t[1])
-  $p = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Highest
-  Register-ScheduledTask -TaskName $t[0] -Action $a -Principal $p -Force | Out-Null
-}
-'ok'`
+icacls $dir /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' | Out-Null`
+const setupTask = (t) => String.raw`$user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+$t = @('${t.name}', '${b64(t.command)}')
+$a = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand ' + $t[1])
+$p = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Highest
+Register-ScheduledTask -TaskName $t[0] -Action $a -Principal $p -Force | Out-Null`
+export const bootSetupSteps = () => [SETUP_DIR, ...BOOT_TASKS.map(setupTask)].map((s) => `${s}\n'ok'`)
+/** All the steps as one script (what each step does, together; boot-setup.mjs runs them one by one). */
+export const bootSetupScript = () => [SETUP_DIR, ...BOOT_TASKS.map(setupTask)].join('\n') + "\n'ok'"
 
 /** Run as administrator by Install.cmd -Uninstall: the tasks and the answer folder go away. */
 export const bootRemoveScript = String.raw`foreach ($n in @(${Object.values(BOOT_TASK).map((n) => `'${n}'`).join(', ')})) { Unregister-ScheduledTask -TaskName $n -Confirm:$false -ErrorAction SilentlyContinue }
