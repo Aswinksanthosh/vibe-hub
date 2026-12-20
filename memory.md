@@ -16,6 +16,9 @@ Vibe Hub: a plain Node.js page the owner opens on a phone to control their own l
 - Save tokens: ask one or two questions before a big build and build only the smallest first step; give one short command per line and say which system it is for (Windows or Bazzite) and which folder to run it in; mark anything unverified; do not read very large history files whole, search them.
 - Only the `main` branch is used. Never put secrets, keys, pairing codes, addresses, videos or personal data in this repository.
 
+## State (2026-12-20)
+- Bazzite: Steam clips are exported to one `.mp4` folder by `linux/auto-export-clips.sh` (works). Console has one clipboard button (`Get PC clipboard and copy`), same as the Remote PC page. Boot script v2 (`linux/pick-session.sh`) is not yet tested with the cable in.
+
 ## Where to read next
 - `AGENTS.md` (the rules for every AI tool), then `context.md` (decisions and state), then `docs/HUB-NOTES.md` (feature notes) and `README.md`.
 - Tests: `node --test`. Docs check: `node playbook/check.mjs`.
