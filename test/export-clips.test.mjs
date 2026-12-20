@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, utimesSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -29,7 +29,7 @@ function world({ clips }) {
   const ff = join(d, 'fakeffmpeg')
   writeFileSync(ff, '#!/usr/bin/env bash\nargs=("$@"); out="${args[-1]}"; echo "$*" > "$out"\n')
   chmodSync(ff, 0o755)
-  const run = (env = {}) => spawnSync('bash', [job], { encoding: 'utf8', env: { ...process.env, CLIPS_DIR: root, OUT_DIR: out, STEAMAPPS_DIR: apps, FFMPEG: ff, MIN_AGE_SECS: '45', ...env } })
+  const run = (env = {}) => spawnSync('bash', [job], { encoding: 'utf8', env: { ...process.env, CLIPS_DIR: root, OUT_DIR: out, STEAMAPPS_DIR: apps, FFMPEG: ff, DONE_DIR: join(d, 'done'), MIN_AGE_SECS: '45', ...env } })
   return { d, out, run, files: () => (existsSync(out) ? readdirSync(out).filter((f) => f.endsWith('.mp4')) : []) }
 }
 
@@ -43,10 +43,10 @@ test('a finished clip becomes one .mp4 named after the game, with video and audi
   assert.equal((text.match(/-i /g) || []).length, 2)
 })
 
-test('it does not convert twice, and never touches the Steam clips', { skip }, () => {
+test('it does not convert twice, and KEEP_ORIGINALS=1 leaves the Steam clips alone', { skip }, () => {
   const w = world({ clips: { clip_4115450_20261220_021510: {} } })
-  w.run()
-  const r = w.run()
+  w.run({ KEEP_ORIGINALS: '1' })
+  const r = w.run({ KEEP_ORIGINALS: '1' })
   assert.doesNotMatch(r.stdout, /Phantom/)
   assert.equal(w.files().length, 1)
   assert.ok(existsSync(join(w.d, 'clips', 'clip_4115450_20261220_021510', 'video', 'bg_1_2', 'init-stream0.m4s')))
@@ -72,4 +72,20 @@ test('a clip that cannot be converted is remembered and not retried every time',
   assert.equal(r.status, 0)
   assert.ok(existsSync(join(w.out, '.failed', 'clip_4115450_20261220_021510')))
   assert.deepEqual(w.files(), [])
+})
+
+test('a clip you delete (on the phone or the laptop) is not made again', { skip }, () => {
+  const w = world({ clips: { clip_4115450_20261220_021510: {} } })
+  w.run()
+  rmSync(join(w.out, 'Phantom_Blade_Zero_20261220_021510.mp4'))
+  w.run()
+  assert.equal(w.files().length, 0)
+})
+
+test('the original Steam clip folder is deleted only after its .mp4 is made, and a failed clip is kept', { skip }, () => {
+  const w = world({ clips: { clip_4115450_20261220_021510: {}, clip_4115450_20261220_021520: { streams: 0 } } })
+  w.run()
+  assert.deepEqual(w.files(), ['Phantom_Blade_Zero_20261220_021510.mp4'])
+  assert.ok(!existsSync(join(w.d, 'clips', 'clip_4115450_20261220_021510')))
+  assert.ok(existsSync(join(w.d, 'clips', 'clip_4115450_20261220_021520')))
 })
