@@ -184,7 +184,7 @@
 .pctab .winbar{display:flex;gap:10px;margin-bottom:10px}
 .pctab .winbar .b{flex:1}
 .pctab .winbox .item .nm{overflow-wrap:anywhere}
-.pctab .player{position:sticky;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:6;display:flex;align-items:center;gap:6px;padding:8px 10px;margin-bottom:12px;background:#15101d;background:color-mix(in srgb,var(--a2) 50%,#0b1016)}
+.pctab .player{position:sticky;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:9;display:flex;align-items:center;gap:6px;padding:8px 10px;margin-bottom:12px;background:#15101d;background:color-mix(in srgb,var(--a2) 50%,#0b1016)}
 .pctab .player .b.pbtn{flex:0 0 42px;width:42px;height:42px;min-width:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center}
 .pctab .player .b.pbtn svg.i{width:20px;height:20px}
 .pctab .player .b.pbtn.go{flex-basis:46px;width:46px;height:46px}
