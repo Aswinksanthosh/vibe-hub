@@ -373,7 +373,7 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
           return send(res, r.error ? 400 : 200, r)
         }
         if (op === 'default') {
-          const r = await boot.setDefault()
+          const r = await boot.setDefault(body.os === undefined ? 'windows' : body.os)
           return send(res, r.error ? 400 : 200, r)
         }
         return send(res, 404, { error: 'Not found.' })

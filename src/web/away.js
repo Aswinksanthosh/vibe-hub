@@ -71,6 +71,7 @@ function lockA(on) {
   for (const id of ['aon', 'aoff', 'ahours', 'ascreen', 'agpuoff', 'agpubtn']) $(id).disabled = on
   $('bootbtn').disabled = on || !bootCanClick
   $('bootdefbtn').disabled = on
+  $('bootlinbtn').disabled = on
 }
 
 async function aLoad() {
@@ -176,11 +177,11 @@ async function bootToggle() {
   await bootLoad()
 }
 
-async function bootDefault() {
+async function bootDefault(os = 'windows') {
   lockA(true)
-  aSay('Setting Windows as the default boot choice...')
+  aSay(os === 'linux' ? 'Setting Bazzite as the default boot choice...' : 'Setting Windows as the default boot choice...')
   try {
-    const r = await api('/api/boot/default', {})
+    const r = await api('/api/boot/default', { os })
     aSay(r.message || (r.ok ? 'Done.' : 'It did not change.'), r.ok === false)
   } catch (err) {
     aSay(err.message, true)
@@ -189,7 +190,8 @@ async function bootDefault() {
 }
 
 $('bootbtn').addEventListener('click', bootToggle)
-$('bootdefbtn').addEventListener('click', bootDefault)
+$('bootdefbtn').addEventListener('click', () => bootDefault('windows'))
+$('bootlinbtn').addEventListener('click', () => bootDefault('linux'))
 $('agpubtn').addEventListener('click', aGpuToggle)
 $('aon').addEventListener('click', aStart)
 $('aoff').addEventListener('click', aStop)
