@@ -64,3 +64,7 @@ This repository has two jobs:
 ## New repositories
 
 22. Defaults: public repo, private notes in the vault, licence per rule 18. You do NOT create the GitHub repository: give the owner the name, they create it, then you continue.
+
+## Memory file and branches
+- Read `memory.md` first in a new chat; update it at the end of every task (state, open items, date).
+- Use only the `main` branch and create no extra branches; run the tests before pushing.

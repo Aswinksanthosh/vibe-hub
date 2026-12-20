@@ -1,6 +1,6 @@
 # memory.md
 
-Read this first in a new chat. It is short on purpose: this repository is **public**, so no personal details are kept here.
+Read this first in a new chat. Last updated 2026-12-20. It is short on purpose (keep it to one screen; long history stays in the other files and is read only when needed): this repository is **public**, so no personal details are kept here.
 
 ## What this project is
 Vibe Hub: a plain Node.js page the owner opens on a phone to control their own laptops over Tailscale (projects board, Away tab, power, Remote PC, updates, boot menu). No npm packages.
@@ -11,6 +11,9 @@ Vibe Hub: a plain Node.js page the owner opens on a phone to control their own l
 - After any change to a page, route, upload, login, stored data or published content, end the reply with a 🚨 section in plain words: real problems and fixes, or "Checked: nothing risky found (this is not a guarantee)", plus what could not be checked.
 - Each command to run goes in its own code block.
 - Voice typing: "best site", "bear site" and similar mean **Bazzite** (a Linux system).
+- **Only the `main` branch. Do not create extra branches.** Push straight to `main` (the owner allowed it); run the tests first and say if they could not run. If a tool forces a temporary branch, merge it at once and tell the owner which branch to delete.
+- **At the end of every task, update this file** (state, open items, the date). The owner should never have to ask. Mark facts older than a month "check first".
+- Save tokens: ask one or two questions before a big build and build only the smallest first step; give one short command per line and say which system it is for (Windows or Bazzite) and which folder to run it in; mark anything unverified; do not read very large history files whole, search them.
 - Only the `main` branch is used. Never put secrets, keys, pairing codes, addresses, videos or personal data in this repository.
 
 ## Where to read next
