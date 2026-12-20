@@ -296,6 +296,19 @@ $('cgo').addEventListener('click', () => {
 })
 
 // One button: read the laptop's clipboard (text only, same route and same copy helper as the Remote PC page) and copy it on the phone.
+$('csendclip').addEventListener('click', async () => {
+  const v = $('cclipin').value
+  if (!v) return cSay('Paste something first.', true)
+  $('csendclip').disabled = true
+  try {
+    const j = await api('/api/pc/clipboard', { text: v })
+    cSay(j.message || 'Copied on the laptop.')
+    $('cclipin').value = ''
+  } catch (err) {
+    cSay(err.message, true)
+  }
+  $('csendclip').disabled = false
+})
 $('cgetclip').addEventListener('click', async () => {
   const get = $('cgetclip')
   const out = $('cclipout')

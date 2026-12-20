@@ -152,7 +152,11 @@
     </div>
     <label class="cauto"><input id="cauto" type="checkbox"> Copy the result for Claude by itself when a command ends</label>
     <details class="cfold">
-      <summary>Laptop clipboard to phone</summary>
+      <summary>Clipboard: laptop and phone</summary>
+      <textarea id="cclipin" class="field cliptext" rows="3" maxlength="2000" placeholder="Phone to laptop: paste text here (up to 2000 characters)" aria-label="Text to send to the laptop clipboard"></textarea>
+      <div class="row">
+        <button id="csendclip" type="button" class="primary">Send to laptop clipboard</button>
+      </div>
       <div class="row">
         <button id="cgetclip" type="button" class="primary">Get PC clipboard and copy</button>
       </div>

@@ -362,6 +362,89 @@ function clipboardBox() {
   return box
 }
 
+// -- commands: type or paste a command, run it on this PC and copy the result on the phone. Same engine and rules as the Console tab
+// (runs as you, never as administrator; the PC says so itself when the console is switched off). The text is sent as one argument. --
+function commandBox() {
+  const box = el('div', 'clipbox')
+  const proj = el('select', 'field')
+  proj.setAttribute('aria-label', 'Folder to run in')
+  proj.append(new Option('Projects folder', ''))
+  api('/api/projects', { fetch: false }).then((d) => { for (const p of d.projects || []) proj.append(new Option(p.name, p.name)) }).catch(() => {})
+  const cmd = el('textarea', 'field cliptext')
+  cmd.rows = 2
+  cmd.maxLength = 2000
+  cmd.spellcheck = false
+  cmd.autocapitalize = 'off'
+  cmd.placeholder = 'Type or paste a command, e.g. git status'
+  cmd.setAttribute('aria-label', 'Command to run on this PC')
+  const out = el('pre', 'sensor-out')
+  out.hidden = true
+  const status = el('div', 'note', '')
+  let job = null
+  let timer = 0
+  const show = (text, replace) => {
+    out.hidden = false
+    out.textContent = replace ? text : (out.textContent + text).slice(-100000)
+    out.scrollTop = out.scrollHeight
+  }
+  const poll = async () => {
+    if (!job) return
+    try {
+      const j = await api('/api/shell/job', { id: job.id, from: job.from })
+      job.from = j.next
+      if (j.text) show(j.text, false)
+      if (j.status === 'running') {
+        status.textContent = 'Running… ' + j.seconds + 's'
+        timer = setTimeout(poll, 1000)
+        return
+      }
+      status.textContent = j.status === 'stopped' ? 'Stopped.' : j.status === 'error' ? 'Could not run.' : 'Finished (exit code ' + j.code + ') in ' + j.seconds + 's.'
+      job = null
+      run.disabled = false
+      stop.disabled = true
+    } catch (err) {
+      status.textContent = err.message + ' (retrying)'
+      timer = setTimeout(poll, 3000)
+    }
+  }
+  const run = btn('Run', async () => {
+    const command = cmd.value.trim()
+    if (!command) return say('Type a command first.', true)
+    run.disabled = true
+    status.textContent = 'Starting…'
+    try {
+      const r = await api('/api/shell/start', { command, project: proj.value })
+      job = { id: r.id, from: 0 }
+      stop.disabled = false
+      show('$ ' + command + '\n', true)
+      poll()
+    } catch (err) {
+      run.disabled = false
+      status.textContent = ''
+      say(err.message, true)
+    }
+  }, false, undefined, 'go')
+  const stop = btn('Stop', async () => {
+    if (!job) return
+    try {
+      await api('/api/shell/kill', { id: job.id })
+    } catch (err) {
+      say(err.message, true)
+    }
+  })
+  stop.disabled = true
+  const copy = btn('Copy result', async () => {
+    if (!out.textContent) return say('Nothing to copy yet.', true)
+    if (await copyText(out.textContent)) say('Copied on your phone.')
+    else {
+      out.hidden = false
+      say('Your phone did not allow the copy. Select the result and choose Copy.', true)
+    }
+  })
+  box.append(el('div', 'note', 'Run a command on this PC'), proj, cmd, rowOf(run, stop, copy), status, out)
+  return box
+}
+
 async function changeGames(action, arg) {
   await act(action, arg)
   lastSig = ''
@@ -848,6 +931,7 @@ function systemCard(pc, helper, run) {
     g.append(dt)
     sys.append(g)
     sys.append(clipboardBox())
+    sys.append(commandBox())
     sys.append(gameManager(pc))
     if (lastReport) {
       const box = el('div', 'sensor-out', lastReport)
