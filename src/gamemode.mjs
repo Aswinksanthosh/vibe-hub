@@ -13,9 +13,17 @@
 const UNIT = 'sddm.service'
 const DESK = 'vibehub-desktop.service' // written by linux/allow-gaming-switch.sh: the KDE desktop on the laptop screen; it Conflicts with sddm, so each start stops the other
 
-export function createGameMode({ run, platform = process.platform, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), settle = 8000 }) {
+const WATCH_NEEDS = 2 // the desktop must be seen this many checks in a row (10 s apart) before anything is done
+const MANUAL_PAUSE = 10 * 60_000 // after the owner starts Gaming Mode by hand, the automatic switch waits this long
+const AUTO_MAX = 2 // automatic switches per hub run (a boot), so it can never loop
+
+export function createGameMode({ run, platform = process.platform, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), settle = 8000, now = Date.now, autoOn = () => false, saveAuto = () => {} }) {
   const linux = platform === 'linux'
   let busy = false
+  let seen = 0 // checks in a row that showed a desktop started by the login screen
+  let autoDone = 0 // automatic switches made since the hub started
+  let blocked = '' // why the automatic switch stopped itself (empty = it is working)
+  let pauseUntil = 0
 
   async function status() {
     if (!linux) return { supported: false, reason: 'Only on Linux (Bazzite).' }
@@ -31,7 +39,11 @@ export function createGameMode({ run, platform = process.platform, sleep = (ms) 
       const da = await run('systemctl', ['is-active', DESK])
       desktop = { installed: true, active: String(da.out).trim().split('\n')[0] === 'active' }
     }
-    return { supported: true, active: state === 'active', state, desktop }
+    // Which screen is really up? Gaming Mode = gamescope runs. A desktop started by the login screen = plasmashell runs and gamescope does not.
+    const gs = await run('pgrep', ['-x', 'gamescope'])
+    const pl = await run('pgrep', ['-x', 'plasmashell'])
+    const session = gs.ok ? 'gaming' : pl.ok ? 'desktop' : 'none'
+    return { supported: true, active: state === 'active', state, desktop, session, auto: { on: autoOn() === true, note: blocked } }
   }
 
   const explain = (text) =>
@@ -46,6 +58,7 @@ export function createGameMode({ run, platform = process.platform, sleep = (ms) 
     if (verb === 'stop' && !before.active) return { ...before, message: 'Gaming Mode is already stopped.' }
     if (verb === 'start' && before.active) return { ...before, message: 'Gaming Mode is already running.' }
     busy = true
+    if (verb === 'start') pauseUntil = now() + MANUAL_PAUSE
     try {
       const r = await run('systemctl', ['--no-ask-password', verb, UNIT], 40_000)
       if (!r.ok) return { error: explain(`${r.err}\n${r.out}`) }
@@ -84,5 +97,37 @@ export function createGameMode({ run, platform = process.platform, sleep = (ms) 
   /** One tap back: the desktop off, Gaming Mode on (the TV when it is plugged in). */
   const toTv = () => change('start')
 
-  return { status, stop: () => change('stop'), start: () => change('start'), laptop: toLaptop, tv: toTv }
+  /**
+   * The automatic switch (off unless the owner turned it on). Called every 10 s by the hub. When the desktop was started by the login screen
+   * (the hidden Gaming Mode Steam is then in the way), it does what the Laptop screen button does: the one-tap desktop on the laptop screen.
+   * Safe by design: needs the one-tap desktop installed, waits for 2 checks in a row, never when Gaming Mode runs or when the owner just started
+   * Gaming Mode by hand, at most 2 times per hub run, and it stops for good (until the hub restarts) after the first failure.
+   */
+  async function tick() {
+    if (!linux || !autoOn() || blocked || busy || autoDone >= AUTO_MAX || now() < pauseUntil) return null
+    const s = await status()
+    if (!s.supported || !s.desktop.installed || s.desktop.active || !s.active || s.session !== 'desktop') {
+      seen = 0
+      return null
+    }
+    if (++seen < WATCH_NEEDS) return null
+    seen = 0
+    autoDone++
+    const r = await toLaptop()
+    if (r.error) blocked = `The automatic switch stopped after a problem: ${r.error}`
+    return r
+  }
+
+  /** Turn the automatic switch on or off (saved in the hub's settings). Turning it on clears an earlier stop. */
+  async function setAuto(on) {
+    saveAuto(on === true)
+    if (on === true) {
+      blocked = ''
+      seen = 0
+      autoDone = 0
+    }
+    return status()
+  }
+
+  return { status, stop: () => change('stop'), start: () => change('start'), laptop: toLaptop, tv: toTv, tick, setAuto }
 }

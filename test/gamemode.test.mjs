@@ -10,11 +10,12 @@ import { createHub } from '../src/server.mjs'
 
 // a pretend systemctl. Conflicts= is imitated: starting one of sddm / the desktop stops the other.
 // deny: changes fail like a missing polkit rule. hasDesk: the desktop unit is installed. deskDies: it starts but does not stay up.
-function fake({ sddm = true, deny = false, hasSddm = true, hasDesk = true, deskDies = false } = {}) {
+function fake({ sddm = true, deny = false, hasSddm = true, hasDesk = true, deskDies = false, gs = false, plasma = false } = {}) {
   const calls = []
   const st = { sddm, desk: false }
   const run = async (file, args) => {
     calls.push([file, ...args])
+    if (file === 'pgrep') return { ok: args.at(-1) === 'gamescope' ? gs : plasma, out: '' }
     if (args[0] === '--version') return { ok: true, out: 'systemd 256' }
     const unit = args.at(-1)
     if (args[0] === 'cat') return { ok: unit === 'sddm.service' ? hasSddm : hasDesk, out: '', err: '' }
@@ -35,9 +36,12 @@ function fake({ sddm = true, deny = false, hasSddm = true, hasDesk = true, deskD
   }
   return { run, calls, st }
 }
-const make = (opts) => {
+const make = (opts = {}) => {
   const f = fake(opts)
-  return { ...f, g: createGameMode({ run: f.run, platform: 'linux', sleep: async () => {} }) }
+  const clock = { t: 1_000_000 }
+  const store = { on: opts.auto === true }
+  const g = createGameMode({ run: f.run, platform: 'linux', sleep: async () => {}, now: () => clock.t, autoOn: () => store.on, saveAuto: (on) => (store.on = on) })
+  return { ...f, g, clock, store }
 }
 
 test('only runs on Linux with an sddm login screen', async () => {
@@ -115,4 +119,90 @@ test('the /api/gaming routes need a key and only accept state, stop, start, lapt
   } finally {
     server.close()
   }
+})
+
+// --- automatic switch to the laptop screen ---
+// a desktop that the login screen started: sddm active, plasmashell running, no gamescope
+const stuck = { sddm: true, plasma: true, gs: false, auto: true }
+
+test('status tells a login-screen desktop from real Gaming Mode', async () => {
+  assert.equal((await make({ sddm: true, gs: true }).g.status()).session, 'gaming')
+  assert.equal((await make(stuck).g.status()).session, 'desktop')
+  assert.equal((await make({ sddm: false }).g.status()).session, 'none')
+})
+
+test('auto is off by default: nothing happens however often it checks', async () => {
+  const { g, calls } = make({ ...stuck, auto: false })
+  for (let i = 0; i < 5; i++) assert.equal(await g.tick(), null)
+  assert.equal(calls.some((c) => c.includes('vibehub-desktop.service') && c.includes('start')), false)
+})
+
+test('auto waits for two checks in a row, then switches once to the laptop desktop', async () => {
+  const { g, st } = make(stuck)
+  assert.equal(await g.tick(), null) // first sight: wait
+  const r = await g.tick() // second sight: switch
+  assert.equal(r.desktop.active, true)
+  assert.equal(st.desk, true)
+  assert.equal(st.sddm, false)
+})
+
+test('one quiet check in between resets the count', async () => {
+  const f = make(stuck)
+  await f.g.tick()
+  f.st.sddm = false // Gaming Mode stopped for a moment
+  await f.g.tick()
+  f.st.sddm = true
+  assert.equal(await f.g.tick(), null) // counting starts again
+})
+
+test('auto never touches real Gaming Mode (gamescope running)', async () => {
+  const { g, calls } = make({ ...stuck, gs: true })
+  for (let i = 0; i < 4; i++) assert.equal(await g.tick(), null)
+  assert.equal(calls.some((c) => c.includes('vibehub-desktop.service') && c.includes('start')), false)
+})
+
+test('auto does nothing without the one-tap desktop installed', async () => {
+  const { g } = make({ ...stuck, hasDesk: false })
+  for (let i = 0; i < 4; i++) assert.equal(await g.tick(), null)
+})
+
+test('starting Gaming Mode by hand pauses auto for 10 minutes', async () => {
+  const { g, clock, st } = make({ ...stuck, sddm: false })
+  await g.start()
+  st.plasma = true // pretend a desktop sits there again
+  for (let i = 0; i < 3; i++) assert.equal(await g.tick(), null)
+  clock.t += 11 * 60_000
+  await g.tick()
+  assert.ok((await g.tick()).desktop.active)
+})
+
+test('auto switches at most twice, then leaves it alone', async () => {
+  const { g, st } = make(stuck)
+  for (let n = 0; n < 2; n++) {
+    await g.tick()
+    await g.tick()
+    st.desk = false // the desktop closed again, login screen is back with a desktop
+    st.sddm = true
+  }
+  for (let i = 0; i < 4; i++) assert.equal(await g.tick(), null)
+})
+
+test('a failed switch stops auto for good and says why', async () => {
+  const { g } = make({ ...stuck, deskDies: true })
+  await g.tick()
+  await g.tick()
+  const s = await g.status()
+  assert.match(s.auto.note, /stopped/)
+  for (let i = 0; i < 4; i++) assert.equal(await g.tick(), null)
+})
+
+test('turning auto on saves it and clears an earlier stop', async () => {
+  const { g, store } = make({ ...stuck, deskDies: true })
+  await g.tick()
+  await g.tick()
+  assert.ok((await g.status()).auto.note)
+  const s = await g.setAuto(true)
+  assert.equal(store.on, true)
+  assert.equal(s.auto.note, '')
+  assert.equal((await g.setAuto(false)).auto.on, false)
 })

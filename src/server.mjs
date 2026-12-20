@@ -357,6 +357,7 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
         if (!gaming) return send(res, 404, { error: 'Not available.' })
         const op = url.pathname.slice('/api/gaming/'.length)
         if (op === 'state') return send(res, 200, await gaming.status())
+        if (op === 'auto') return send(res, 200, await gaming.setAuto(body.on === true))
         if (op === 'stop' || op === 'start' || op === 'laptop' || op === 'tv') {
           const r = await gaming[op]()
           return send(res, r.error ? 400 : 200, r)
