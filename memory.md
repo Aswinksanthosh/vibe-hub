@@ -19,7 +19,7 @@ Vibe Hub: a plain Node.js page the owner opens on a phone to control their own l
 ## State (2026-12-20)
 - Bazzite: Steam clips are exported to one `.mp4` folder by `linux/auto-export-clips.sh` (works); each Steam original is deleted after export, and a deleted `.mp4` is not made again. Console has one clipboard button (`Get PC clipboard and copy`), same as the Remote PC page. Boot script v2 (`linux/pick-session.sh`) is not yet tested with the cable in.
 
-- Open: the command box in RemotePc itself (off by default, PIN to turn on) is not built yet. The owner allowed changing all repos including RemotePc (2026-12-20).
+- The owner allowed changing all repos including RemotePc (2026-12-20). RemotePc now has the optional command box (off by default, switched on in that PC's own Settings); untested on a real Windows PC.
 
 ## Where to read next
 - `AGENTS.md` (the rules for every AI tool), then `context.md` (decisions and state), then `docs/HUB-NOTES.md` (feature notes) and `README.md`.

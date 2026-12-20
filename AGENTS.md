@@ -45,7 +45,7 @@ This repository has two jobs:
 ## Hub hard rules (details in `docs/HUB-NOTES.md`)
 
 - Never add a way to set or read the admin PIN from the phone or the hub. Pulls stay `--ff-only`. A phone may only name a project from the hub's own list.
-- `*.cmd` files stay ASCII with CRLF. Never edit `src/vendor/qrcode.mjs`. Do not change RemotePc from here (another chat owns it).
+- `*.cmd` files stay ASCII with CRLF. Never edit `src/vendor/qrcode.mjs`. RemotePc may be changed from here since the owner's permission of 2026-12-20 (main only, tests first, say what changed).
 - The PowerShell installer and the Windows commands cannot run on Linux: say plainly when a change to them is untested.
 - Run `node --test` before pushing. Everything Windows-specific is tested only against a pretend PC.
 
