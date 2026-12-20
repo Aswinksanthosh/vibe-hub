@@ -783,6 +783,15 @@ function soundCard(pc) {
   return snd
 }
 
+// Power mode, battery and the two timers are rarely changed, so they are folded (closed at first).
+function foldedMode(pc, run) {
+  const inner = el('div', 'more')
+  inner.append(modeCard(pc, run))
+  const card = el('div', 'card')
+  card.append(acc('mode', 'Power mode and battery', inner, 'bolt'))
+  return card
+}
+
 function modeCard(pc, run) {
   const mode = el('div', 'card')
   const linux = pc.os === 'linux'
@@ -1442,8 +1451,8 @@ function render() {
     p.append(playerBar(pc))
     const steam = steamCard(pc, run)
     if (steam) p.append(steam)
-    if (pc.os === 'linux') p.append(soundCard(pc), modeCard(pc, run), appsCard(pc))
-    else p.append(soundCard(pc), bluetoothCard(pc), modeCard(pc, run), windowsCard(), appsCard(pc))
+    if (pc.os === 'linux') p.append(soundCard(pc), foldedMode(pc, run), appsCard(pc))
+    else p.append(soundCard(pc), bluetoothCard(pc), foldedMode(pc, run), windowsCard(), appsCard(pc))
     const mine = buttonsCard(pc)
     if (mine) p.append(mine)
   }
