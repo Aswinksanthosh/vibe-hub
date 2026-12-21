@@ -402,6 +402,10 @@ function commandBox() {
       job = null
       run.disabled = false
       stop.disabled = true
+      if (auto.checked && out.textContent) {
+        if (await copyText(out.textContent)) say('Result copied on your phone.')
+        else say('Your phone did not allow the automatic copy. Tap Copy result.', true)
+      }
     } catch (err) {
       status.textContent = err.message + ' (retrying)'
       timer = setTimeout(poll, 3000)
@@ -433,6 +437,22 @@ function commandBox() {
     }
   })
   stop.disabled = true
+  const autoLabel = el('label', 'autocopy')
+  const auto = el('input')
+  auto.type = 'checkbox'
+  try {
+    auto.checked = localStorage.getItem('cmd-auto') === '1'
+  } catch {
+    auto.checked = false
+  }
+  auto.addEventListener('change', () => {
+    try {
+      localStorage.setItem('cmd-auto', auto.checked ? '1' : '0')
+    } catch {
+      // just not remembered
+    }
+  })
+  autoLabel.append(auto, el('span', '', 'Copy the result for Claude by itself when a command ends'))
   const copy = btn('Copy result', async () => {
     if (!out.textContent) return say('Nothing to copy yet.', true)
     if (await copyText(out.textContent)) say('Copied on your phone.')
@@ -441,7 +461,7 @@ function commandBox() {
       say('Your phone did not allow the copy. Select the result and choose Copy.', true)
     }
   })
-  box.append(el('div', 'note', 'Run a command on this PC'), proj, cmd, rowOf(run, stop, copy), status, out)
+  box.append(el('div', 'note', 'Run a command on this PC'), proj, cmd, rowOf(run, stop, copy), autoLabel, status, out)
   return box
 }
 

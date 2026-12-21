@@ -61,3 +61,4 @@ Rules: `AGENTS.md`. Feature details: `docs/HUB-NOTES.md`. Playbook entry: `playb
 
 ## Board rework (owner, 2026-12-20)
 - Board = two tabs only: To do and Repos to try. Removed: Recommendation tab, `overview()`/`/api/overview`, the intro card, `/api/intro`, `src/intro.mjs`, the old intro file (start-of-chat rule is now `memory.md` + the token-efficient line in AGENTS.md). Repos now have a link and a short description (dropdown); a task can link to a repo. Data stays in vault `todo.md` / `repos.md`.
+- The PC page's command box (Hub and RemotePc) has the same tick as the Console: copy the result by itself when a command ends (saved on the phone as `cmd-auto`; a phone may refuse a copy that is not a tap, then it says so).

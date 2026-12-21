@@ -256,3 +256,5 @@
 .pctab .cliptext{width:100%;box-sizing:border-box;resize:vertical;min-height:64px}
 .pctab .gpubox{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .pctab .note.warn{color:#ffd27a}
+.autocopy{display:flex;align-items:center;gap:8px;margin:8px 0 2px;font-size:.85rem;color:var(--dim)}
+.autocopy input{width:auto;margin:0}

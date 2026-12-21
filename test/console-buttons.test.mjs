@@ -25,5 +25,6 @@ test('the clipboard goes both ways in the Console: send to the laptop, get from 
 
 test('the Remote PC tab has a command box that uses the Console engine (same routes, never admin)', () => {
   assert.ok(pcjs.includes('function commandBox()') && pcjs.includes("api('/api/shell/start', { command, project: proj.value })"))
+  assert.ok(pcjs.includes("'cmd-auto'") && pcjs.includes('autocopy'), 'the command box has the automatic-copy tick')
   assert.ok(pcjs.includes("api('/api/shell/job'") && !pcjs.includes('/api/admin/shell'))
 })
