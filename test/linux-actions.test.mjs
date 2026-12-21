@@ -137,3 +137,15 @@ test('the clipboard says plainly when Klipper is not there (Gaming Mode)', async
   const a = createLinuxActions({ platform: 'linux', run: async () => ({ ok: false, out: '' }), sys: { read: () => null, ls: () => [] }, home: '/h', hostname: () => 'x' })
   await assert.rejects(a.clipboardGet(), /KDE desktop/)
 })
+
+test('clip_save runs the fixed script with a fixed 300 seconds and nothing from the phone', async () => {
+  const { a, calls } = make()
+  assert.ok(NAMES.includes('clip_save'))
+  const msg = await a.run('clip_save', '1; rm -rf /')
+  const c = calls.find((x) => x[0] === 'bash')
+  assert.ok(c, 'bash was run')
+  assert.match(c[1], /linux\/save-last-clip\.sh$/)
+  assert.equal(c[2], '300')
+  assert.equal(c.length, 3)
+  assert.equal(typeof msg, 'string')
+})

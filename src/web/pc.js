@@ -720,6 +720,8 @@ function steamCard(pc, run) {
   steam.append(ban)
   steam.append(rowOf(btn('Start game', () => confirmBox('Start ' + picked.game + '?', 'The game opens on this PC.', 'Start', () => act('steam_game', picked.game)), !games.length, undefined, 'go'), btn('Close game', run('close_game'), false, 'Close the running game?')))
   steam.append(rowOf(btn('Open Steam', () => confirmBox('Open Steam?', 'Steam opens on this PC.', 'Open', run('steam_open'))), btn('Big Picture', () => confirmBox('Open Steam Big Picture?', 'The full-screen Steam opens on this PC.', 'Open', run('steam_bigpicture')))))
+  // Bazzite only: cut the last 5 minutes of the game that is being recorded into one .mp4 (no controller button needed)
+  if (pc.os === 'linux') steam.append(rowOf(btn('Save last 5 minutes', () => confirmBox('Save the last 5 minutes??', 'The last 5 minutes of the game become one .mp4 file in the Clips folder. It takes a few seconds.', 'Save', run('clip_save')), false, undefined, 'go')))
   return steam
 }
 

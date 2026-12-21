@@ -13,16 +13,19 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { CLIP_MAX } from './ps-scripts.mjs'
 import { homedir, hostname as osHostname } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { SLEEP_CHOICES } from '../power.mjs'
 
 const MODE_OF = { 'power-saver': 'saver', balanced: 'balanced', performance: 'gaming' }
 const KEY_OF = { saver: 'saver', balanced: 'balanced', gaming: 'turbo' }
 const SINK = '@DEFAULT_AUDIO_SINK@'
 const POWER_DIR = '/sys/class/power_supply'
+const CLIP_SCRIPT = fileURLToPath(new URL('../../linux/save-last-clip.sh', import.meta.url))
+const CLIP_SECONDS = 300
 const APP_LABELS = { Steam: 'steam', 'Big Picture (laptop screen)': 'bigpicture' }
 
 export const NAMES = [
-  'steam_open', 'steam_bigpicture', 'app', 'lock', 'sleep', 'restart', 'shutdown', 'shutdown_cancel', 'screen_off', 'status', 'update', 'restart_remote',
+  'steam_open', 'steam_bigpicture', 'clip_save', 'app', 'lock', 'sleep', 'restart', 'shutdown', 'shutdown_cancel', 'screen_off', 'status', 'update', 'restart_remote',
   'timer_set', 'mode_saver', 'mode_balanced', 'mode_gaming', 'volume_set', 'mute_set', 'audio_set', 'limit_set',
   'volume_up', 'volume_down', 'mute', 'media_playpause', 'media_next', 'media_prev',
 ]
@@ -240,6 +243,12 @@ export function createLinuxActions({ run, power, lpc, launch, hostname = osHostn
         const r = await launch('steam', ['steam://open/bigpicture'])
         if (!r.ok) throw new Error('Could not start Steam. Is someone signed in to the desktop?')
         return 'Opening Big Picture.'
+      }
+      case 'clip_save': {
+        // A FIXED script and a FIXED length: nothing from the phone reaches the command.
+        const r = await run('bash', [CLIP_SCRIPT, String(CLIP_SECONDS)], 180_000)
+        if (!r.ok) throw new Error((r.err || r.out || 'Could not save the clip.').split('\n').pop().slice(0, 200))
+        return (r.out || 'Saved.').split('\n').pop().slice(0, 200)
       }
       case 'app': {
         const id = APP_LABELS[String(arg ?? '')]
