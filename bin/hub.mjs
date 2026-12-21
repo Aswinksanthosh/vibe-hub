@@ -58,7 +58,7 @@ const power = createPower({ run: realRun })
 const lpc = createLinuxPc({ run: realRun })
 const names = () => findProjects(config.root, config.hide)
 // Which program a project folder runs as (the folder names the owner's projects normally have).
-const SERVICE_BY_FOLDER = { remotetv: 'remotetv', 'vibe-edit': 'vibeedit', vibeedit: 'vibeedit', 'vibe-hub': 'hub', vibehub: 'hub' }
+const SERVICE_BY_FOLDER = { remotetv: 'remotetv', 'vibe-edit': 'vibeedit', 'vibe-editing': 'vibeedit', vibeedit: 'vibeedit', 'vibe-hub': 'hub', vibehub: 'hub' }
 const serviceOf = (n) => SERVICE_BY_FOLDER[n.toLowerCase()] ?? null
 const updateAll = createUpdateAll({ names, pull: (n) => pull(config.root, n), selfPull: () => pull(dirname(selfDir), basename(selfDir)), services, statePath: join(paths.dir, 'update-all.json'), selfName: basename(selfDir), serviceOf, log })
 // The PC controls (formerly the separate Remote PC program) live inside the hub: same pairing, and they keep using Remote PC's own settings
