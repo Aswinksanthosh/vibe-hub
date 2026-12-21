@@ -40,7 +40,8 @@ for root in "${CLIP_ROOTS[@]}"; do
     out="$OUT/$(game_name "$appid")_${cdate}_${ctime}.mp4"
     [ -e "$out" ] && { : > "$DONE/$base"; continue; }
     [ -e "$DONE/$base" ] && continue
-    [ -e "$OUT/.failed/$base" ] && continue
+    # a clip that failed is tried again after 20 minutes (it may have been unfinished), not forever
+    [ -e "$OUT/.failed/$base" ] && [ -z "$(find "$OUT/.failed/$base" -mmin +20 2>/dev/null)" ] && continue
     newest="$(find "$d" -type f -printf '%T@\n' 2>/dev/null | sort -n | tail -1)"
     [ -n "$newest" ] || continue
     [ $(( $(date +%s) - ${newest%.*} )) -ge "$MIN_AGE" ] || continue
