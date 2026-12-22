@@ -235,6 +235,24 @@ async function sendText(text) {
   }
 }
 
+// Shows a past command's output again (the Hub keeps the last 10 commands in memory until it restarts). So an output is not lost
+// when the page reloads or the phone refuses the automatic copy.
+let cShownOnce = false
+async function showJob(j) {
+  if (cJob) return cSay('A command is running. Wait for it to end first.', true)
+  try {
+    const r = await shellApi('job', { id: j.id, from: 0 })
+    cLast = { command: j.command, status: r.status, code: r.code, seconds: r.seconds }
+    showOutput(`$ ${j.command}\n${r.text || '(no output)'}`, true)
+    $('chint').textContent = ''
+    $('cresult').hidden = false
+    $('cshare').hidden = true
+    cSay(r.status === 'running' ? 'Still running (this is the output so far).' : `Earlier output (exit code ${r.code}).`)
+  } catch (err) {
+    cSay(err.message, true)
+  }
+}
+
 async function recent() {
   try {
     const { jobs } = await shellApi('list')
@@ -253,6 +271,17 @@ async function recent() {
         $('ccmd').focus()
       })
       box.append(b)
+      const show = document.createElement('button')
+      show.type = 'button'
+      show.className = 'recent recentshow'
+      show.textContent = 'Show output'
+      show.addEventListener('click', () => showJob(j))
+      box.append(show)
+    }
+    // the first time the Console opens: the newest finished command's output comes back by itself (it survives a page reload)
+    if (!cShownOnce) {
+      cShownOnce = true
+      if (jobs[0] && jobs[0].status !== 'running' && cOut.hidden && !cJob) showJob(jobs[0])
     }
   } catch {
     // the list is a convenience
