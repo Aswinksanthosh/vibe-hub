@@ -270,3 +270,12 @@ button.loading::after { content: ''; position: absolute; inset: -2px; border-rad
 .recpower{width:100%;min-height:52px;margin:0 0 12px;font:inherit;font-weight:700}
 .recpower.off{background:var(--card);color:var(--text);border:1px solid var(--line)}
 .recentshow{margin:-4px 0 8px;font-size:.85rem;opacity:.85}
+
+.hubtab .refbox .tag-0{--tc:#f2708f}.hubtab .refbox .tag-1{--tc:#f0a04b}.hubtab .refbox .tag-2{--tc:#e3d054}.hubtab .refbox .tag-3{--tc:#6fcf8f}
+.hubtab .refbox .tag-4{--tc:#4fc9c9}.hubtab .refbox .tag-5{--tc:#6aa7f5}.hubtab .refbox .tag-6{--tc:#a98cf5}.hubtab .refbox .tag-7{--tc:#e583d6}
+.hubtab .refbox .chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+.hubtab .refbox .chip{min-height:44px;padding:8px 12px;border-radius:99px;border:2px solid var(--tc,var(--line));background:transparent;color:var(--text)}
+.hubtab .refbox .chip[aria-pressed="true"]{background:color-mix(in srgb,var(--tc,var(--a)) 30%,transparent);font-weight:700}
+.hubtab .refbox .group[hidden]{display:none}
+.hubtab .refbox .group li{border-left:4px solid var(--tc);padding-left:10px}
+.hubtab .refbox .tag{display:inline-block;margin-right:8px;padding:1px 8px;border-radius:99px;border:1px solid var(--tc);background:color-mix(in srgb,var(--tc) 22%,transparent);color:var(--text);font-size:.78rem;vertical-align:middle}

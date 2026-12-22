@@ -180,7 +180,3 @@ $('ssel').addEventListener('click', () => {
 })
 registerTab('services', sLoad)
 
-// the Diary App button opens the diary served by this hub at /diary/ (the key goes in once, then a cookie keeps it)
-if ($('fnlink')) $('fnlink').href = `/diary/?k=${encodeURIComponent(key)}`
-if ($('prlink')) $('prlink').href = `/prplan/?k=${encodeURIComponent(key)}`
-if ($('bdlink')) $('bdlink').href = `/board/?k=${encodeURIComponent(key)}`
