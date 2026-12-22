@@ -202,3 +202,14 @@ test('replaySecs reads the saved memory length and falls back to 5 minutes', asy
   assert.equal(replaySecs(''), 300)
   assert.equal(replaySecs(null), 300)
 })
+
+test('replay_power starts or stops only the fixed recorder unit', async () => {
+  const { a, calls } = make()
+  assert.ok(NAMES.includes('replay_power'))
+  await assert.rejects(a.run('replay_power', 'on; rm -rf /'), /on or off/)
+  assert.equal(calls.some((x) => x[0] === 'systemctl' && x.includes('vibehub-replay.service')), false)
+  assert.match(await a.run('replay_power', 'on'), /Recorder on/)
+  assert.deepEqual(calls.filter((x) => x[0] === 'systemctl').pop(), ['systemctl', '--user', 'start', 'vibehub-replay.service'])
+  assert.match(await a.run('replay_power', 'off'), /Recorder off/)
+  assert.deepEqual(calls.filter((x) => x[0] === 'systemctl').pop(), ['systemctl', '--user', 'stop', 'vibehub-replay.service'])
+})

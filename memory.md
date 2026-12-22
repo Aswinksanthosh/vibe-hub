@@ -23,7 +23,7 @@ Vibe Hub: a plain Node.js page the owner opens on a phone to control their own l
 
 - UI (2026-12-20): ONE bottom bar Code | PC | Record | Away | Settings (the top menu is gone); Remote PC has no bottom Power card (the top power icon does it) and RemotePc folds Theme and Phones together. The Console is now a fold at the bottom of Settings. Still to do: rare Remote PC cards folded.
 - Board REMOVED (2026-12-22, owner rarely used it): its code is deleted; `vault-01/todo.md` and `repos.md` stay as plain files. The new **Record** tab holds instant replay (light, 30 s / 60 s / 5 min / 10 min buttons); recording must NOT be added to the Remote PC tab (owner's rule).
-- Record tab has '5 min / 10 min' memory buttons (how long the replay keeps, to save RAM; 10 min only for boss fights; switching restarts the recorder). Re-run `bash linux/replay-service.sh` once after pulling so the service reads the setting.
+- Record tab has a 'Turn on / off the recorder' button and '5 min / 10 min' memory buttons (how long the replay keeps, to save RAM; 10 min only for boss fights; switching restarts the recorder). Re-run `bash linux/replay-service.sh` once after pulling so the service reads the setting.
 - Instant replay on Bazzite (2026-12-22): works for saving; the controller shortcut (L4 F7 30 s, L5 F5 60 s, R4 F8 5 min, R5 F6 10 min) can now read Steam's virtual keyboard after `linux/replay-pad-access.sh`; everything starts at boot (`replay-service.sh --boot`, linger on). Not yet confirmed: a button press actually saving in Gaming Mode, and the sounds.
 - Folders (2026-12-21): Vibe Edit now lives in the `vibe-editing` repo and folder (old `vibe-edit` repo is gone); the Hub maps both folder names to the Vibe Edit program. Every repo is `main` only.
 

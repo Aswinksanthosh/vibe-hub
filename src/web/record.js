@@ -7,6 +7,18 @@ let recPill = null
 let recSecs = 300
 let recLen = null
 let recArm = null
+let recPower = null
+let recOn = false
+
+// Calls go through the PC controls' own helper (pc-common.js), so the PC PIN session (if a PIN is set) is sent too.
+function recCall(path, body) {
+  return window.PCK ? window.PCK.call(path, body) : api('/api/pc' + path.slice(4), body)
+}
+
+function recWhy(err) {
+  if (err && err.code === 'pin') return 'Your PC has a PIN: open the PC tab once, type the PIN, then come back.'
+  return String((err && err.message) || err || 'Something went wrong').slice(0, 160)
+}
 
 function recEl(tag, cls, text) {
   const e = document.createElement(tag)
@@ -20,6 +32,12 @@ function recSay(text, bad = false) {
   recMsg.className = bad ? 'hint small-hint bad' : 'hint small-hint'
 }
 
+function recPaintPower() {
+  if (!recPower) return
+  recPower.textContent = recOn ? 'Turn the recorder off' : 'Turn on the recorder'
+  recPower.classList.toggle('off', recOn)
+}
+
 function recPaintLen() {
   if (!recLen) return
   recLen.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.secs) === recSecs)))
@@ -30,12 +48,14 @@ function recPaintLen() {
   }
 }
 
-function recPaint(r) {
+function recPaint(r, why) {
   if (r && r.secs) recSecs = r.secs
+  recOn = !!(r && r.on)
+  recPaintPower()
   recPaintLen()
   recPill.replaceChildren()
   recPill.className = 'recpill' + (r && r.on ? ' on' : '')
-  recPill.append(recEl('span', 'recdot'), recEl('span', '', !r ? 'Could not read the recorder state' : r.on ? 'Recording: instant replay is on' : 'Instant replay is OFF (not recording)'))
+  recPill.append(recEl('span', 'recdot'), recEl('span', '', !r ? 'Could not read the recorder state' + (why ? ': ' + why : '') : r.on ? 'Recording: instant replay is on' : 'Instant replay is OFF (not recording)'))
   if (r && r.last) {
     const s = r.last.ageSec
     const ago = s < 90 ? s + ' sec' : s < 5400 ? Math.round(s / 60) + ' min' : Math.round(s / 3600) + ' h'
@@ -45,21 +65,21 @@ function recPaint(r) {
 
 async function recPoll() {
   try {
-    const j = await api('/api/pc/state', {})
-    recPaint(j.pc && j.pc.replay)
-  } catch {
-    recPaint(null)
+    const j = await recCall('/api/state', {})
+    recPaint(j && j.pc && j.pc.replay, j && j.pc && !j.pc.replay ? 'this Hub is too old, tap Update & restart' : '')
+  } catch (err) {
+    recPaint(null, recWhy(err))
   }
 }
 
 async function recSave(action, arg) {
   recSay('Saving…')
   try {
-    const j = await api('/api/pc/do', { action, arg })
-    recSay(j.message || 'Saved.')
+    const j = await recCall('/api/do', { action, arg })
+    recSay((j && j.message) || 'Done.')
     recPoll()
   } catch (err) {
-    recSay(String(err.message || err).slice(0, 200), true)
+    recSay(recWhy(err), true)
   }
 }
 
@@ -112,8 +132,11 @@ function recBuild() {
   ob.type = 'button'
   ob.addEventListener('click', () => recSave('clip_save'))
   old.append(ob)
+  recPower = recEl('button', 'primary recpower', 'Turn on the recorder')
+  recPower.type = 'button'
+  recPower.addEventListener('click', () => recSave('replay_power', recOn ? 'off' : 'on'))
   recPaint(null)
-  box.append(recPill, row, recMsg, lenHead, recLen, keys, old)
+  box.append(recPill, recPower, row, recMsg, lenHead, recLen, keys, old)
 }
 
 window.REC = {

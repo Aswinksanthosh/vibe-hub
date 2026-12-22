@@ -34,7 +34,7 @@ const REPLAY_SCRIPT = fileURLToPath(new URL('../../linux/replay-save.sh', import
 const APP_LABELS = { Steam: 'steam', 'Big Picture (laptop screen)': 'bigpicture' }
 
 export const NAMES = [
-  'steam_open', 'steam_bigpicture', 'clip_save', 'replay_save', 'replay_length', 'app', 'lock', 'sleep', 'restart', 'shutdown', 'shutdown_cancel', 'screen_off', 'status', 'update', 'restart_remote',
+  'steam_open', 'steam_bigpicture', 'clip_save', 'replay_save', 'replay_length', 'replay_power', 'app', 'lock', 'sleep', 'restart', 'shutdown', 'shutdown_cancel', 'screen_off', 'status', 'update', 'restart_remote',
   'timer_set', 'mode_saver', 'mode_balanced', 'mode_gaming', 'volume_set', 'mute_set', 'audio_set', 'limit_set',
   'volume_up', 'volume_down', 'mute', 'media_playpause', 'media_next', 'media_prev',
 ]
@@ -278,6 +278,14 @@ export function createLinuxActions({ run, power, lpc, launch, hostname = osHostn
         const r = await run('bash', [REPLAY_SCRIPT, secs], 30_000)
         if (!r.ok) throw new Error((r.err || r.out || 'Could not save the replay.').split('\n').pop().slice(0, 200))
         return (r.out || 'Saved.').split('\n').pop().slice(0, 200)
+      }
+      case 'replay_power': {
+        // Start or stop the instant-replay service: FIXED unit name, only 'on' or 'off' from the phone.
+        const on = String(arg ?? '') === 'on'
+        if (!on && String(arg ?? '') !== 'off') throw new Error('Choose on or off.')
+        const r = await run('systemctl', ['--user', on ? 'start' : 'stop', 'vibehub-replay.service'], 20_000)
+        if (!r.ok) throw new Error('Could not ' + (on ? 'start' : 'stop') + ' the recorder. Is it installed? Run linux/replay-service.sh once.')
+        return on ? 'Recorder on. It needs a minute to fill.' : 'Recorder off.'
       }
       case 'replay_length': {
         // A FIXED script; only 5 or 10 minutes can be asked for.
