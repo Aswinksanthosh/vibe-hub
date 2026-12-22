@@ -62,7 +62,7 @@ class Chord:
         return None
 
 
-def gamepads(path='/proc/bus/input/devices'):
+def gamepads(path='/proc/bus/input/devices', broad=False, names=None):
     """Event files of every joystick/gamepad (the real controller, Steam's virtual one) and keyboard (Steam's virtual keyboard)."""
     out = []
     try:
@@ -75,10 +75,12 @@ def gamepads(path='/proc/bus/input/devices'):
         name = n.group(1) if n else ''
         # every joystick, and only the keyboards that belong to a controller (Steam's virtual keyboard): never the real keyboard,
         # the power/sleep buttons, the speaker or the laptop's hotkey devices
-        if h and (re.search(r'\bjs\d+\b', h.group(1)) or (re.search(r'\bkbd\b', h.group(1)) and re.search(r'steam|valve|x-?box|gamepad|controller', name, re.I))):
+        if h and (re.search(r'\bjs\d+\b', h.group(1)) or (re.search(r'\bkbd\b', h.group(1)) and (broad or re.search(r'steam|valve|x-?box|gamepad|controller', name, re.I)))):
             m = re.search(r'\bevent(\d+)\b', h.group(1))
             if m:
                 out.append('/dev/input/event' + m.group(1))
+                if names is not None:
+                    names['/dev/input/event' + m.group(1)] = name
     return out
 
 
@@ -108,20 +110,22 @@ def save(secs):
 
 def main(test=False):
     chord, fds, nextscan, refused = Chord(), {}, 0.0, set()
+    names = {}
     while True:
         now = time.monotonic()
         if now >= nextscan:
             nextscan = now + 5
-            for p in gamepads():
+            # --test listens to every keyboard-like device too (not just the controller ones), so you can see which one sends the press
+            for p in gamepads(broad=test, names=names):
                 if p not in fds:
                     try:
                         fds[p] = os.open(p, os.O_RDONLY | os.O_NONBLOCK)
                         refused.discard(p)
-                        print('listening to', p, flush=True)
+                        print('listening to', p, '-', names.get(p, ''), flush=True)
                     except OSError as e:
                         if p not in refused:  # said once, not every 5 seconds
                             refused.add(p)
-                            print('cannot open', p, '-', e.strerror, '(run linux/replay-pad-access.sh once in Konsole)', flush=True)
+                            print('cannot open', p, '-', names.get(p, ''), '-', e.strerror, '(run linux/replay-pad-access.sh once in Konsole)', flush=True)
         if not fds:
             time.sleep(1)
             continue
@@ -139,7 +143,8 @@ def main(test=False):
                 _s, _u, typ, code, val = struct.unpack(FMT, data[i:i + SIZE])
                 if typ == EV_KEY:
                     if test and val == 1:
-                        print('button pressed: code', code, flush=True)
+                        src = next((q for q, v in fds.items() if v == fd), '')
+                        print('button pressed: code', code, 'from', src, names.get(src, ''), flush=True)
                     chord.event(code, val, time.monotonic())
                     if val == 1 and code in KEYS:
                         secs = chord.key(code, time.monotonic())
