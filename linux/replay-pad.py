@@ -108,11 +108,15 @@ def save(secs):
     threading.Thread(target=work, daemon=True).start()
 
 
-def main(test=False):
+def main(test=False, seconds=0):
     chord, fds, nextscan, refused = Chord(), {}, 0.0, set()
     names = {}
+    started = time.monotonic()
     while True:
         now = time.monotonic()
+        if seconds and now - started >= seconds:
+            print('check finished', flush=True)
+            return
         if now >= nextscan:
             nextscan = now + 5
             # --test listens to every keyboard-like device too (not just the controller ones), so you can see which one sends the press
@@ -163,6 +167,12 @@ def main(test=False):
 
 if __name__ == '__main__':
     try:
-        main(test='--test' in sys.argv)
+        secs = 0
+        if '--seconds' in sys.argv:
+            try:
+                secs = max(1, min(60, int(sys.argv[sys.argv.index('--seconds') + 1])))
+            except (ValueError, IndexError):
+                secs = 20
+        main(test='--test' in sys.argv, seconds=secs)
     except KeyboardInterrupt:
         pass

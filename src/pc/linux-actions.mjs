@@ -30,11 +30,12 @@ export function replaySecs(text) {
   const m = /^REPLAY_SECS=(\d+)$/m.exec(String(text || ''))
   return m && (m[1] === '300' || m[1] === '600') ? Number(m[1]) : 300
 }
+const PAD_SCRIPT = fileURLToPath(new URL('../../linux/replay-pad.py', import.meta.url))
 const REPLAY_SCRIPT = fileURLToPath(new URL('../../linux/replay-save.sh', import.meta.url))
 const APP_LABELS = { Steam: 'steam', 'Big Picture (laptop screen)': 'bigpicture' }
 
 export const NAMES = [
-  'steam_open', 'steam_bigpicture', 'clip_save', 'replay_save', 'replay_length', 'replay_power', 'app', 'lock', 'sleep', 'restart', 'shutdown', 'shutdown_cancel', 'screen_off', 'status', 'update', 'restart_remote',
+  'steam_open', 'steam_bigpicture', 'clip_save', 'replay_save', 'replay_length', 'replay_power', 'replay_pad_test', 'app', 'lock', 'sleep', 'restart', 'shutdown', 'shutdown_cancel', 'screen_off', 'status', 'update', 'restart_remote',
   'timer_set', 'mode_saver', 'mode_balanced', 'mode_gaming', 'volume_set', 'mute_set', 'audio_set', 'limit_set',
   'volume_up', 'volume_down', 'mute', 'media_playpause', 'media_next', 'media_prev',
 ]
@@ -278,6 +279,14 @@ export function createLinuxActions({ run, power, lpc, launch, hostname = osHostn
         const r = await run('bash', [REPLAY_SCRIPT, secs], 30_000)
         if (!r.ok) throw new Error((r.err || r.out || 'Could not save the replay.').split('\n').pop().slice(0, 200))
         return (r.out || 'Saved.').split('\n').pop().slice(0, 200)
+      }
+      case 'replay_pad_test': {
+        // A 20-second check of the controller shortcut: lists the devices it listens to and every button pressed meanwhile.
+        // Fixed script and fixed options; nothing from the phone is used. The answer is shown on the Record tab.
+        const r = await run('python3', [PAD_SCRIPT, '--test', '--seconds', '20'], 30_000)
+        const text = String(r.out || r.err || '').trim()
+        if (!text) throw new Error('The check printed nothing. Is python3 installed?')
+        return text.slice(-1800)
       }
       case 'replay_power': {
         // Start or stop the instant-replay service: FIXED unit name, only 'on' or 'off' from the phone.

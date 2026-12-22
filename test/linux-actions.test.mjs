@@ -29,6 +29,7 @@ function make({ platform = 'linux', recording = true } = {}) {
     calls.push([file, ...args])
     if (file === 'wpctl' && args[0] === 'status') return { ok: true, out: STATUS }
     if (file === 'pgrep') return { ok: recording, out: recording ? '11795' : '' }
+    if (file === 'python3') return { ok: true, out: 'listening to /dev/input/event22 - Valve Software Steam Controller\nbutton pressed: code 64 from /dev/input/event22 Valve Software Steam Controller\ncheck finished\n' }
     if (file === 'playerctl') return { ok: true, out: 'Song\tBand\tPlaying\t5000000\t200000000' }
     return { ok: true, out: '' }
   }
@@ -217,4 +218,14 @@ test('replay_power starts or stops only the fixed recorder unit', async () => {
 test('replay_power says so when the recorder stops right after it started', async () => {
   const { a } = make({ recording: false })
   await assert.rejects(a.run('replay_power', 'on'), /stopped right away/)
+})
+
+test('replay_pad_test runs only the fixed listener script for 20 seconds and returns its lines', async () => {
+  const { a, calls } = make()
+  assert.ok(NAMES.includes('replay_pad_test'))
+  const text = await a.run('replay_pad_test', '; rm -rf /')
+  assert.match(text, /Valve Software Steam Controller/)
+  const c = calls.find((x) => x[0] === 'python3')
+  assert.deepEqual([c[0], c[2], c[3], c[4]], ['python3', '--test', '--seconds', '20'])
+  assert.match(c[1], /linux\/replay-pad\.py$/)
 })

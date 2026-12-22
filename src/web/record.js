@@ -132,11 +132,31 @@ function recBuild() {
   ob.type = 'button'
   ob.addEventListener('click', () => recSave('clip_save'))
   old.append(ob)
+  const chk = recEl('details', 'fold')
+  chk.append(recEl('summary', '', 'Check the controller shortcut'))
+  chk.append(recEl('p', 'reckeys', 'Tap Start, then within 20 seconds press the back buttons on the controller (R5, R4, L5, L4). The result shows here.'))
+  const cb = recEl('button', 'primary', 'Start the 20 second check')
+  cb.type = 'button'
+  const co = recEl('pre', 'sensor-out')
+  co.hidden = true
+  cb.addEventListener('click', async () => {
+    cb.disabled = true
+    co.hidden = false
+    co.textContent = 'Listening for 20 seconds... press the buttons now.'
+    try {
+      const j = await recCall('/api/do', { action: 'replay_pad_test' })
+      co.textContent = (j && j.message) || '(nothing printed)'
+    } catch (err) {
+      co.textContent = recWhy(err)
+    }
+    cb.disabled = false
+  })
+  chk.append(cb, co)
   recPower = recEl('button', 'primary recpower', 'Turn on the recorder')
   recPower.type = 'button'
   recPower.addEventListener('click', () => recSave('replay_power', recOn ? 'off' : 'on'))
   recPaint(null)
-  box.append(recPill, recPower, row, recMsg, lenHead, recLen, keys, old)
+  box.append(recPill, recPower, row, recMsg, lenHead, recLen, keys, chk, old)
 }
 
 window.REC = {
