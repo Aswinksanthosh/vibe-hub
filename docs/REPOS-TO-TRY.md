@@ -1,0 +1,39 @@
+# Repos to try later
+
+Saved from a YouTube video about better web design with Claude Code (16 Dec). The notes come from a summary of that video. **Nobody has opened or tested these repos yet (unverified)**, so read each README before installing anything. Most need Claude Code, which needs a paid Claude plan. Run them in Desktop mode, not Gaming Mode.
+
+## Start here (web design)
+Pick **one** anti-slop skill, then add the design library and the parts library.
+
+| Step | Repo | Why |
+|---|---|---|
+| 1 | Impeccable **or** Hallmark (below) | Stops Claude making generic layouts |
+| 2 | Awesome DESIGN.md | Ready design styles Claude can follow |
+| 3 | React Bits | Ready animated parts, so Claude does not invent weak animations |
+
+## 1. Anti-slop design skills
+Install one, then prompt Claude as usual. Output looks designed instead of templated.
+- **Impeccable**: design rules for spacing, type and hierarchy. https://github.com/pbakaus/impeccable
+- **Taste Skill**: better colour and font pairing, less default look. https://github.com/Leonxlnx/taste-skill
+- **Hallmark**: checks Claude's output against design principles. https://github.com/Nutlope/hallmark
+
+## 2. Design review
+- **/awwwards and /jury**: one command pushes toward award-site quality, the other judges your design like a jury and lists what to fix. https://github.com/juliobsz/skills
+
+## 3. Copy and components
+- **Awesome DESIGN.md**: a library of design systems from famous sites, written as instructions. Pick a style, Claude builds in it. https://github.com/VoltAgent/awesome-design-md
+- **React Bits**: 200+ animated React parts (text effects, backgrounds, cards). https://github.com/DavidHDev/react-bits
+- **Site Clone**: point Claude at a site you like and it recreates the design. Fine for learning; copying a brand for commercial use is risky. https://github.com/cth9191/site-clone
+
+## 4. Motion and 3D (demos, skip unless needed)
+- **Oil Motion**: smooth page animation. https://github.com/oil-oil/oil-motion
+- **Animate**: adds animation to existing pages. https://github.com/cth9191/animate
+- **AnyMachine**: interactive machine / 3D-style web experiences. https://github.com/apekshik/anymachine
+- **Blender to Web**: put a Blender 3D model on a website. https://github.com/cth9191/blender-to-web
+- **Blueprint**: sketch a floor plan, get a 3D house. https://github.com/Nyxera0x/blueprint
+
+## About the video
+Sponsored by SerpApi. Site Clone, Animate and Blender to Web share one author, who likely made the video, and the description links to a paid course. Treat the picks as suggestions, not proof.
+
+## Adding more
+Add a line under the right heading: name, link, one or two sentences. New category? Add a heading.
