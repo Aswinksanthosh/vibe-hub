@@ -25,7 +25,8 @@ describe('the page', () => {
 
   test('every script and style the page names is served, and the page has no inline code', async () => {
     const files = [...html.matchAll(/(?:src|href)="([\w.-]+\.(?:js|css))"/g)].map((m) => m[1])
-    assert.ok(files.includes('pc.js') && files.includes('pc.css') && files.includes('theme.css'))
+    assert.ok(files.includes('pc-common.js') && files.includes('pc.css') && files.includes('theme.css'))
+    assert.ok(!files.some((f) => ['pc.js', 'pc-settings.js', 'lpc.js'].includes(f)), 'the Remote PC screens are gone (they live in the RemotePc repository)')
     for (const f of files) assert.equal((await fetch(`http://127.0.0.1:${port}/${f}`)).status, 200, f)
     assert.ok(!/<script>|onclick=|style=/.test(html))
   })

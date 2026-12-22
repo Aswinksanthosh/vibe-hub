@@ -91,3 +91,7 @@ The owner vibe-codes from a phone and wants short answers, few tokens, and quest
 - Untested on a real Bazzite/NVIDIA laptop.
 
 - Instant replay (Bazzite, 2026-12-22, untested on the real laptop): `linux/replay-service.sh` (install/--status/--doctor/--remove) keeps the last 5 minutes with GPU Screen Recorder as a user service; the 'Save instant replay' button runs `linux/replay-save.sh` (fixed script, SIGUSR1 to the recorder).
+
+## Remote PC screens removed (2026-12-22)
+- The Remote PC screens (`src/web/pc.js`, `pc-settings.js`, `lpc.js`, the hidden PC tab and the PC controls fold) are deleted from the Hub: the standalone phone remote lives in the separate RemotePc repository. Older notes above that mention those files or a PC tab are history.
+- Kept on purpose, because other pages still use them: `src/pc/` (the engine behind `/api/pc/...`), `src/web/pc-common.js` (`PCK`: calls, toasts, copy) and `pc.css`. They run the battery and power-mode chip at the top (`header.js`), the Record tab (`record.js`), the Console clipboard buttons and the Steam Big Picture start-up row. Removing the engine means rebuilding those three first.

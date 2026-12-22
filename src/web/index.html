@@ -21,44 +21,6 @@
   <ul id="esteps" class="steps" hidden></ul>
 </section>
 
-<section id="tab-pc" hidden>
-  <div id="pc-root" class="pctab"><main id="pc-app"><p class="loading">Connecting to your PC…</p></main></div>
-  <div id="hlpc" class="card" hidden>
-    <h2>Laptop controls</h2>
-    <p class="hint small-hint">The basic Remote PC buttons for this Bazzite laptop. Sleep, restart and shut down need a one-time setup (run bash linux/allow-power-control.sh once on the laptop). Shut down and restart ask you to tap twice.</p>
-    <p id="hlstate"></p>
-    <div id="hlpowerbox">
-      <strong>Power</strong>
-      <div class="seg" id="hlpower">
-        <button type="button" data-action="sleep">Sleep</button>
-        <button type="button" data-action="restart">Restart</button>
-        <button type="button" data-action="shutdown">Shut down</button>
-      </div>
-    </div>
-    <div id="hlvolbox">
-      <strong>Volume</strong>
-      <div class="seg" id="hlvol">
-        <button type="button" data-action="down">Quieter</button>
-        <button type="button" data-action="mute">Mute</button>
-        <button type="button" data-action="up">Louder</button>
-      </div>
-    </div>
-    <div id="hlmediabox">
-      <strong>Music and video</strong>
-      <div class="seg" id="hlmedia">
-        <button type="button" data-action="previous">Previous</button>
-        <button type="button" data-action="play-pause">Play / pause</button>
-        <button type="button" data-action="next">Next</button>
-      </div>
-    </div>
-    <div id="hlappsbox">
-      <strong>Apps</strong>
-      <div class="seg" id="hlapps"></div>
-    </div>
-    <p id="hlnote" class="hint small-hint"></p>
-  </div>
-</section>
-
 <section id="hubviews" class="hubtab">
 <nav id="subnav" class="subnav" role="tablist" aria-label="Pages">
   <div class="subrow" data-for="code">
@@ -312,10 +274,6 @@
 <div class="view" data-view="reference/links" hidden><div id="reflinks" class="refbox">Loading...</div></div>
 <div class="view" data-view="reference/tasks" hidden><div id="reftasks" class="refbox">Loading...</div></div>
 <div class="view" data-view="reference/repos" hidden><div id="refrepos" class="refbox">Loading...</div></div>
-<div hidden>
-  <details class="fold" id="hpc">
-    <summary>PC controls: Steam at start-up, your apps, PIN</summary>
-    <div id="pc-settings" class="pctab"></div>
   </details>
 </div>
 </section>
@@ -346,8 +304,6 @@
 <script src="tabs.js"></script>
 <script src="gate.js"></script>
 <script src="pc-common.js"></script>
-<script src="pc.js"></script>
-<script src="pc-settings.js"></script>
 <script src="header.js"></script>
 <script src="home.js"></script>
 <script src="record.js"></script>
@@ -359,7 +315,6 @@
 <script src="away.js"></script>
 <script src="gaming.js"></script>
 <script src="power.js"></script>
-<script src="lpc.js"></script>
 <script src="everything.js"></script>
 </body>
 </html>

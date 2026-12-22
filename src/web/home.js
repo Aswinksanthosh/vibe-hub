@@ -279,9 +279,6 @@ registerTab('settings', () => {
   loadGaming().catch(() => {})
   loadPower().catch(() => {})
 })
-$('hpc').addEventListener('toggle', () => {
-  if ($('hpc').open) window.PCSettings?.start()
-})
 
 // add another phone: a QR code with a new pairing key (only a paired phone can ask for it)
 $('haddphone').addEventListener('click', async () => {
