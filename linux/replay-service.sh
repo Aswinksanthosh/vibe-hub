@@ -13,12 +13,14 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP="com.dec05eba.gpu_screen_recorder"
 UD="${UD:-$HOME/.config/systemd/user}"
 OUT="${OUT_DIR:-$HOME/Videos/Clips}"
-SECS=600
 SERVICE_TEXT="[Unit]
-Description=Vibe Hub: instant replay (keeps the last ${SECS} seconds of the screen)
+Description=Vibe Hub: instant replay (keeps the last 5 or 10 minutes of the screen)
 
 [Service]
-ExecStart=/usr/bin/flatpak run --command=gpu-screen-recorder $APP -w screen -f 60 -a default_output -c mp4 -k h264 -q medium -r $SECS -o $OUT
+# 5 minutes by default; the Hub's Record tab (linux/replay-length.sh) writes 5 or 10 minutes into the file below
+Environment=REPLAY_SECS=300 REPLAY_Q=high
+EnvironmentFile=-%h/.config/vibehub/replay.env
+ExecStart=/usr/bin/flatpak run --command=gpu-screen-recorder $APP -w screen -f 60 -a default_output -c mp4 -k h264 -q \${REPLAY_Q} -r \${REPLAY_SECS} -o $OUT
 Restart=on-failure
 RestartSec=20
 
@@ -88,7 +90,7 @@ case "${1:-install}" in
     systemctl --user enable vibehub-replay.service vibehub-replay-pad.service
     # restart (not only start) so a running recorder picks up new settings after an update
     systemctl --user restart vibehub-replay.service vibehub-replay-pad.service
-    echo "On. It keeps the last 10 minutes. Save them with the Hub's Save replay button. Check: bash linux/replay-service.sh --status"
+    echo "On. It keeps the last 5 minutes (switch to 10 in the Hub's Record tab). Save them with the Hub's Save replay button. Check: bash linux/replay-service.sh --status"
     ;;
   *) echo "Unknown option. Use --status, --doctor, --boot or --remove." >&2; exit 2 ;;
 esac

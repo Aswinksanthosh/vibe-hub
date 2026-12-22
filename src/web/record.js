@@ -4,6 +4,9 @@
 let recTimer = null
 let recMsg = null
 let recPill = null
+let recSecs = 300
+let recLen = null
+let recArm = null
 
 function recEl(tag, cls, text) {
   const e = document.createElement(tag)
@@ -17,7 +20,19 @@ function recSay(text, bad = false) {
   recMsg.className = bad ? 'hint small-hint bad' : 'hint small-hint'
 }
 
+function recPaintLen() {
+  if (!recLen) return
+  recLen.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.secs) === recSecs)))
+  const big = document.getElementById('recbig')
+  if (big) {
+    big.disabled = recSecs < 600
+    big.title = recSecs < 600 ? 'Switch the memory to 10 min first' : ''
+  }
+}
+
 function recPaint(r) {
+  if (r && r.secs) recSecs = r.secs
+  recPaintLen()
   recPill.replaceChildren()
   recPill.className = 'recpill' + (r && r.on ? ' on' : '')
   recPill.append(recEl('span', 'recdot'), recEl('span', '', !r ? 'Could not read the recorder state' : r.on ? 'Recording: instant replay is on' : 'Instant replay is OFF (not recording)'))
@@ -48,6 +63,25 @@ async function recSave(action, arg) {
   }
 }
 
+function recSetLen(b) {
+  if (recArm !== b) {
+    // two taps: the recorder restarts and its last minutes are lost
+    if (recArm) recArm.textContent = recArm.dataset.label
+    recArm = b
+    b.textContent = 'Tap again to switch'
+    setTimeout(() => {
+      if (recArm === b) {
+        b.textContent = b.dataset.label
+        recArm = null
+      }
+    }, 4000)
+    return
+  }
+  b.textContent = b.dataset.label
+  recArm = null
+  recSave('replay_length', b.dataset.secs)
+}
+
 function recBuild() {
   const box = document.getElementById('recbox')
   recPill = recEl('div', 'recpill')
@@ -57,7 +91,19 @@ function recBuild() {
     const b = recEl('button', 'primary', 'Save last ' + label)
     b.type = 'button'
     b.addEventListener('click', () => recSave('replay_save', secs))
+    if (secs === '600') b.id = 'recbig'
     row.append(b)
+  }
+  const lenHead = recEl('p', 'reckeys', 'Recording memory (how long the replay keeps). Use 10 min only for a boss fight: it needs more RAM. Switching restarts the recorder, so its last minutes are lost.')
+  recLen = recEl('div', 'recbtns reclen')
+  for (const [secs, label] of [['300', '5 min'], ['600', '10 min']]) {
+    const b = recEl('button', '', label)
+    b.type = 'button'
+    b.dataset.secs = secs
+    b.dataset.label = label
+    b.setAttribute('aria-pressed', 'false')
+    b.addEventListener('click', () => recSetLen(b))
+    recLen.append(b)
   }
   const keys = recEl('p', 'reckeys', 'On the controller: set a button to the key F7 (30 sec), F5 (60 sec), F8 (5 min) or F6 (10 min) in Steam. The clip is one .mp4 in Videos/Clips.')
   const old = recEl('details', 'fold')
@@ -67,7 +113,7 @@ function recBuild() {
   ob.addEventListener('click', () => recSave('clip_save'))
   old.append(ob)
   recPaint(null)
-  box.append(recPill, row, recMsg, keys, old)
+  box.append(recPill, row, recMsg, lenHead, recLen, keys, old)
 }
 
 window.REC = {

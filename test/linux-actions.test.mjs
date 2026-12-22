@@ -180,3 +180,25 @@ test('newestClip picks the newest .mp4 from a find listing and says how old it i
   assert.equal(newestClip('', now), null)
   assert.equal(newestClip(undefined, now), null)
 })
+
+test('replay_length only accepts 300 or 600 and runs the fixed script', async () => {
+  const { a, calls } = make()
+  assert.ok(NAMES.includes('replay_length'))
+  await assert.rejects(a.run('replay_length', '45; rm -rf /'), /5 minutes or 10 minutes/)
+  assert.equal(calls.some((x) => /replay-length\.sh$/.test(x[1] || '')), false)
+  for (const s of ['300', '600']) {
+    await a.run('replay_length', s)
+    const c = calls.filter((x) => x[0] === 'bash' && /replay-length\.sh$/.test(x[1])).pop()
+    assert.equal(c[2], s)
+    assert.equal(c.length, 3)
+  }
+})
+
+test('replaySecs reads the saved memory length and falls back to 5 minutes', async () => {
+  const { replaySecs } = await import('../src/pc/linux-actions.mjs')
+  assert.equal(replaySecs('REPLAY_SECS=600\nREPLAY_Q=medium\n'), 600)
+  assert.equal(replaySecs('REPLAY_SECS=300\n'), 300)
+  assert.equal(replaySecs('REPLAY_SECS=9999\n'), 300)
+  assert.equal(replaySecs(''), 300)
+  assert.equal(replaySecs(null), 300)
+})

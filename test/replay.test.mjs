@@ -65,3 +65,27 @@ test('replay-service: refuses an unknown option and has syntax that bash accepts
   const r = spawnSync('bash', [service, '--nope'], { encoding: 'utf8' })
   assert.equal(r.status, 2)
 })
+
+test('replay-length: writes the settings file, restarts the recorder, refuses other values', { skip }, () => {
+  const d = mkdtempSync(join(tmpdir(), 'rl-'))
+  const sc = join(d, 'fakesystemctl')
+  writeFileSync(sc, `#!/usr/bin/env bash\necho "$@" > "${join(d, 'sc-args')}"\n`)
+  chmodSync(sc, 0o755)
+  const script = join(here, '..', 'linux', 'replay-length.sh')
+  const env = { ...process.env, CONF_DIR: join(d, 'conf'), SYSTEMCTL: sc }
+  const r = spawnSync('bash', [script, '600'], { env, encoding: 'utf8' })
+  assert.equal(r.status, 0, r.stderr)
+  assert.equal(readFileSync(join(d, 'conf', 'replay.env'), 'utf8'), 'REPLAY_SECS=600\nREPLAY_Q=medium\n')
+  assert.equal(readFileSync(join(d, 'sc-args'), 'utf8').trim(), '--user restart vibehub-replay.service')
+  assert.equal(spawnSync('bash', [script, '300'], { env, encoding: 'utf8' }).status, 0)
+  assert.equal(readFileSync(join(d, 'conf', 'replay.env'), 'utf8'), 'REPLAY_SECS=300\nREPLAY_Q=high\n')
+  const bad = spawnSync('bash', [script, '45; rm -rf /'], { env, encoding: 'utf8' })
+  assert.equal(bad.status, 2)
+  assert.equal(readFileSync(join(d, 'conf', 'replay.env'), 'utf8'), 'REPLAY_SECS=300\nREPLAY_Q=high\n')
+})
+
+test('replay-service: the unit file reads the memory length from the settings file', { skip }, () => {
+  const t = readFileSync(service, 'utf8')
+  assert.match(t, /EnvironmentFile=-%h\/\.config\/vibehub\/replay\.env/)
+  assert.ok(t.includes('-q \\${REPLAY_Q} -r \\${REPLAY_SECS}'))
+})

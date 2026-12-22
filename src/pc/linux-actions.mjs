@@ -23,11 +23,18 @@ const POWER_DIR = '/sys/class/power_supply'
 const CLIP_SCRIPT = fileURLToPath(new URL('../../linux/save-last-clip.sh', import.meta.url))
 const CLIP_SECONDS = 300
 const REPLAY_LENGTHS = ['30', '60', '300', '600']
+const REPLAY_LEN_SCRIPT = fileURLToPath(new URL('../../linux/replay-length.sh', import.meta.url))
+
+// REPLAY_SECS from ~/.config/vibehub/replay.env (written by linux/replay-length.sh): 300 or 600, else 300.
+export function replaySecs(text) {
+  const m = /^REPLAY_SECS=(\d+)$/m.exec(String(text || ''))
+  return m && (m[1] === '300' || m[1] === '600') ? Number(m[1]) : 300
+}
 const REPLAY_SCRIPT = fileURLToPath(new URL('../../linux/replay-save.sh', import.meta.url))
 const APP_LABELS = { Steam: 'steam', 'Big Picture (laptop screen)': 'bigpicture' }
 
 export const NAMES = [
-  'steam_open', 'steam_bigpicture', 'clip_save', 'replay_save', 'app', 'lock', 'sleep', 'restart', 'shutdown', 'shutdown_cancel', 'screen_off', 'status', 'update', 'restart_remote',
+  'steam_open', 'steam_bigpicture', 'clip_save', 'replay_save', 'replay_length', 'app', 'lock', 'sleep', 'restart', 'shutdown', 'shutdown_cancel', 'screen_off', 'status', 'update', 'restart_remote',
   'timer_set', 'mode_saver', 'mode_balanced', 'mode_gaming', 'volume_set', 'mute_set', 'audio_set', 'limit_set',
   'volume_up', 'volume_down', 'mute', 'media_playpause', 'media_next', 'media_prev',
 ]
@@ -155,7 +162,7 @@ export function createLinuxActions({ run, power, lpc, launch, hostname = osHostn
       charge: pw?.limit?.available ? { percent: pw.limit.percent, choices: pw.limit.choices, setup: pw.limit.setup } : null,
       apps: Object.keys(APP_LABELS).filter((label) => (l?.apps ?? []).some((a) => a.id === APP_LABELS[label])),
       // Is the instant-replay recorder (linux/replay-service.sh) running right now? A fixed program name, nothing from the phone.
-      replay: { on: !!rec?.ok, last: newestClip(clips?.ok ? clips.out : '') },
+      replay: { on: !!rec?.ok, secs: replaySecs(sys.read(join(home, '.config', 'vibehub', 'replay.env'))), last: newestClip(clips?.ok ? clips.out : '') },
       steam: { user: steamUser(), playing: null, id: '', avatar: false, accounts: [] },
     }
   }
@@ -271,6 +278,14 @@ export function createLinuxActions({ run, power, lpc, launch, hostname = osHostn
         const r = await run('bash', [REPLAY_SCRIPT, secs], 30_000)
         if (!r.ok) throw new Error((r.err || r.out || 'Could not save the replay.').split('\n').pop().slice(0, 200))
         return (r.out || 'Saved.').split('\n').pop().slice(0, 200)
+      }
+      case 'replay_length': {
+        // A FIXED script; only 5 or 10 minutes can be asked for.
+        const secs = String(arg ?? '')
+        if (secs !== '300' && secs !== '600') throw new Error('Choose 5 minutes or 10 minutes.')
+        const r = await run('bash', [REPLAY_LEN_SCRIPT, secs], 20_000)
+        if (!r.ok) throw new Error((r.err || r.out || 'Could not change the replay length.').split('\n').pop().slice(0, 200))
+        return (r.out || 'Done.').split('\n').pop().slice(0, 200)
       }
       case 'app': {
         const id = APP_LABELS[String(arg ?? '')]
