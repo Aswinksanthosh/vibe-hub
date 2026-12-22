@@ -279,3 +279,19 @@ button.loading::after { content: ''; position: absolute; inset: -2px; border-rad
 .hubtab .refbox .group[hidden]{display:none}
 .hubtab .refbox .group li{border-left:4px solid var(--tc);padding-left:10px}
 .hubtab .refbox .tag{display:inline-block;margin-right:8px;padding:1px 8px;border-radius:99px;border:1px solid var(--tc);background:color-mix(in srgb,var(--tc) 22%,transparent);color:var(--text);font-size:.78rem;vertical-align:middle}
+
+.hubtab .refbox .lgroup .lcards{display:grid;gap:10px}
+.hubtab .refbox .lcard{display:flex;align-items:center;gap:12px;min-height:64px;padding:12px;border:1px solid var(--line);border-left:4px solid var(--tc);border-radius:14px;background:var(--card);color:var(--text);text-decoration:none}
+.hubtab .refbox .lbadge{flex:0 0 auto;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:1.1rem;border:1px solid var(--tc);background:color-mix(in srgb,var(--tc) 24%,transparent);color:var(--text)}
+.hubtab .refbox .lbody{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.hubtab .refbox .lbody strong{font-size:1.02rem}
+.hubtab .refbox .lcard small{display:block}
+.hubtab .refbox .lnote{color:var(--dim)}
+.hubtab .refbox .lsite{color:var(--dim);font-size:.78rem}
+.hubtab .refbox .larrow{flex:0 0 auto;color:var(--dim);font-size:1.3rem}
+.hubtab .refbox .lgroup h3{display:flex;align-items:center;gap:8px}
+.hubtab .refbox .lgroup h3::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--tc)}
+.hubtab .refbox .tasks li{display:flex;align-items:center;gap:10px}
+.hubtab .refbox .tasktext{flex:1 1 auto;min-width:0;font-weight:400}
+.hubtab .refbox .taskdel{flex:0 0 auto;min-width:44px;min-height:44px;padding:6px 12px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--dim);font-size:1.3rem;line-height:1}
+.hubtab .refbox .taskdel.sure{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 22%,transparent);color:var(--text);font-size:.95rem;font-weight:700}

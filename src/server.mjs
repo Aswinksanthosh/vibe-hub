@@ -14,7 +14,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isAllowedAddress } from './net.mjs'
 import { buildBoard } from './board.mjs'
-import { readReference } from './reference.mjs'
+import { deleteTask, readReference } from './reference.mjs'
 import { createDiary } from './diary.mjs'
 import { describe as describeProject, findProjects, pull } from './projects.mjs'
 import { APP_ORDER } from './services.mjs'
@@ -90,7 +90,7 @@ function readBody(req, limit = MAX_BODY) {
 }
 
 /** `selfDir`: the folder this program runs from. Pulling it restarts the program (the launcher starts it again). */
-export function createHub({ config, auth, editAuth = null, pc = null, pairing = null, links = null, saveSettings = () => {}, services = null, shell = null, adminCall = null, boot = null, power = null, lpc = null, gaming = null, away = null, updateAll = null, serviceOf = () => null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
+export function createHub({ config, auth, editAuth = null, pc = null, pairing = null, links = null, saveSettings = () => {}, services = null, shell = null, referenceCommit = undefined, adminCall = null, boot = null, power = null, lpc = null, gaming = null, away = null, updateAll = null, serviceOf = () => null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
   const busy = new Set()
   const files = Object.fromEntries(Object.entries(FILES).map(([p, [f, type]]) => [p, { body: readFileSync(join(WEB, f)), type }]))
   const known = () => findProjects(config.root, config.hide)
@@ -325,9 +325,12 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
         }
         return send(res, 404, { error: 'Not found.' })
       }
-      if (url.pathname === '/api/reference') {
-        // the Reference tab: links, five tasks and repos read from the vault's Markdown files (src/reference.mjs). Read only.
-        return send(res, 200, readReference(config.vaultDir || (selfDir ? join(dirname(selfDir), 'vault-01') : '')))
+      if (url.pathname === '/api/reference' || url.pathname === '/api/reference/delete-task') {
+        // the Reference tab: links, five tasks and repos from the vault's Markdown files (src/reference.mjs). Read only, except removing one task.
+        const vault = config.vaultDir || (selfDir ? join(dirname(selfDir), 'vault-01') : '')
+        if (url.pathname === '/api/reference') return send(res, 200, readReference(vault))
+        const r = await deleteTask(vault, body.text, referenceCommit)
+        return send(res, r.error ? 400 : 200, r)
       }
       if (url.pathname.startsWith('/api/gaming/')) {
         // Bazzite: stop or start Gaming Mode (the sddm login screen). The phone sends no text; the hub runs one of two fixed commands (src/gamemode.mjs).

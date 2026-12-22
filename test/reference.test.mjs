@@ -5,7 +5,8 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { createAuth } from '../src/auth.mjs'
 import { normalizeConfig } from '../src/config.mjs'
-import { parseLinks, parseRepos, parseTasks, readReference } from '../src/reference.mjs'
+import { readFileSync } from 'node:fs'
+import { deleteTask, parseLinks, parseRepos, parseTasks, readReference } from '../src/reference.mjs'
 import { createHub } from '../src/server.mjs'
 
 test('tasks: only the unchecked lines, five at most, with the count of the rest', () => {
@@ -53,6 +54,59 @@ test('/api/reference needs a key and returns the three lists', async () => {
     const d = await (await call(key)).json()
     assert.deepEqual(d.tasks, ['one'])
     assert.equal(d.repos[0].items[0].name, 'a/b')
+  } finally {
+    server.close()
+  }
+})
+
+test('deleting a task removes that line and the notes under it, nothing else, and commits it', async () => {
+  const v = mkdtempSync(join(tmpdir(), 'ref-del-'))
+  writeFileSync(join(v, 'todo.md'), '# Todo\n\n## To do\n\n- [ ] **Keep me** (added 2026-12-20)\n- [ ] Remove me\n  - a note under it\n  - another note\n- [x] Remove me\n- [ ] Last one\n')
+  const msgs = []
+  const r = await deleteTask(v, 'Remove me', async (dir, m) => msgs.push([dir, m]))
+  assert.deepEqual(r.tasks, ['Keep me', 'Last one'])
+  assert.equal(r.saved, true)
+  assert.equal(readFileSync(join(v, 'todo.md'), 'utf8'), '# Todo\n\n## To do\n\n- [ ] **Keep me** (added 2026-12-20)\n- [x] Remove me\n- [ ] Last one\n')
+  assert.equal(msgs.length, 1)
+  assert.equal(msgs[0][0], v)
+  assert.match(msgs[0][1], /^todo: remove "Remove me"/)
+})
+
+test('deleting: an unknown, empty or too long task changes nothing; a failed commit is reported but the file is saved', async () => {
+  const v = mkdtempSync(join(tmpdir(), 'ref-del2-'))
+  const before = '- [ ] One\n- [ ] Two\n'
+  writeFileSync(join(v, 'todo.md'), before)
+  assert.match((await deleteTask(v, 'Nope', async () => {})).error, /not in todo\.md/)
+  assert.match((await deleteTask(v, '', async () => {})).error, /No task/)
+  assert.match((await deleteTask(v, 'x'.repeat(500), async () => {})).error, /No task/)
+  assert.match((await deleteTask(join(v, 'missing'), 'One', async () => {})).error, /not found/)
+  assert.equal(readFileSync(join(v, 'todo.md'), 'utf8'), before)
+  const r = await deleteTask(v, 'One', async () => {
+    throw new Error('no git')
+  })
+  assert.equal(r.saved, false)
+  assert.deepEqual(r.tasks, ['Two'])
+})
+
+test('/api/reference/delete-task needs a key and deletes through the route', async () => {
+  const base = mkdtempSync(join(tmpdir(), 'ref-hub2-'))
+  mkdirSync(join(base, 'GitHub'))
+  mkdirSync(join(base, 'vault'))
+  writeFileSync(join(base, 'vault', 'todo.md'), '- [ ] one\n- [ ] two\n')
+  const auth = createAuth({ file: join(base, 'phones.json') })
+  const key = auth.add('t').key
+  const commits = []
+  const server = createHub({ config: normalizeConfig({ root: join(base, 'GitHub'), vaultDir: join(base, 'vault'), allow: ['loopback'] }), auth, referenceCommit: async (d, m) => commits.push(m) })
+  await new Promise((r) => server.listen(0, '127.0.0.1', r))
+  const call = (k, body) => fetch(`http://127.0.0.1:${server.address().port}/api/reference/delete-task`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(k ? { Authorization: `Bearer ${k}` } : {}) }, body: JSON.stringify(body) })
+  try {
+    assert.equal((await call(null, { text: 'one' })).status, 401)
+    assert.equal(readFileSync(join(base, 'vault', 'todo.md'), 'utf8'), '- [ ] one\n- [ ] two\n')
+    const r = await call(key, { text: 'one' })
+    assert.equal(r.status, 200)
+    assert.deepEqual((await r.json()).tasks, ['two'])
+    assert.equal(commits.length, 1)
+    assert.equal((await call(key, { text: 'one' })).status, 400)
   } finally {
     server.close()
   }

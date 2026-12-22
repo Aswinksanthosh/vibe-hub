@@ -21,20 +21,44 @@ function refItem(title, note, url) {
   return li
 }
 
-function refGroups(box, cats, empty, link) {
-  box.replaceChildren()
-  if (!cats.length) return box.append(refEl('p', empty, 'hint'))
-  for (const c of cats) {
-    box.append(refEl('h3', c.name))
-    const ul = refEl('ul')
-    for (const i of c.items) ul.append(link ? refItem(i.title, i.note, i.url) : refItem(i.name, i.note))
-    box.append(ul)
+const TAG_COLOURS = 8
+
+function siteOf(url) {
+  try {
+    return new URL(url, location.href).hostname.replace(/^www\./, '')
+  } catch {
+    return ''
   }
 }
 
-// one colour per category (eight colours that all work on the dark page), in the order the categories appear in repos.md.
+// Links: one card per link, grouped by category; each category has its own colour (in the order of links.md), a letter badge, the site name and an arrow.
+function refLinks(box, cats, empty) {
+  box.replaceChildren()
+  if (!cats.length) return box.append(refEl('p', empty, 'hint'))
+  cats.forEach((c, n) => {
+    const group = refEl('section', undefined, `lgroup tag-${n % TAG_COLOURS}`)
+    group.append(refEl('h3', c.name))
+    const grid = refEl('div', undefined, 'lcards')
+    for (const i of c.items) {
+      const a = refEl('a', undefined, 'lcard')
+      a.href = i.url
+      a.target = '_blank'
+      a.rel = 'noopener noreferrer'
+      const body = refEl('span', undefined, 'lbody')
+      body.append(refEl('strong', i.title))
+      if (i.note) body.append(refEl('small', i.note, 'lnote'))
+      const site = i.url.startsWith('/') ? 'this Hub' : siteOf(i.url)
+      if (site) body.append(refEl('small', site, 'lsite'))
+      a.append(refEl('span', [...i.title][0]?.toUpperCase() || '?', 'lbadge'), body, refEl('span', '\u2197', 'larrow'))
+      grid.append(a)
+    }
+    group.append(grid)
+    box.append(group)
+  })
+}
+
+// one colour per category (eight colours that all work on the dark page), in the order the categories appear in the file.
 // A long heading such as 'Design (from "a video title")' shows only the part before the bracket; the full text is the tooltip.
-const TAG_COLOURS = 8
 const shortName = (name) => name.split(' (')[0].trim() || name
 
 // Repos: a row of tap-to-filter chips (All + one per category), then every repo with a coloured tag of its category.
@@ -91,6 +115,49 @@ function hubLinks() {
   }
 }
 
+// Tasks: the first five open tasks. Each has a delete button: the first tap asks "Delete?", the second tap deletes (it goes back to normal after 4 seconds).
+function refTasks(d) {
+  const box = $('reftasks')
+  box.replaceChildren()
+  if (!d.tasks.length) return box.append(refEl('p', 'Nothing to do. Add "- [ ] something" lines to todo.md in your vault.', 'hint'))
+  const ul = refEl('ul', undefined, 'tasks')
+  for (const text of d.tasks) {
+    const li = refEl('li', undefined, 'task')
+    const del = refEl('button', '\u00d7', 'taskdel')
+    del.type = 'button'
+    del.setAttribute('aria-label', `Delete: ${text}`)
+    let armed = 0
+    del.addEventListener('click', async () => {
+      if (!armed) {
+        armed = setTimeout(() => {
+          armed = 0
+          del.textContent = '\u00d7'
+          del.classList.remove('sure')
+        }, 4000)
+        del.textContent = 'Delete?'
+        del.classList.add('sure')
+        return
+      }
+      clearTimeout(armed)
+      del.disabled = true
+      try {
+        const r = await api('/api/reference/delete-task', { text })
+        refTasks(r)
+        if (r.saved === false) $('reftasks').append(refEl('p', 'Deleted from todo.md, but the vault could not save a git commit for it.', 'hint small-hint'))
+      } catch (err) {
+        del.disabled = false
+        del.textContent = '\u00d7'
+        del.classList.remove('sure')
+        box.append(refEl('p', err.message, 'hint bad'))
+      }
+    })
+    li.append(refEl('span', text, 'tasktext'), del)
+    ul.append(li)
+  }
+  box.append(ul)
+  if (d.moreTasks) box.append(refEl('p', `${d.moreTasks} more in todo.md (only the first 5 show here).`, 'hint small-hint'))
+}
+
 async function refLoad() {
   const boxes = [$('reflinks'), $('reftasks'), $('refrepos')]
   let d
@@ -104,16 +171,8 @@ async function refLoad() {
     for (const b of boxes) b.replaceChildren(refEl('p', d.error, 'hint bad'))
     return
   }
-  refGroups($('reflinks'), [hubLinks(), ...d.links], 'No links yet. Add a file named links.md to your private vault: a "## Category" heading, then one line per link like "- [Name](https://example.com) - note".', true)
-  const t = $('reftasks')
-  t.replaceChildren()
-  if (!d.tasks.length) t.append(refEl('p', 'Nothing to do. Add "- [ ] something" lines to todo.md in your vault.', 'hint'))
-  else {
-    const ul = refEl('ul')
-    for (const x of d.tasks) ul.append(refItem(x))
-    t.append(ul)
-    if (d.moreTasks) t.append(refEl('p', `${d.moreTasks} more in todo.md (only the first 5 show here).`, 'hint small-hint'))
-  }
+  refLinks($('reflinks'), [hubLinks(), ...d.links], 'No links yet. Add a file named links.md to your private vault: a "## Category" heading, then one line per link like "- [Name](https://example.com) - note".')
+  refTasks(d)
   refRepos($('refrepos'), d.repos)
 }
 
