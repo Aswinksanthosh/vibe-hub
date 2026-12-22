@@ -125,7 +125,7 @@ function recBuild() {
     b.addEventListener('click', () => recSetLen(b))
     recLen.append(b)
   }
-  const keys = recEl('p', 'reckeys', 'On the controller: set a button to the key F7 (30 sec), F5 (60 sec), F8 (5 min) or F6 (10 min) in Steam. The clip is one .mp4 in Videos/Clips.')
+  const keys = recEl('p', 'reckeys', 'Save from here on the phone. The clip is one .mp4 in Videos/Clips. (Controller keys F5 to F8 did not reach the Hub in Gaming Mode when tested, so they are not the way to save there.)')
   const old = recEl('details', 'fold')
   old.append(recEl('summary', '', "Older way: Steam's own recording"))
   const ob = recEl('button', '', 'Save last 5 minutes from Steam')
