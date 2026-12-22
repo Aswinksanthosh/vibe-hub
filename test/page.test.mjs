@@ -47,15 +47,15 @@ describe('the page', () => {
     }
     assert.deepEqual(missing, [])
   })
-  test('the ONE bottom bar (Code, PC, Board, Away, Settings) and the parts of the Code page match their panels', () => {
+  test('the ONE bottom bar (Code, PC, Record, Away, Settings) and the parts of the Code page match their panels', () => {
     assert.doesNotMatch(html, /data-app=/, 'there is no top program menu any more')
     assert.match(html, /<body class="with-bottom">/, 'the bottom bar is always shown')
-    for (const t of ['code', 'pc', 'board', 'away', 'settings']) {
+    for (const t of ['code', 'pc', 'record', 'away', 'settings']) {
       assert.match(html, new RegExp(`data-tab="${t}"`))
       assert.match(html, new RegExp(`id="tab-${t}"`))
     }
     assert.match(html, /id="tab-pc"/)
-    assert.match(html, /id="tab-board"/)
+    assert.match(html, /id="tab-record"/)
     assert.match(html, /id="hstat"/, 'the thin row with battery and power mode is on every page')
     assert.doesNotMatch(html, /data-tab="home"|id="tab-home"/, 'there is no Home page any more')
     assert.match(html, /id="hconsole"/, 'the Console is a fold in Settings')
@@ -65,10 +65,10 @@ describe('the page', () => {
       assert.match(html, new RegExp(`id="sub-${s}"`))
     }
   })
-  test('the Board has only the To do and Repos to try tabs (no Recommendation, no intro)', () => {
-    assert.match(html, /data-pm="todo"/)
-    assert.match(html, /data-pm="repos"/)
-    assert.doesNotMatch(html, /data-pm="rec"|id="pm-rec"|intro-card|intro-copy/)
+  test('the Record tab replaces the Board: no Board, no Project Manager lists', () => {
+    assert.match(html, /id="recbox"/)
+    assert.match(html, /src="record\.js"/)
+    assert.doesNotMatch(html, /data-tab="board"|id="tab-board"|data-pm=|lists\.js|pm\.js/)
   })
   test('the Console has a Clear button that empties the command box and the output', () => {
     assert.match(html, /<button id="cclear" type="button">Clear<\/button>/)

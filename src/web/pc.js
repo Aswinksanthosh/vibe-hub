@@ -720,13 +720,6 @@ function steamCard(pc, run) {
   steam.append(ban)
   steam.append(rowOf(btn('Start game', () => confirmBox('Start ' + picked.game + '?', 'The game opens on this PC.', 'Start', () => act('steam_game', picked.game)), !games.length, undefined, 'go'), btn('Close game', run('close_game'), false, 'Close the running game?')))
   steam.append(rowOf(btn('Open Steam', () => confirmBox('Open Steam?', 'Steam opens on this PC.', 'Open', run('steam_open'))), btn('Big Picture', () => confirmBox('Open Steam Big Picture?', 'The full-screen Steam opens on this PC.', 'Open', run('steam_bigpicture')))))
-  // Bazzite only: cut the last 5 minutes of the game that is being recorded into one .mp4 (no controller button needed)
-  if (pc.os === 'linux') steam.append(rowOf(btn('Save last 5 minutes', () => confirmBox('Save the last 5 minutes??', 'The last 5 minutes of the game become one .mp4 file in the Clips folder. It takes a few seconds.', 'Save', run('clip_save')), false, undefined, 'go')))
-  // Bazzite only: the instant-replay service (linux/replay-service.sh) saves its last 5 minutes
-  if (pc.os === 'linux') {
-    const rp = (secs, label) => btn(label, () => confirmBox('Save the last ' + label + '?', 'It becomes one .mp4 in Videos/Clips. Needs the instant replay service to be on.', 'Save', run('replay_save', secs)), false, undefined, 'go')
-    steam.append(el('div', 'note', 'Instant replay: save the last'), rowOf(rp('30', '30 sec'), rp('60', '60 sec'), rp('300', '5 min'), rp('600', '10 min')))
-  }
   return steam
 }
 
@@ -1467,18 +1460,6 @@ function rowOf(...kids) {
 
 let fromCache = false // true while the page shows the state saved from the last visit (the laptop has not answered yet)
 
-// A small light: red and pulsing while the instant-replay recorder is running, grey when it is off.
-function recPill(r) {
-  const d = el('div', 'recpill' + (r.on ? ' on' : ''))
-  d.append(el('span', 'recdot'), el('span', '', r.on ? 'Recording: instant replay is on' : 'Instant replay is OFF (not recording)'))
-  if (r.last) {
-    const s = r.last.ageSec
-    const ago = s < 90 ? s + ' sec' : s < 5400 ? Math.round(s / 60) + ' min' : Math.round(s / 3600) + ' h'
-    d.append(el('small', 'reclast', 'Last clip: ' + ago + ' ago'))
-  }
-  return d
-}
-
 function render() {
   const pc = data.pc
   const sh = ensureShell()
@@ -1487,7 +1468,6 @@ function render() {
   const run = (action, arg) => () => act(action, arg)
   topBar(pc, helper, sh, run)
   if (!helper) {
-    if (pc.os === 'linux' && pc.replay) p.append(recPill(pc.replay))
     p.append(playerBar(pc))
     const steam = steamCard(pc, run)
     if (steam) p.append(steam)

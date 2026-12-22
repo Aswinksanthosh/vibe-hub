@@ -1,7 +1,7 @@
 'use strict'
-// ONE menu: the bottom bar (always visible): Code, PC (Remote PC), Board (Project Manager), Away, Settings. Code has two parts
+// ONE menu: the bottom bar (always visible): Code, PC (Remote PC), Record (instant replay, Bazzite), Away, Settings. Code has two parts
 // (Projects, Services); the Console is a fold in Settings. A page's loader runs the first time it opens.
-// Names for showTab: code, away, settings, projects, services, console, pc, board ("home" is the old name of code).
+// Names for showTab: code, away, settings, projects, services, console, pc, record ("home" is the old name of code).
 const tabLoaders = new Map()
 const tabsOpened = new Set()
 const HUB_TABS = ['code', 'away', 'settings']
@@ -28,15 +28,15 @@ function showSub(name) {
 
 function showApp(app) {
   document.getElementById('tab-pc').hidden = app !== 'pc'
-  document.getElementById('tab-board').hidden = app !== 'board'
+  document.getElementById('tab-record').hidden = app !== 'record'
   for (const t of HUB_TABS) document.getElementById(`tab-${t}`).hidden = app !== 'hub' || t !== lastHub
   if (app === 'pc') window.LPC ? window.LPC.open() : window.PCUI?.start()
   else window.PCUI?.stop()
-  if (app === 'pc' || app === 'board') {
-    const first = !tabsOpened.has(app)
+  if (app === 'record') {
     openOnce(app)
-    if (app === 'board' && !first) window.PM?.shown()
-  }
+    window.REC?.shown()
+  } else window.REC?.hide()
+  if (app === 'pc') openOnce(app)
 }
 
 function showTab(name) {
@@ -48,7 +48,7 @@ function showTab(name) {
     const d = document.getElementById('hconsole')
     if (d) d.open = true
   }
-  if (name === 'pc' || name === 'board') {
+  if (name === 'pc' || name === 'record') {
     document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)))
     showApp(name)
   } else {
@@ -80,7 +80,7 @@ document.querySelectorAll('[data-sub]').forEach((b) => b.addEventListener('click
 // Wait until every script has registered its page; a link ending in #services opens it, otherwise the page you were on last time.
 document.addEventListener('DOMContentLoaded', () => {
   let want = location.hash.slice(1)
-  const known = (n) => ['pc', 'board', 'home', 'console', ...HUB_TABS, ...SUBS].includes(n)
+  const known = (n) => ['pc', 'record', 'home', 'console', ...HUB_TABS, ...SUBS].includes(n)
   if (!known(want)) {
     try {
       want = localStorage.getItem('hub-tab') || 'code'

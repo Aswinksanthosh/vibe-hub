@@ -15,7 +15,6 @@ import { fileURLToPath } from 'node:url'
 import { isAllowedAddress } from './net.mjs'
 import { buildBoard } from './board.mjs'
 import { createDiary } from './diary.mjs'
-import { readList, saveList } from './lists.mjs'
 import { describe as describeProject, findProjects, pull } from './projects.mjs'
 import { APP_ORDER } from './services.mjs'
 import { cleanName, laptopName } from './config.mjs'
@@ -39,8 +38,7 @@ const FILES = {
   '/lpc.js': ['lpc.js', 'text/javascript; charset=utf-8'],
   '/everything.js': ['everything.js', 'text/javascript; charset=utf-8'],
   '/home.js': ['home.js', 'text/javascript; charset=utf-8'],
-  '/lists.js': ['lists.js', 'text/javascript; charset=utf-8'],
-  '/pm.js': ['pm.js', 'text/javascript; charset=utf-8'],
+  '/record.js': ['record.js', 'text/javascript; charset=utf-8'],
   '/header.js': ['header.js', 'text/javascript; charset=utf-8'],
   '/gate.js': ['gate.js', 'text/javascript; charset=utf-8'],
   '/pc-common.js': ['pc-common.js', 'text/javascript; charset=utf-8'],
@@ -62,7 +60,6 @@ const HEADERS = {
 }
 const MAX_BODY = 4096
 const MAX_CLIPBOARD = 16 * 1024 // text between the phone and the PC clipboard
-const MAX_LIST = 320 * 1024 // a whole checklist or repository list from the Project Manager tab
 const HUB_LINK_LABEL = 'Vibe Hub link'
 const SAME = process.platform === 'win32' ? (s) => s.toLowerCase() : (s) => s
 
@@ -164,7 +161,7 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
       const bearer = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1]
       const who = auth.verify(ip, bearer)
       if (!who.ok) return send(res, who.status, { error: who.error })
-      const body = await readBody(req, url.pathname === '/api/pc/clipboard' ? MAX_CLIPBOARD : url.pathname === '/api/lists/save' ? MAX_LIST : MAX_BODY)
+      const body = await readBody(req, url.pathname === '/api/pc/clipboard' ? MAX_CLIPBOARD : MAX_BODY)
       if (url.pathname.startsWith('/api/pc/')) {
         // The PC controls (formerly Remote PC): same page, same pairing. Its own PIN (if set) is checked inside.
         if (!pc) return send(res, 404, { error: 'The PC controls are not available here.' })
@@ -190,19 +187,6 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
         }
         return send(res, 404, { error: 'Not found.' })
       }
-      if (url.pathname === '/api/lists/get' || url.pathname === '/api/lists/save') {
-        // The Project Manager tab: the checklist and the repository list (two fixed files in the private vault) .
-        const vault = config.vaultDir || (selfDir ? join(dirname(selfDir), 'vault-01') : '')
-        if (!vault || !existsSync(vault)) return send(res, 404, { error: 'The private vault folder was not found on this laptop. Set "vaultDir" in the Hub settings.' })
-        try {
-          if (url.pathname === '/api/lists/get') return send(res, 200, readList(vault, String(body.kind)))
-          const r = await saveList({ vaultDir: vault, kind: String(body.kind), rev: body.rev, model: body.model })
-          if (r.conflict) return send(res, 409, { error: 'The list changed on the laptop (maybe an AI edited it). It was reloaded, so please redo your last change.', ...r })
-          return send(res, 200, r)
-        } catch (err) {
-          return send(res, 400, { error: String(err?.message ?? err).slice(0, 200) })
-        }
-      }
       if (url.pathname === '/api/availability') {
         // Which buttons work on THIS laptop (a program may not be installed here, or needs Windows). The page shows the others switched off.
         const sv = services ? await services.state().catch(() => null) : null
@@ -221,7 +205,7 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
           away: !away ? { ok: false, reason: 'Away mode is not available here.' } : win ? yes : { ok: false, reason: 'Away mode needs the Windows laptop.' },
           pc: !pc ? { ok: false, reason: 'The PC controls are switched off on this laptop.' } : pc.control || lpcOk ? yes : { ok: false, reason: 'The PC controls need Windows (or Bazzite).' },
           edit: prog('vibeedit', 'Vibe Edit'),
-          board: yes,
+          record: !pc ? { ok: false, reason: 'The PC controls are switched off on this laptop.' } : win ? { ok: false, reason: 'Instant replay is for the Bazzite laptop.' } : yes,
           tv: prog('remotetv', 'Remote TV'),
         }
         return send(res, 200, { items })

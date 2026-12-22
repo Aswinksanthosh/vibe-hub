@@ -142,4 +142,4 @@ Keep only the Vibe Hub shortcut on your phone's home screen. Its **Home** tab ha
 
 ## One app: Remote PC is inside
 
-Remote PC (power menu, Steam and games, volume and sound output, Bluetooth, apps, clipboard, PIN) is now part of Vibe Hub: the **PC** tab. One pairing, one address, one icon per laptop. One bottom bar: **Code** (Projects, Services), **PC**, **Board** (Project Manager), **Away**, **Settings** (the Console is a fold at the bottom). Each laptop has its own name and look (neon for ROG, tactical for TUF, ...), set in Settings. Try it without a laptop: `node bin/demo.mjs`.
+Remote PC (power menu, Steam and games, volume and sound output, Bluetooth, apps, clipboard, PIN) is now part of Vibe Hub: the **PC** tab. One pairing, one address, one icon per laptop. One bottom bar: **Code** (Projects, Services), **PC**, **Record** (instant replay, Bazzite), **Away**, **Settings** (the Console is a fold at the bottom). Each laptop has its own name and look (neon for ROG, tactical for TUF, ...), set in Settings. Try it without a laptop: `node bin/demo.mjs`.

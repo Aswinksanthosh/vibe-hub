@@ -151,12 +151,12 @@ describe('home routes', () => {
     assert.match(items.pc.reason, /switched off/)
     assert.equal(items.console.ok, true)
   })
-  test('the page has the bottom bar, the Project Manager page and the theme sheet', async () => {
+  test('the page has the bottom bar, the Record page and the theme sheet', async () => {
     const html = await (await fetch(`http://127.0.0.1:${port}/`)).text()
-    assert.match(html, /data-tab="board"/)
+    assert.match(html, /data-tab="record"/)
     assert.match(html, /theme\.css/)
-    assert.equal((await fetch(`http://127.0.0.1:${port}/pm.js`)).status, 200)
-    assert.equal((await fetch(`http://127.0.0.1:${port}/lists.js`)).status, 200)
+    assert.equal((await fetch(`http://127.0.0.1:${port}/record.js`)).status, 200)
+    assert.equal((await fetch(`http://127.0.0.1:${port}/pm.js`)).status, 404)
     assert.equal((await fetch(`http://127.0.0.1:${port}/header.js`)).status, 200)
   })
 })

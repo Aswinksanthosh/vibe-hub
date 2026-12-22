@@ -68,4 +68,4 @@ This repository has two jobs:
 ## Memory file and branches
 - Read `memory.md` first in a new chat; update it at the end of every task (state, open items, date).
 - Use only the `main` branch and create no extra branches; run the tests before pushing.
-- "Add to the checklist": in `vault-01/todo.md`, put `- [ ] **Short title** — added YYYY-MM-DD` at the top of `## To do` (one plain list; optional indented line `Repo: <name>`). "Add this repo": in `vault-01/repos.md` under `## To try`: `- [ ] **name**`, then indented lines: the link, then 1-2 sentences. Keep every other line; commit, never push.
+- The Hub no longer has a Board tab (removed 2026-12-22); `vault-01/todo.md` and `repos.md` stay as plain files an AI can read and edit. "Add to the checklist": in `vault-01/todo.md`, put `- [ ] **Short title** — added YYYY-MM-DD` at the top of `## To do` (one plain list; optional indented line `Repo: <name>`). "Add this repo": in `vault-01/repos.md` under `## To try`: `- [ ] **name**`, then indented lines: the link, then 1-2 sentences. Keep every other line; commit, never push.
