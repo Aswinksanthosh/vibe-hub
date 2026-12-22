@@ -153,8 +153,9 @@ describe('home routes', () => {
   })
   test('the page has the bottom bar, the Record page and the theme sheet', async () => {
     const html = await (await fetch(`http://127.0.0.1:${port}/`)).text()
-    assert.match(html, /data-tab="record"/)
+    assert.match(html, /data-sub="gaming\/record"/)
     assert.match(html, /theme\.css/)
+    assert.equal((await fetch(`http://127.0.0.1:${port}/reference.js`)).status, 200)
     assert.equal((await fetch(`http://127.0.0.1:${port}/record.js`)).status, 200)
     assert.equal((await fetch(`http://127.0.0.1:${port}/pm.js`)).status, 404)
     assert.equal((await fetch(`http://127.0.0.1:${port}/header.js`)).status, 200)

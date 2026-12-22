@@ -47,22 +47,32 @@ describe('the page', () => {
     }
     assert.deepEqual(missing, [])
   })
-  test('the ONE bottom bar (Code, PC, Record, Away, Settings) and the parts of the Code page match their panels', () => {
+  test('the bottom bar has three tabs (Code, Gaming, Reference), each with its own row of small tabs, and every small tab has a panel', () => {
     assert.doesNotMatch(html, /data-app=/, 'there is no top program menu any more')
     assert.match(html, /<body class="with-bottom">/, 'the bottom bar is always shown')
-    for (const t of ['code', 'pc', 'record', 'away', 'settings']) {
+    for (const t of ['code', 'gaming', 'reference']) {
       assert.match(html, new RegExp(`data-tab="${t}"`))
-      assert.match(html, new RegExp(`id="tab-${t}"`))
+      assert.match(html, new RegExp(`data-for="${t}"`))
     }
-    assert.match(html, /id="tab-pc"/)
-    assert.match(html, /id="tab-record"/)
+    assert.doesNotMatch(html, /data-tab="(pc|record|away|settings|home)"/, 'the old bottom tabs are gone (no Remote PC tab)')
     assert.match(html, /id="hstat"/, 'the thin row with battery and power mode is on every page')
-    assert.doesNotMatch(html, /data-tab="home"|id="tab-home"/, 'there is no Home page any more')
-    assert.match(html, /id="hconsole"/, 'the Console is a fold in Settings')
+    const subs = {
+      code: ['console', 'projects', 'services', 'setup'],
+      gaming: ['record', 'power', 'away', 'nvidia', 'startup'],
+      reference: ['links', 'tasks', 'repos'],
+    }
+    for (const [tab, list] of Object.entries(subs)) {
+      for (const sub of list) {
+        assert.match(html, new RegExp(`data-sub="${tab}/${sub}"`))
+        assert.match(html, new RegExp(`data-view="${tab}/${sub}"`))
+      }
+    }
+    assert.match(html, /id="hconsole"/)
     assert.match(html, /id="sub-console"/)
-    for (const s of ['projects', 'services']) {
-      assert.match(html, new RegExp(`data-sub="${s}"`))
-      assert.match(html, new RegExp(`id="sub-${s}"`))
+    for (const s of ['projects', 'services']) assert.match(html, new RegExp(`id="sub-${s}"`))
+    // every id the page's scripts use still exists once
+    for (const id of ['recbox', 'hpower', 'hgame', 'hstart', 'hme', 'hdev', 'hprog', 'bootcard', 'acontrols', 'agpubtn', 'reflinks', 'reftasks', 'refrepos']) {
+      assert.equal(html.split(`id="${id}"`).length - 1, 1, `${id} appears once`)
     }
   })
   test('the Record tab replaces the Board: no Board, no Project Manager lists', () => {

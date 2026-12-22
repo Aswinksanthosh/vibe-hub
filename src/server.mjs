@@ -14,6 +14,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isAllowedAddress } from './net.mjs'
 import { buildBoard } from './board.mjs'
+import { readReference } from './reference.mjs'
 import { createDiary } from './diary.mjs'
 import { describe as describeProject, findProjects, pull } from './projects.mjs'
 import { APP_ORDER } from './services.mjs'
@@ -39,6 +40,7 @@ const FILES = {
   '/everything.js': ['everything.js', 'text/javascript; charset=utf-8'],
   '/home.js': ['home.js', 'text/javascript; charset=utf-8'],
   '/record.js': ['record.js', 'text/javascript; charset=utf-8'],
+  '/reference.js': ['reference.js', 'text/javascript; charset=utf-8'],
   '/header.js': ['header.js', 'text/javascript; charset=utf-8'],
   '/gate.js': ['gate.js', 'text/javascript; charset=utf-8'],
   '/pc-common.js': ['pc-common.js', 'text/javascript; charset=utf-8'],
@@ -325,6 +327,10 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
           return send(res, r.error ? 400 : 200, r)
         }
         return send(res, 404, { error: 'Not found.' })
+      }
+      if (url.pathname === '/api/reference') {
+        // the Reference tab: links, five tasks and repos read from the vault's Markdown files (src/reference.mjs). Read only.
+        return send(res, 200, readReference(config.vaultDir || (selfDir ? join(dirname(selfDir), 'vault-01') : '')))
       }
       if (url.pathname.startsWith('/api/gaming/')) {
         // Bazzite: stop or start Gaming Mode (the sddm login screen). The phone sends no text; the hub runs one of two fixed commands (src/gamemode.mjs).

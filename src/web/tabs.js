@@ -1,13 +1,31 @@
 'use strict'
-// ONE menu: the bottom bar (always visible): Code, PC (Remote PC), Record (instant replay, Bazzite), Away, Settings. Code has two parts
-// (Projects, Services); the Console is a fold in Settings. A page's loader runs the first time it opens.
-// Names for showTab: code, away, settings, projects, services, console, pc, record ("home" is the old name of code).
+// Two levels of menu. The bottom bar (always visible) has three tabs: Code, Gaming, Reference. Each tab has its own row of small tabs at the top of the page.
+//   Code:      Console | Projects | Services | Setup (the things used rarely)
+//   Gaming:    Record | Power | Away | Nvidia | Start-up
+//   Reference: Links | Tasks | Repos
+// Every block of the page carries data-view="tab/sub" and is shown only for that view. A page's loader runs the first time a view that needs it opens.
+// Old names still work for showTab: code, projects, services, console, settings, away, record, home ("pc" no longer exists: it opens Projects).
+const TABS = { code: ['console', 'projects', 'services', 'setup'], gaming: ['record', 'power', 'away', 'nvidia', 'startup'], reference: ['links', 'tasks', 'repos'] }
+// which loaders (registerTab names) a view needs; they run once
+const LOADS = {
+  'code/console': ['console'],
+  'code/projects': [],
+  'code/services': ['services'],
+  'code/setup': ['settings'],
+  'gaming/record': ['record'],
+  'gaming/power': ['settings'],
+  'gaming/away': ['away'],
+  'gaming/nvidia': ['away'],
+  'gaming/startup': ['settings'],
+  'reference/links': ['reference'],
+  'reference/tasks': ['reference'],
+  'reference/repos': ['reference'],
+}
+const OLD = { home: 'code/projects', code: '', projects: 'code/projects', services: 'code/services', console: 'code/console', settings: 'code/setup', away: 'gaming/away', record: 'gaming/record', pc: 'code/projects' }
 const tabLoaders = new Map()
 const tabsOpened = new Set()
-const HUB_TABS = ['code', 'away', 'settings']
-const SUBS = ['projects', 'services']
-let lastHub = 'code'
-let currentSub = 'projects'
+const lastSub = { code: 'projects', gaming: 'power', reference: 'tasks' }
+let currentView = ''
 
 function registerTab(name, onFirstOpen) {
   tabLoaders.set(name, onFirstOpen)
@@ -19,54 +37,31 @@ function openOnce(name) {
   tabLoaders.get(name)?.()
 }
 
-function showSub(name) {
-  currentSub = name
-  document.querySelectorAll('[data-sub]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.sub === name)))
-  for (const s of SUBS) document.getElementById(`sub-${s}`).hidden = s !== name
-  openOnce(name)
+function resolveView(name) {
+  let v = Object.hasOwn(OLD, name) ? OLD[name] : name
+  if (!v && TABS[name]) v = `${name}/${lastSub[name]}`
+  if (!v) v = `code/${lastSub.code}`
+  if (TABS[v]) v = `${v}/${lastSub[v]}`
+  const [tab, sub] = v.split('/')
+  return TABS[tab]?.includes(sub) ? `${tab}/${sub}` : `code/${lastSub.code}`
 }
 
-function showApp(app) {
-  document.getElementById('tab-pc').hidden = app !== 'pc'
-  document.getElementById('tab-record').hidden = app !== 'record'
-  for (const t of HUB_TABS) document.getElementById(`tab-${t}`).hidden = app !== 'hub' || t !== lastHub
-  if (app === 'pc') window.LPC ? window.LPC.open() : window.PCUI?.start()
-  else window.PCUI?.stop()
-  if (app === 'record') {
-    openOnce(app)
-    window.REC?.shown()
-  } else window.REC?.hide()
-  if (app === 'pc') openOnce(app)
-}
-
+/** Show one view: `code/projects`, or an old name. */
 function showTab(name) {
-  if (name === 'home') name = 'code'
-  let remember = name
-  if (name === 'console') {
-    // the Console is a fold inside Settings now
-    name = 'settings'
-    const d = document.getElementById('hconsole')
-    if (d) d.open = true
-  }
-  if (name === 'pc' || name === 'record') {
-    document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)))
-    showApp(name)
-  } else {
-    let sub = ''
-    if (SUBS.includes(name)) {
-      sub = name
-      name = 'code'
-    }
-    if (!HUB_TABS.includes(name)) name = 'code'
-    lastHub = name
-    document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)))
-    showApp('hub')
-    openOnce(name)
-    if (name === 'code') showSub(sub || currentSub)
-    remember = sub || name
-  }
+  const view = resolveView(name)
+  const [tab, sub] = view.split('/')
+  lastSub[tab] = sub
+  currentView = view
+  document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)))
+  document.querySelectorAll('.subrow').forEach((r) => (r.hidden = r.dataset.for !== tab))
+  document.querySelectorAll('[data-sub]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.sub === view)))
+  document.querySelectorAll('[data-view]').forEach((el) => (el.hidden = el.dataset.view !== view))
+  for (const l of LOADS[view] || []) openOnce(l)
+  // the instant replay page keeps timers running only while it is on screen
+  if (view === 'gaming/record') window.REC?.shown()
+  else window.REC?.hide()
   try {
-    localStorage.setItem('hub-tab', remember)
+    localStorage.setItem('hub-tab', view)
   } catch {
     // the page is just not remembered
   }
@@ -74,13 +69,12 @@ function showTab(name) {
 }
 
 // a button that is off (not installed here, or still waiting for the laptop's answer) does not switch page; it only says why
-document.getElementById('hconsole')?.addEventListener('toggle', (e) => e.target.open && openOnce('console'))
 document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => !Gate.blocked(b) && showTab(b.dataset.tab)))
 document.querySelectorAll('[data-sub]').forEach((b) => b.addEventListener('click', () => !Gate.blocked(b) && showTab(b.dataset.sub)))
 // Wait until every script has registered its page; a link ending in #services opens it, otherwise the page you were on last time.
 document.addEventListener('DOMContentLoaded', () => {
   let want = location.hash.slice(1)
-  const known = (n) => ['pc', 'record', 'home', 'console', ...HUB_TABS, ...SUBS].includes(n)
+  const known = (n) => Object.hasOwn(OLD, n) || Boolean(TABS[n]) || Object.keys(LOADS).includes(n)
   if (!known(want)) {
     try {
       want = localStorage.getItem('hub-tab') || 'code'

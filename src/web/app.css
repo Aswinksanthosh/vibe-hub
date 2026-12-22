@@ -147,9 +147,17 @@ h1{margin:0;font-size:1.3rem}
 .hubtab .seg{display:flex;gap:6px;margin:6px 0 10px}
 .hubtab .seg button{flex:1}
 body.admin .hubtab .seg button#cmode-admin[aria-pressed="true"]{border-color:var(--bad);background:#3a1517}
-.hubtab .subnav{display:flex;gap:6px;margin:0 0 12px;padding:5px;border:1px solid var(--line);border-radius:var(--rt);background:rgba(0,0,0,.22)}
-.hubtab .subnav button{flex:1;min-height:40px;border-color:transparent;background:transparent}
-.hubtab .subnav button[aria-selected="true"]{background:var(--a);color:#06121c;border-color:transparent;font-weight:700}
+.hubtab .subnav{margin:0 0 12px}
+.hubtab .subrow{display:flex;gap:6px;padding:5px;border:1px solid var(--line);border-radius:var(--rt);background:rgba(0,0,0,.22);overflow-x:auto;scrollbar-width:none}
+.hubtab .subrow[hidden],.hubtab .view[hidden]{display:none}
+.hubtab .subrow button{flex:1 0 auto;min-height:44px;padding:8px 12px;border-color:transparent;background:transparent;white-space:nowrap}
+.hubtab .subrow button[aria-selected="true"]{background:var(--a);color:#06121c;border-color:transparent;font-weight:700}
+.hubtab #hconsole>summary{display:none}
+.hubtab .refbox h3{margin:16px 0 6px;font-size:1rem}
+.hubtab .refbox ul{list-style:none;margin:0;padding:0}
+.hubtab .refbox li{padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.hubtab .refbox li small{display:block;color:var(--dim)}
+.hubtab .refbox a{color:var(--a);text-decoration:none}
 .hubtab h2.page-h{font-size:1.05rem;margin:4px 0 8px;color:var(--text)}
 .hubtab .qrbox{margin-top:12px;text-align:center}
 .hubtab .qrbox img{width:min(86vw,300px);height:auto;background:#fff;border-radius:14px;padding:8px;display:block;margin:0 auto 8px}

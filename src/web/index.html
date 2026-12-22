@@ -59,160 +59,29 @@
   </div>
 </section>
 
-<section id="tab-record" class="hubtab" hidden>
-  <div id="recbox"></div>
-</section>
-
-<section id="tab-code" class="hubtab" hidden>
-  <div id="subnav" class="subnav" role="tablist">
-    <button type="button" role="tab" data-gate="projects" data-sub="projects" aria-selected="true">Projects</button>
-    <button type="button" role="tab" data-gate="services" data-sub="services" aria-selected="false">Services</button>
+<section id="hubviews" class="hubtab">
+<nav id="subnav" class="subnav" role="tablist" aria-label="Pages">
+  <div class="subrow" data-for="code">
+    <button type="button" role="tab" data-gate="console" data-sub="code/console" aria-selected="false">Console</button>
+    <button type="button" role="tab" data-gate="projects" data-sub="code/projects" aria-selected="false">Projects</button>
+    <button type="button" role="tab" data-gate="services" data-sub="code/services" aria-selected="false">Services</button>
+    <button type="button" role="tab" data-sub="code/setup" aria-selected="false">Setup</button>
   </div>
-  <div id="sub-projects">
-  <div class="bar">
-    <button id="refresh" type="button">Refresh</button>
-    <button id="all" type="button" class="primary">Pull all (no restart)</button>
+  <div class="subrow" data-for="gaming" hidden>
+    <button type="button" role="tab" data-gate="record" data-sub="gaming/record" aria-selected="false">Record</button>
+    <button type="button" role="tab" data-sub="gaming/power" aria-selected="false">Power</button>
+    <button type="button" role="tab" data-gate="away" data-sub="gaming/away" aria-selected="false">Away</button>
+    <button type="button" role="tab" data-sub="gaming/nvidia" aria-selected="false">Nvidia</button>
+    <button type="button" role="tab" data-sub="gaming/startup" aria-selected="false">Start-up</button>
   </div>
-  <p id="status" role="status">Loading...</p>
-  <main id="list"></main>
+  <div class="subrow" data-for="reference" hidden>
+    <button type="button" role="tab" data-sub="reference/links" aria-selected="false">Links</button>
+    <button type="button" role="tab" data-sub="reference/tasks" aria-selected="false">Tasks</button>
+    <button type="button" role="tab" data-sub="reference/repos" aria-selected="false">Repos</button>
   </div>
-  <div id="sub-services" hidden>
-  <p class="hint">The programs that run in the background on the laptop (Tailscale is left alone). They start by themselves when you sign in; restart them here if one stops answering. Remote PC is part of the hub now.</p>
-  <div class="bar"><button id="sapps" type="button" class="primary" disabled>Restart selected</button><button id="ssel" type="button">Select all</button><button id="shub" type="button">Hub only at startup</button></div>
-  <p id="sstatus" role="status"></p>
-  <div id="slist"></div>
-  <div class="card" id="fnote">
-    <h3 class="inner">Diary App</h3>
-    <p class="hint small-hint">Opens your diary app from your private vault, straight from this laptop. Nothing of it is copied into the Hub or sent anywhere.</p>
-    <a id="fnlink" class="btn" href="/diary/" target="_blank" rel="noopener noreferrer">Open Diary App</a>
-  </div>
-  <div class="card" id="prcard">
-    <h3 class="inner">PR Plan</h3>
-    <p class="hint small-hint">Opens your PR pathway notes from your private vault, straight from this laptop. Nothing of it is copied into the Hub or sent anywhere.</p>
-    <a id="prlink" class="btn" href="/prplan/" target="_blank" rel="noopener noreferrer">Open PR Plan</a>
-  </div>
-  <div class="card" id="bdcard">
-    <h3 class="inner">Projects board</h3>
-    <p class="hint small-hint">Opens the board of all your projects (status, what was done lately, what is next). It is built fresh from your private vault and your projects' context.md files every time you open it, straight from this laptop. Nothing of it is copied or sent anywhere.</p>
-    <a id="bdlink" class="btn" href="/board/" target="_blank" rel="noopener noreferrer">Open Projects board</a>
-  </div>
-  </div>
-</section>
-
-<section id="tab-away" class="hubtab" hidden>
-  <div id="abanner" class="banner away" hidden>
-    <span>AWAY MODE ON &middot; <span id="aleft"></span></span>
-  </div>
-  <p class="hint">For when you are out and use the laptop from your phone. One button sets everything; one button puts it all back.</p>
-  <section class="card">
-    <h2 class="inner">Right now</h2>
-    <dl id="acurrent"></dl>
-  </section>
-  <section id="acontrols" class="card">
-    <div class="row">
-      <select id="ahours" aria-label="Away mode lasts">
-        <option value="1">1 hour</option><option value="2">2 hours</option><option value="3">3 hours</option>
-        <option value="5">5 hours</option><option value="6" selected>6 hours</option><option value="12">12 hours</option>
-        <option value="24">24 hours</option><option value="48">48 hours</option>
-      </select>
-      <select id="ascreen" aria-label="Screen off after">
-        <option value="1">Off after 1 min</option><option value="2" selected>Off after 2 min</option>
-        <option value="3">Off after 3 min</option><option value="5">Off after 5 min</option><option value="10">Off after 10 min</option>
-      </select>
-    </div>
-    <label class="check-line"><input id="agpuoff" type="checkbox"> Also turn the NVIDIA card off while away (saves battery and heat; speech-to-text then runs on the slower CPU)</label>
-    <button id="aon" type="button" class="primary wide">Turn on Away mode</button>
-    <p class="hint small-hint">Closing the lid does nothing, the laptop never sleeps, the screen turns off by itself, Efficiency power mode. The NVIDIA card stays on unless you tick the box. A closed laptop in a bag can get hot: use the shortest time you need.</p>
-    <button id="aoff" type="button" class="wide">Back home (turn everything off)</button>
-  </section>
-  <section class="card">
-    <h2 class="inner">NVIDIA graphics card</h2>
-    <p id="agpustate" class="hint small-hint"></p>
-    <button id="agpubtn" type="button" class="wide">Turn it off</button>
-    <p class="hint small-hint">Uses the NVIDIA switch that Remote PC's Admin-Setup made once on this laptop. Away mode leaves the card on unless you tick the box above.</p>
-  </section>
-  <section class="card" id="bootcard">
-    <h2 class="inner">Boot menu (rEFInd)</h2>
-    <p id="bootstate" class="hint small-hint"></p>
-    <button id="bootbtn" type="button" class="wide" disabled>Checking...</button>
-    <button id="bootdefbtn" type="button" class="wide">Make Windows the default (menu waits 5 s)</button>
-    <button id="bootlinbtn" type="button" class="wide">Make Bazzite the default (menu waits 5 s)</button>
-    <p class="hint small-hint">Puts the rEFInd menu first when the laptop starts, or takes it out so Windows starts straight away. rEFInd only starts with <strong>Secure Boot off</strong> in the BIOS, which this button cannot change, so "on" is refused while Secure Boot is on. The second button edits only the rEFInd settings file (a backup is kept) so Windows starts by itself after 5 seconds and you can pick Bazzite in that time. It uses four locked tasks that Install.cmd (or Boot-Setup.cmd) made once.</p>
-  </section>
-  <p id="astatus" role="status"></p>
-  <ul id="asteps" class="steps"></ul>
-</section>
-
-<section id="tab-settings" class="hubtab" hidden>
-  <details class="fold" id="hme">
-    <summary>This laptop: name and colour</summary>
-    <input id="hnameinput" type="text" maxlength="16" autocomplete="off" placeholder="Name of this laptop (for example TUF)">
-    <div id="hcolours" class="colours" role="radiogroup" aria-label="Colour"></div>
-    <button id="hsave" type="button" class="primary wide">Save name and colour</button>
-    <p id="hnote" class="hint small-hint">The name and colour show on every page and on the shortcut icon (up to 3 letters, like TUF). After saving, delete the old shortcut on your phone's home screen and add it again, once, to get the new icon.</p>
-  </details>
-  <details class="fold" id="hgame" hidden>
-    <summary>Bazzite: Gaming Mode (Steam big screen)</summary>
-    <p class="hint small-hint">Gaming Mode starts by itself and draws on the TV. With no TV plugged in, Steam runs there hidden and cannot open on the laptop screen. Stop Gaming Mode here, then start the desktop on the laptop. Nothing is saved: the next boot starts Gaming Mode as usual.</p>
-    <p id="hgstate"></p>
-    <button id="hglaptop" type="button" class="primary wide" hidden>Laptop screen: stop Gaming Mode and start the desktop</button>
-    <button id="hgtv" type="button" class="wide" hidden>TV: stop the desktop and start Gaming Mode</button>
-    <button id="hgstop" type="button" class="wide">Stop Gaming Mode (free the laptop screen)</button>
-    <button id="hgstart" type="button" class="wide">Start Gaming Mode (for the TV)</button>
-    <label class="switchrow" id="hgautorow" hidden><input type="checkbox" id="hgauto"> <span>Switch to the laptop screen by itself when the desktop opens</span></label>
-    <p id="hgautonote" class="hint small-hint"></p>
-    <p id="hgnote" class="hint small-hint"></p>
-  </details>
-  <details class="fold" id="hpower" hidden>
-    <summary>Power: mode, sleep and battery limit</summary>
-    <p class="hint small-hint">Power mode and the sleep timer work at once. The charge limit needs a one-time setup typed on the Bazzite keyboard (it asks for your password): <code>bash linux/allow-power-control.sh</code>. The sleep timer is for the KDE desktop; Gaming Mode has its own setting.</p>
-    <p id="hpstate"></p>
-    <div id="hpmodebox">
-      <strong>Power mode</strong>
-      <div class="seg" id="hpmode">
-        <button type="button" data-mode="saver">Power saving</button>
-        <button type="button" data-mode="balanced">Balanced</button>
-        <button type="button" data-mode="turbo">Turbo</button>
-      </div>
-    </div>
-    <div id="hpsleepbox">
-      <strong>Go to sleep after</strong>
-      <select id="hpsleep" aria-label="Go to sleep after"></select>
-    </div>
-    <div id="hplimitbox">
-      <strong>Battery charge limit</strong>
-      <div class="seg" id="hplimit">
-        <button type="button" data-limit="50">50%</button>
-        <button type="button" data-limit="60">60%</button>
-        <button type="button" data-limit="80">80%</button>
-        <button type="button" data-limit="100">100%</button>
-      </div>
-    </div>
-    <p id="hpnote" class="hint small-hint"></p>
-  </details>
-  <details class="fold" id="hstart">
-    <summary>Start-up: what starts with the laptop</summary>
-    <p class="hint small-hint">A switch for each program. It takes effect the next time the laptop turns on or you sign in; a program that is running now keeps running.</p>
-    <div id="hstartlist"></div>
-    <p id="hstartnote" class="hint small-hint"></p>
-  </details>
-  <details class="fold" id="hdev">
-    <summary>Phones</summary>
-    <p class="hint small-hint">A forgotten phone stops working right away. To pair it again, add it with the button below or run Pair-Phone on the laptop.</p>
-    <div id="hdevlist"></div>
-    <button id="haddphone" type="button" class="primary wide">Add a phone (show a QR code)</button>
-    <div id="hqr" class="qrbox"></div>
-    <p id="hdevnote" class="hint small-hint"></p>
-  </details>
-  <details class="fold" id="hprog">
-    <summary>Programs: links and start-up</summary>
-    <div id="hlist"></div>
-  </details>
-  <details class="fold" id="hpc">
-    <summary>PC controls: Steam at start-up, your apps, PIN</summary>
-    <div id="pc-settings" class="pctab"></div>
-  </details>
-  <details class="fold" id="hconsole">
+</nav>
+<div class="view" data-view="code/console" hidden>
+  <details class="fold" id="hconsole" open>
     <summary>Console: run commands on this laptop</summary>
   <div id="sub-console">
   <div class="seg">
@@ -282,6 +151,173 @@
   </div>
   </div>
   </details>
+</div>
+<div class="view" data-view="code/projects" hidden>
+<div id="sub-projects">
+  <div class="bar">
+    <button id="refresh" type="button">Refresh</button>
+    <button id="all" type="button" class="primary">Pull all (no restart)</button>
+  </div>
+  <p id="status" role="status">Loading...</p>
+  <main id="list"></main>
+  </div>
+  
+</div>
+<div class="view" data-view="code/services" hidden>
+<div id="sub-services">
+  <p class="hint">The programs that run in the background on the laptop (Tailscale is left alone). They start by themselves when you sign in; restart them here if one stops answering. Remote PC is part of the hub now.</p>
+  <div class="bar"><button id="sapps" type="button" class="primary" disabled>Restart selected</button><button id="ssel" type="button">Select all</button><button id="shub" type="button">Hub only at startup</button></div>
+  <p id="sstatus" role="status"></p>
+  <div id="slist"></div>
+  <div class="card" id="fnote">
+    <h3 class="inner">Diary App</h3>
+    <p class="hint small-hint">Opens your diary app from your private vault, straight from this laptop. Nothing of it is copied into the Hub or sent anywhere.</p>
+    <a id="fnlink" class="btn" href="/diary/" target="_blank" rel="noopener noreferrer">Open Diary App</a>
+  </div>
+  <div class="card" id="prcard">
+    <h3 class="inner">PR Plan</h3>
+    <p class="hint small-hint">Opens your PR pathway notes from your private vault, straight from this laptop. Nothing of it is copied into the Hub or sent anywhere.</p>
+    <a id="prlink" class="btn" href="/prplan/" target="_blank" rel="noopener noreferrer">Open PR Plan</a>
+  </div>
+  <div class="card" id="bdcard">
+    <h3 class="inner">Projects board</h3>
+    <p class="hint small-hint">Opens the board of all your projects (status, what was done lately, what is next). It is built fresh from your private vault and your projects' context.md files every time you open it, straight from this laptop. Nothing of it is copied or sent anywhere.</p>
+    <a id="bdlink" class="btn" href="/board/" target="_blank" rel="noopener noreferrer">Open Projects board</a>
+  </div>
+  </div>
+
+</div>
+<div class="view" data-view="code/setup" hidden>
+  <details class="fold" id="hme">
+    <summary>This laptop: name and colour</summary>
+    <input id="hnameinput" type="text" maxlength="16" autocomplete="off" placeholder="Name of this laptop (for example TUF)">
+    <div id="hcolours" class="colours" role="radiogroup" aria-label="Colour"></div>
+    <button id="hsave" type="button" class="primary wide">Save name and colour</button>
+    <p id="hnote" class="hint small-hint">The name and colour show on every page and on the shortcut icon (up to 3 letters, like TUF). After saving, delete the old shortcut on your phone's home screen and add it again, once, to get the new icon.</p>
+  </details>
+  <details class="fold" id="hdev">
+    <summary>Phones</summary>
+    <p class="hint small-hint">A forgotten phone stops working right away. To pair it again, add it with the button below or run Pair-Phone on the laptop.</p>
+    <div id="hdevlist"></div>
+    <button id="haddphone" type="button" class="primary wide">Add a phone (show a QR code)</button>
+    <div id="hqr" class="qrbox"></div>
+    <p id="hdevnote" class="hint small-hint"></p>
+  </details>
+  <details class="fold" id="hprog">
+    <summary>Programs: links and start-up</summary>
+    <div id="hlist"></div>
+  </details>
+<section class="card" id="bootcard">
+    <h2 class="inner">Boot menu (rEFInd)</h2>
+    <p id="bootstate" class="hint small-hint"></p>
+    <button id="bootbtn" type="button" class="wide" disabled>Checking...</button>
+    <button id="bootdefbtn" type="button" class="wide">Make Windows the default (menu waits 5 s)</button>
+    <button id="bootlinbtn" type="button" class="wide">Make Bazzite the default (menu waits 5 s)</button>
+    <p class="hint small-hint">Puts the rEFInd menu first when the laptop starts, or takes it out so Windows starts straight away. rEFInd only starts with <strong>Secure Boot off</strong> in the BIOS, which this button cannot change, so "on" is refused while Secure Boot is on. The second button edits only the rEFInd settings file (a backup is kept) so Windows starts by itself after 5 seconds and you can pick Bazzite in that time. It uses four locked tasks that Install.cmd (or Boot-Setup.cmd) made once.</p>
+  </section>
+  
+</div>
+<div class="view" data-view="gaming/record" hidden>
+<div id="recbox"></div>
+</div>
+<div class="view" data-view="gaming/power" hidden>
+  <details class="fold" id="hgame" hidden>
+    <summary>Bazzite: Gaming Mode (Steam big screen)</summary>
+    <p class="hint small-hint">Gaming Mode starts by itself and draws on the TV. With no TV plugged in, Steam runs there hidden and cannot open on the laptop screen. Stop Gaming Mode here, then start the desktop on the laptop. Nothing is saved: the next boot starts Gaming Mode as usual.</p>
+    <p id="hgstate"></p>
+    <button id="hglaptop" type="button" class="primary wide" hidden>Laptop screen: stop Gaming Mode and start the desktop</button>
+    <button id="hgtv" type="button" class="wide" hidden>TV: stop the desktop and start Gaming Mode</button>
+    <button id="hgstop" type="button" class="wide">Stop Gaming Mode (free the laptop screen)</button>
+    <button id="hgstart" type="button" class="wide">Start Gaming Mode (for the TV)</button>
+    <label class="switchrow" id="hgautorow" hidden><input type="checkbox" id="hgauto"> <span>Switch to the laptop screen by itself when the desktop opens</span></label>
+    <p id="hgautonote" class="hint small-hint"></p>
+    <p id="hgnote" class="hint small-hint"></p>
+  </details>
+  <details class="fold" id="hpower" hidden>
+    <summary>Power: mode, sleep and battery limit</summary>
+    <p class="hint small-hint">Power mode and the sleep timer work at once. The charge limit needs a one-time setup typed on the Bazzite keyboard (it asks for your password): <code>bash linux/allow-power-control.sh</code>. The sleep timer is for the KDE desktop; Gaming Mode has its own setting.</p>
+    <p id="hpstate"></p>
+    <div id="hpmodebox">
+      <strong>Power mode</strong>
+      <div class="seg" id="hpmode">
+        <button type="button" data-mode="saver">Power saving</button>
+        <button type="button" data-mode="balanced">Balanced</button>
+        <button type="button" data-mode="turbo">Turbo</button>
+      </div>
+    </div>
+    <div id="hpsleepbox">
+      <strong>Go to sleep after</strong>
+      <select id="hpsleep" aria-label="Go to sleep after"></select>
+    </div>
+    <div id="hplimitbox">
+      <strong>Battery charge limit</strong>
+      <div class="seg" id="hplimit">
+        <button type="button" data-limit="50">50%</button>
+        <button type="button" data-limit="60">60%</button>
+        <button type="button" data-limit="80">80%</button>
+        <button type="button" data-limit="100">100%</button>
+      </div>
+    </div>
+    <p id="hpnote" class="hint small-hint"></p>
+  </details>
+</div>
+<div class="view" data-view="gaming/away" hidden>
+
+  <div id="abanner" class="banner away" hidden>
+    <span>AWAY MODE ON &middot; <span id="aleft"></span></span>
+  </div>
+  <p class="hint">For when you are out and use the laptop from your phone. One button sets everything; one button puts it all back.</p>
+  <section class="card">
+    <h2 class="inner">Right now</h2>
+    <dl id="acurrent"></dl>
+  </section>
+  <section id="acontrols" class="card">
+    <div class="row">
+      <select id="ahours" aria-label="Away mode lasts">
+        <option value="1">1 hour</option><option value="2">2 hours</option><option value="3">3 hours</option>
+        <option value="5">5 hours</option><option value="6" selected>6 hours</option><option value="12">12 hours</option>
+        <option value="24">24 hours</option><option value="48">48 hours</option>
+      </select>
+      <select id="ascreen" aria-label="Screen off after">
+        <option value="1">Off after 1 min</option><option value="2" selected>Off after 2 min</option>
+        <option value="3">Off after 3 min</option><option value="5">Off after 5 min</option><option value="10">Off after 10 min</option>
+      </select>
+    </div>
+    <label class="check-line"><input id="agpuoff" type="checkbox"> Also turn the NVIDIA card off while away (saves battery and heat; speech-to-text then runs on the slower CPU)</label>
+    <button id="aon" type="button" class="primary wide">Turn on Away mode</button>
+    <p class="hint small-hint">Closing the lid does nothing, the laptop never sleeps, the screen turns off by itself, Efficiency power mode. The NVIDIA card stays on unless you tick the box. A closed laptop in a bag can get hot: use the shortest time you need.</p>
+    <button id="aoff" type="button" class="wide">Back home (turn everything off)</button>
+  </section>
+  <p id="astatus" role="status"></p>
+  <ul id="asteps" class="steps"></ul>
+
+</div>
+<div class="view" data-view="gaming/nvidia" hidden>
+<section class="card">
+    <h2 class="inner">NVIDIA graphics card</h2>
+    <p id="agpustate" class="hint small-hint"></p>
+    <button id="agpubtn" type="button" class="wide">Turn it off</button>
+    <p class="hint small-hint">Uses the NVIDIA switch that Remote PC's Admin-Setup made once on this laptop. Away mode leaves the card on unless you tick the box above.</p>
+  </section>
+  
+</div>
+<div class="view" data-view="gaming/startup" hidden>
+  <details class="fold" id="hstart">
+    <summary>Start-up: what starts with the laptop</summary>
+    <p class="hint small-hint">A switch for each program. It takes effect the next time the laptop turns on or you sign in; a program that is running now keeps running.</p>
+    <div id="hstartlist"></div>
+    <p id="hstartnote" class="hint small-hint"></p>
+  </details>
+</div>
+<div class="view" data-view="reference/links" hidden><div id="reflinks" class="refbox">Loading...</div></div>
+<div class="view" data-view="reference/tasks" hidden><div id="reftasks" class="refbox">Loading...</div></div>
+<div class="view" data-view="reference/repos" hidden><div id="refrepos" class="refbox">Loading...</div></div>
+<div hidden>
+  <details class="fold" id="hpc">
+    <summary>PC controls: Steam at start-up, your apps, PIN</summary>
+    <div id="pc-settings" class="pctab"></div>
+  </details>
+</div>
 </section>
 </main>
 
@@ -303,10 +339,8 @@
 
 <nav id="bottombar" class="tabs bottom" role="tablist" aria-label="Sections">
   <button type="button" role="tab" data-gate="code" data-tab="code" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5"/><path d="M16 7l5 5-5 5"/><path d="M14 4l-4 16"/></svg><span>Code</span></button>
-  <button type="button" role="tab" data-gate="pc" data-tab="pc" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M8 10v4"/><path d="M6 12h4"/><circle cx="15.5" cy="11" r=".6"/><circle cx="17.5" cy="13" r=".6"/></svg><span>PC</span></button>
-  <button type="button" role="tab" data-gate="record" data-tab="record" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg><span>Record</span></button>
-  <button type="button" role="tab" data-gate="away" data-tab="away" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span>Away</span></button>
-  <button type="button" role="tab" data-gate="settings" data-tab="settings" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/></svg><span>Settings</span></button>
+  <button type="button" role="tab" data-tab="gaming" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M8 10v4"/><path d="M6 12h4"/><circle cx="15.5" cy="11" r=".6"/><circle cx="17.5" cy="13" r=".6"/></svg><span>Gaming</span></button>
+  <button type="button" role="tab" data-tab="reference" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg><span>Reference</span></button>
 </nav>
 <script src="app.js"></script>
 <script src="tabs.js"></script>
@@ -317,6 +351,7 @@
 <script src="header.js"></script>
 <script src="home.js"></script>
 <script src="record.js"></script>
+<script src="reference.js"></script>
 <script src="services.js"></script>
 <script src="loading.js"></script>
 <script src="hints.js"></script>
