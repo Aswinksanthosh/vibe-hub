@@ -116,7 +116,7 @@ export function createLinuxActions({ run, power, lpc, launch, hostname = osHostn
 
   async function info() {
     const safe = (p, empty) => Promise.resolve(p).catch(() => empty)
-    const [pw, l, outs, bat] = await Promise.all([safe(power.status(), null), safe(lpc.status(), null), safe(sinks(), []), safe(battery(), null)])
+    const [pw, l, outs, bat, rec] = await Promise.all([safe(power.status(), null), safe(lpc.status(), null), safe(sinks(), []), safe(battery(), null), safe(run('pgrep', ['-x', 'gpu-screen-reco'], 3000), { ok: false })])
     const sleep = pw?.sleep
     const v = l?.volume
     return {
@@ -144,6 +144,8 @@ export function createLinuxActions({ run, power, lpc, launch, hostname = osHostn
       outputNow: outs.find((s) => s.current)?.name ?? '',
       charge: pw?.limit?.available ? { percent: pw.limit.percent, choices: pw.limit.choices, setup: pw.limit.setup } : null,
       apps: Object.keys(APP_LABELS).filter((label) => (l?.apps ?? []).some((a) => a.id === APP_LABELS[label])),
+      // Is the instant-replay recorder (linux/replay-service.sh) running right now? A fixed program name, nothing from the phone.
+      replay: { on: !!rec?.ok },
       steam: { user: steamUser(), playing: null, id: '', avatar: false, accounts: [] },
     }
   }

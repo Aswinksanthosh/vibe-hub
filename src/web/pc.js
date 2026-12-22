@@ -1467,6 +1467,13 @@ function rowOf(...kids) {
 
 let fromCache = false // true while the page shows the state saved from the last visit (the laptop has not answered yet)
 
+// A small light: red and pulsing while the instant-replay recorder is running, grey when it is off.
+function recPill(r) {
+  const d = el('div', 'recpill' + (r.on ? ' on' : ''))
+  d.append(el('span', 'recdot'), el('span', '', r.on ? 'Recording: instant replay is on' : 'Instant replay is OFF (not recording)'))
+  return d
+}
+
 function render() {
   const pc = data.pc
   const sh = ensureShell()
@@ -1475,6 +1482,7 @@ function render() {
   const run = (action, arg) => () => act(action, arg)
   topBar(pc, helper, sh, run)
   if (!helper) {
+    if (pc.os === 'linux' && pc.replay) p.append(recPill(pc.replay))
     p.append(playerBar(pc))
     const steam = steamCard(pc, run)
     if (steam) p.append(steam)

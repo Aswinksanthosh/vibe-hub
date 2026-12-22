@@ -19,7 +19,7 @@ Video
 `
 const VDF = '"users"\n{\n\t"76561198000000001"\n\t{\n\t\t"AccountName"\t"x"\n\t\t"PersonaName"\t"OldName"\n\t\t"MostRecent"\t"0"\n\t}\n\t"76561198000000002"\n\t{\n\t\t"PersonaName"\t"Aswin"\n\t\t"MostRecent"\t"1"\n\t}\n}'
 
-function make({ platform = 'linux' } = {}) {
+function make({ platform = 'linux', recording = true } = {}) {
   const calls = []
   const sys = {
     read: (f) => ({ '/sys/class/dmi/id/product_name': 'TUF Gaming F15', '/sys/class/power_supply/BAT0/capacity': '64', '/sys/class/power_supply/BAT0/status': 'Discharging' })[f] ?? (f.endsWith('loginusers.vdf') ? VDF : null),
@@ -28,6 +28,7 @@ function make({ platform = 'linux' } = {}) {
   const run = async (file, args) => {
     calls.push([file, ...args])
     if (file === 'wpctl' && args[0] === 'status') return { ok: true, out: STATUS }
+    if (file === 'pgrep') return { ok: recording, out: recording ? '11795' : '' }
     if (file === 'playerctl') return { ok: true, out: 'Song\tBand\tPlaying\t5000000\t200000000' }
     return { ok: true, out: '' }
   }
@@ -162,4 +163,11 @@ test('replay_save only accepts the fixed lengths and never passes other text on'
     assert.equal(c.length, 3)
     assert.equal(typeof msg, 'string')
   }
+})
+
+test('the status says whether the instant-replay recorder is running (fixed program name)', async () => {
+  const on = make({ recording: true })
+  assert.equal((await on.a.info()).replay.on, true)
+  assert.deepEqual(on.calls.find((c) => c[0] === 'pgrep'), ['pgrep', '-x', 'gpu-screen-reco'])
+  assert.equal((await make({ recording: false }).a.info()).replay.on, false)
 })

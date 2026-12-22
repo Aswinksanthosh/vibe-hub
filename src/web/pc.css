@@ -258,3 +258,10 @@
 .pctab .note.warn{color:#ffd27a}
 .autocopy{display:flex;align-items:center;gap:8px;margin:8px 0 2px;font-size:.85rem;color:var(--dim)}
 .autocopy input{width:auto;margin:0}
+
+.pctab .recpill{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:8px 12px;border-radius:12px;background:var(--card);color:var(--muted);font-size:.85rem}
+.pctab .recpill .recdot{width:10px;height:10px;border-radius:50%;background:var(--muted)}
+.pctab .recpill.on{color:var(--text)}
+.pctab .recpill.on .recdot{background:#ff3b30;animation:recpulse 1.4s ease-in-out infinite}
+@keyframes recpulse{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.pctab .recpill.on .recdot{animation:none}}
