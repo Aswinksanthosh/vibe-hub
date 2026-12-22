@@ -103,7 +103,7 @@ There is no one-click installer for Linux, and it has **not been tested on a rea
 1. Clone this repo into `~/Documents/GitHub` and install Node 20+ (on Bazzite: `brew install node`).
 2. Sign Tailscale in (`sudo tailscale up`), so the phone can reach it.
 3. Start it with `node bin/hub.mjs`, then pair the phone once with `node bin/pair.mjs "My phone"` (it prints a QR code and a link).
-4. To start it at every boot (Desktop and Steam Gaming Mode): `bash linux/install.sh` (a systemd **user** service plus linger; `--print` only shows it).
+4. To start it at every boot (Desktop and Steam Gaming Mode): `bash linux/install.sh` (it also puts a **Vibe Hub** icon on the desktop: one click opens the Hub on this laptop, no Tailscale; the full list of steps is in `linux/INSTALL.md`) (a systemd **user** service plus linger; `--print` only shows it).
 5. The Diary App, PR Plan and Projects board read the private vault: clone `vault-01` next to this folder, or set `diaryDir`, `prDir` or `vaultDir` in the Hub settings.
 
 **Gaming Mode card** (Settings, only on Bazzite): **Laptop screen** stops Steam's Gaming Mode and starts the KDE desktop on the laptop screen; **TV** brings Gaming Mode back. It needs a one-time setup on the laptop's own keyboard (it asks for your password): `bash linux/allow-gaming-switch.sh` (`--print` to look first, `--remove` to undo). It writes one polkit rule (start and stop of exactly `sddm.service` and `vibehub-desktop.service`, for your user only) and one systemd unit that never starts at boot. If the desktop does not stay up, Gaming Mode is started again by itself.

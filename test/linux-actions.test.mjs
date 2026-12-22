@@ -48,7 +48,7 @@ function make({ platform = 'linux', recording = true } = {}) {
   }
   void msg
   const launch = async (f, a) => (calls.push(['launch', f, ...a]), { ok: true })
-  return { a: createLinuxActions({ run, power, lpc, launch, sys, home: '/home/x', hostname: () => 'bazzite', platform, version: '1.0' }), calls }
+  return { a: createLinuxActions({ run, power, lpc, launch, sys, home: '/home/x', hostname: () => 'bazzite', platform, version: '1.0', settleMs: 0 }), calls }
 }
 
 test('parsers: sound outputs, media line and the Steam user', () => {
@@ -212,4 +212,9 @@ test('replay_power starts or stops only the fixed recorder unit', async () => {
   assert.deepEqual(calls.filter((x) => x[0] === 'systemctl').pop(), ['systemctl', '--user', 'start', 'vibehub-replay.service'])
   assert.match(await a.run('replay_power', 'off'), /Recorder off/)
   assert.deepEqual(calls.filter((x) => x[0] === 'systemctl').pop(), ['systemctl', '--user', 'stop', 'vibehub-replay.service'])
+})
+
+test('replay_power says so when the recorder stops right after it started', async () => {
+  const { a } = make({ recording: false })
+  await assert.rejects(a.run('replay_power', 'on'), /stopped right away/)
 })

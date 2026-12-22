@@ -22,5 +22,7 @@ if (process.platform === 'win32') {
   execFile('cmd.exe', ['/c', 'start', '', url], { windowsHide: true }, () => {})
   console.log('\n  Opened vibe-hub in your browser. (This laptop now has its own key; forget it any time in Settings, Phones.)\n')
 } else {
-  console.log(`\n  Open this address in a browser on this computer:\n  ${url}\n`)
+  // Linux (Bazzite): xdg-open opens the laptop's default browser; the address is also printed in case that fails.
+  execFile(process.platform === 'darwin' ? 'open' : 'xdg-open', [url], () => {})
+  console.log(`\n  Opening vibe-hub in your browser. If nothing opens, use this address on this computer:\n  ${url}\n`)
 }

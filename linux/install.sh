@@ -32,4 +32,6 @@ systemctl --user daemon-reload
 systemctl --user enable --now vibehub.service
 # lets your user services start at boot, even before anyone opens a desktop (Gaming Mode logs in by itself)
 sudo loginctl enable-linger "$USER" || echo "Could not turn on 'linger'. The Hub will then start when you log in."
+# a "Vibe Hub" icon on the desktop that opens the Hub on this laptop (no Tailscale needed)
+bash "$DIR/linux/desktop-shortcut.sh" || echo "Could not make the desktop icon. Try again later with: bash linux/desktop-shortcut.sh"
 echo "Done. The Hub now starts with Bazzite. Check it with:  systemctl --user status vibehub.service"

@@ -108,7 +108,7 @@ export function newestClip(out, now = Date.now()) {
   return best ? { name: best.name.slice(0, 80), ageSec: Math.max(0, Math.round(now / 1000 - best.t)) } : null
 }
 
-export function createLinuxActions({ run, power, lpc, launch, hostname = osHostname, sys = realSys, home = homedir(), version = '', platform = process.platform, restart = () => {} }) {
+export function createLinuxActions({ run, power, lpc, launch, hostname = osHostname, sys = realSys, home = homedir(), version = '', platform = process.platform, settleMs = 3000, restart = () => {} }) {
   if (platform !== 'linux') return null
   const boot = Date.now().toString(36)
   const model = () => clean(sys.read('/sys/class/dmi/id/product_name') ?? '', 60)
@@ -285,7 +285,12 @@ export function createLinuxActions({ run, power, lpc, launch, hostname = osHostn
         if (!on && String(arg ?? '') !== 'off') throw new Error('Choose on or off.')
         const r = await run('systemctl', ['--user', on ? 'start' : 'stop', 'vibehub-replay.service'], 20_000)
         if (!r.ok) throw new Error('Could not ' + (on ? 'start' : 'stop') + ' the recorder. Is it installed? Run linux/replay-service.sh once.')
-        return on ? 'Recorder on. It needs a minute to fill.' : 'Recorder off.'
+        if (!on) return 'Recorder off.'
+        // Starting the service is not enough: in Gaming Mode the recorder can quit a moment later. Look again before saying it is on.
+        await new Promise((res) => setTimeout(res, settleMs))
+        const up = await run('pgrep', ['-x', 'gpu-screen-reco'], 3000)
+        if (!up.ok) throw new Error('The recorder started but stopped right away (it cannot reach the screen). Run: bash linux/replay-service.sh --doctor')
+        return 'Recorder on. It needs a minute to fill.'
       }
       case 'replay_length': {
         // A FIXED script; only 5 or 10 minutes can be asked for.

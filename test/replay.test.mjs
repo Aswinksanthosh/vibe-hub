@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { createServer } from 'node:net'
+import { chmodSync, statSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -88,4 +89,51 @@ test('replay-service: the unit file reads the memory length from the settings fi
   const t = readFileSync(service, 'utf8')
   assert.match(t, /EnvironmentFile=-%h\/\.config\/vibehub\/replay\.env/)
   assert.ok(t.includes('-q \\${REPLAY_Q} -r \\${REPLAY_SECS}'))
+})
+
+// A real socket file named like the ones a screen creates (the recorder wrapper only looks for sockets).
+async function socketAt(path) {
+  const s = createServer()
+  await new Promise((res) => s.listen(path, res))
+  return s
+}
+
+test('replay-run: picks the Gaming Mode screen when there is no desktop one, and prefers the desktop one', { skip }, async () => {
+  const d = mkdtempSync(join(tmpdir(), 'rr-'))
+  const rt = join(d, 'rt'), x11 = join(d, 'x11')
+  mkdirSync(rt); mkdirSync(x11)
+  const fake = join(d, 'fakeflatpak')
+  writeFileSync(fake, `#!/usr/bin/env bash\necho "W=$WAYLAND_DISPLAY D=$DISPLAY A=$*" > "${join(d, 'seen')}"\n`)
+  chmodSync(fake, 0o755)
+  const run = () => {
+    const env = { ...process.env, XDG_RUNTIME_DIR: rt, X11_DIR: x11, FLATPAK: fake }
+    delete env.DISPLAY
+    delete env.WAYLAND_DISPLAY
+    const r = spawnSync('bash', [join(here, '..', 'linux', 'replay-run.sh'), '-w', 'screen', '-r', '300'], { env, encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    return readFileSync(join(d, 'seen'), 'utf8').trim()
+  }
+  const g = await socketAt(join(rt, 'gamescope-0'))
+  const x = await socketAt(join(x11, 'X1'))
+  assert.equal(run(), 'W=gamescope-0 D=:1 A=run --command=gpu-screen-recorder com.dec05eba.gpu_screen_recorder -w screen -r 300')
+  const w = await socketAt(join(rt, 'wayland-0'))
+  assert.match(run(), /^W=wayland-0 D=:1 /)
+  g.close(); x.close(); w.close()
+})
+
+test('desktop-shortcut: makes an executable Vibe Hub launcher on the desktop and in the app menu, and removes it', { skip }, () => {
+  const d = mkdtempSync(join(tmpdir(), 'ds-'))
+  const env = { ...process.env, DESKTOP_DIR: join(d, 'Desktop'), APPS_DIR: join(d, 'apps') }
+  const script = join(here, '..', 'linux', 'desktop-shortcut.sh')
+  const r = spawnSync('bash', [script], { env, encoding: 'utf8' })
+  assert.equal(r.status, 0, r.stderr)
+  for (const f of [join(d, 'Desktop', 'vibe-hub.desktop'), join(d, 'apps', 'vibe-hub.desktop')]) {
+    const t = readFileSync(f, 'utf8')
+    assert.match(t, /^\[Desktop Entry\]/)
+    assert.match(t, /^Exec=\S*node\S* \S+\/bin\/open-local\.mjs$/m)
+    assert.match(t, /^Name=Vibe Hub$/m)
+    assert.ok(statSync(f).mode & 0o100, 'executable')
+  }
+  assert.equal(spawnSync('bash', [script, '--remove'], { env }).status, 0)
+  assert.equal(existsSync(join(d, 'Desktop', 'vibe-hub.desktop')), false)
 })
