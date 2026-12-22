@@ -70,7 +70,9 @@ case "${1:-install}" in
     systemctl --user daemon-reload
     printf '%s' "$PAD_TEXT" > "$UD/vibehub-replay-pad.service"
     systemctl --user daemon-reload
-    systemctl --user enable --now vibehub-replay.service vibehub-replay-pad.service
+    systemctl --user enable vibehub-replay.service vibehub-replay-pad.service
+    # restart (not only start) so a running recorder picks up new settings after an update
+    systemctl --user restart vibehub-replay.service vibehub-replay-pad.service
     echo "On. It keeps the last 10 minutes. Save them with the Hub's Save replay button. Check: bash linux/replay-service.sh --status"
     ;;
   *) echo "Unknown option. Use --status, --doctor or --remove." >&2; exit 2 ;;
