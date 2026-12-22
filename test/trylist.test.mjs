@@ -14,7 +14,8 @@ const DAY = 86_400_000
 test('the list: every entry is complete and uses only values the page knows', () => {
   const catIds = new Set(cat.cats.map((c) => c.id))
   const seen = new Set()
-  assert.ok(cat.items.length >= 20)
+  assert.ok(cat.items.length >= 30)
+  assert.equal(cat.items[0].cat, 'design', 'website design repos come first')
   for (const it of cat.items) {
     assert.match(it.id, /^[a-z0-9-]+$/, it.id)
     assert.ok(!seen.has(it.id), `duplicate id ${it.id}`)
@@ -41,6 +42,7 @@ test('the list is honest about itself: npx commands carry the npx flag, and stal
   const checked = Date.parse(cat.checked)
   for (const it of cat.items) {
     if (/\b(npx|npm init)\b/.test(it.install)) assert.ok(it.flags.includes('npx'), `${it.id}: its command runs code from npm but has no npx flag`)
+    if (/\b(uv tool install|pip install|uvx)\b/.test(it.install)) assert.ok(it.flags.includes('pypi'), `${it.id}: its command runs code from PyPI but has no pypi flag`)
     const old = (checked - Date.parse(it.updated)) / DAY > 183
     assert.equal(it.flags.includes('stale'), old, `${it.id}: stale flag does not match its date`)
     if (it.flags.includes('hook')) assert.notEqual(it.risk, 'low', `${it.id}: a hook is never low risk`)
