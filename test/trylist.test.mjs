@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import { createAuth } from '../src/auth.mjs'
 import { normalizeConfig } from '../src/config.mjs'
 import { createHub } from '../src/server.mjs'
-import { createTrylist, loadCatalogue, MARKS } from '../src/trylist.mjs'
+import { createTrylist, loadCatalogue, MARKS, reposMarkdown } from '../src/trylist.mjs'
 
 const cat = loadCatalogue()
 const DAY = 86_400_000
@@ -105,4 +105,10 @@ test('/api/trylist needs a key, returns the list with your marks, and saves a ma
   } finally {
     server.close()
   }
+})
+
+test('docs/REPOS-TO-TRY.md is the same list as the page (run node bin/repos-md.mjs after editing the data)', () => {
+  const file = readFileSync(new URL('../docs/REPOS-TO-TRY.md', import.meta.url), 'utf8')
+  assert.equal(file, reposMarkdown(cat))
+  for (const it of cat.items) assert.ok(file.includes(it.url), it.id)
 })
