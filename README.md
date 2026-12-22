@@ -2,6 +2,8 @@
 
 A page on your phone with **one Pull button per project**, so the laptop gets what you coded from your phone.
 
+**Tutorial:** [set it up step by step](https://aswinksanthosh.github.io/Tutorials/#hub) (phone and laptop friendly). The Record tab's instant replay has its own guide: [instant replay](https://aswinksanthosh.github.io/Tutorials/#replay).
+
 **Starting any AI chat (Claude, Gemini/Antigravity, others)?** Tell it to read `memory.md` (rules in `AGENTS.md`, the owner's private notes in `vault-01/memory.md`). Starting a brand-new project? Read `playbook/START.md`.
 
 - Lists every Git project inside `Documents\GitHub` by itself (a new project shows up on its own).
