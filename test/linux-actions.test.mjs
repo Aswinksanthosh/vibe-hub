@@ -156,7 +156,7 @@ test('replay_save only accepts the fixed lengths and never passes other text on'
   assert.ok(NAMES.includes('replay_save'))
   await assert.rejects(a.run('replay_save', '1; rm -rf /'), /30 seconds/)
   assert.equal(calls.some((x) => /replay-save\.sh$/.test(x[1] || '')), false)
-  for (const s of ['30', '60', '300']) {
+  for (const s of ['30', '60', '300', '600']) {
     const msg = await a.run('replay_save', s)
     const c = calls.filter((x) => x[0] === 'bash' && /replay-save\.sh$/.test(x[1])).pop()
     assert.equal(c[2], s)
@@ -170,4 +170,13 @@ test('the status says whether the instant-replay recorder is running (fixed prog
   assert.equal((await on.a.info()).replay.on, true)
   assert.deepEqual(on.calls.find((c) => c[0] === 'pgrep'), ['pgrep', '-x', 'gpu-screen-reco'])
   assert.equal((await make({ recording: false }).a.info()).replay.on, false)
+})
+
+test('newestClip picks the newest .mp4 from a find listing and says how old it is', async () => {
+  const { newestClip } = await import('../src/pc/linux-actions.mjs')
+  const now = 1_000_000 * 1000
+  const out = '999000.5 Old.mp4\n999900.25 Newest.mp4\n999500 notes.txt\ngarbage\n'
+  assert.deepEqual(newestClip(out, now), { name: 'Newest.mp4', ageSec: 100 })
+  assert.equal(newestClip('', now), null)
+  assert.equal(newestClip(undefined, now), null)
 })

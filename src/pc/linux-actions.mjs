@@ -22,7 +22,7 @@ const SINK = '@DEFAULT_AUDIO_SINK@'
 const POWER_DIR = '/sys/class/power_supply'
 const CLIP_SCRIPT = fileURLToPath(new URL('../../linux/save-last-clip.sh', import.meta.url))
 const CLIP_SECONDS = 300
-const REPLAY_LENGTHS = ['30', '60', '300']
+const REPLAY_LENGTHS = ['30', '60', '300', '600']
 const REPLAY_SCRIPT = fileURLToPath(new URL('../../linux/replay-save.sh', import.meta.url))
 const APP_LABELS = { Steam: 'steam', 'Big Picture (laptop screen)': 'bigpicture' }
 
@@ -91,6 +91,16 @@ export function steamUserFrom(text) {
   return ''
 }
 
+// The newest line of `find -printf '%T@ %f'` (seconds since 1970, then the name) as { name, ageSec }.
+export function newestClip(out, now = Date.now()) {
+  let best = null
+  for (const line of String(out || '').split('\n')) {
+    const m = /^(\d+)(?:\.\d+)? (.+\.mp4)$/.exec(line.trim())
+    if (m && (!best || Number(m[1]) > best.t)) best = { t: Number(m[1]), name: m[2] }
+  }
+  return best ? { name: best.name.slice(0, 80), ageSec: Math.max(0, Math.round(now / 1000 - best.t)) } : null
+}
+
 export function createLinuxActions({ run, power, lpc, launch, hostname = osHostname, sys = realSys, home = homedir(), version = '', platform = process.platform, restart = () => {} }) {
   if (platform !== 'linux') return null
   const boot = Date.now().toString(36)
@@ -116,7 +126,7 @@ export function createLinuxActions({ run, power, lpc, launch, hostname = osHostn
 
   async function info() {
     const safe = (p, empty) => Promise.resolve(p).catch(() => empty)
-    const [pw, l, outs, bat, rec] = await Promise.all([safe(power.status(), null), safe(lpc.status(), null), safe(sinks(), []), safe(battery(), null), safe(run('pgrep', ['-x', 'gpu-screen-reco'], 3000), { ok: false })])
+    const [pw, l, outs, bat, rec, clips] = await Promise.all([safe(power.status(), null), safe(lpc.status(), null), safe(sinks(), []), safe(battery(), null), safe(run('pgrep', ['-x', 'gpu-screen-reco'], 3000), { ok: false }), safe(run('find', [`${home}/Videos/Clips`, '-maxdepth', '1', '-type', 'f', '-name', '*.mp4', '-printf', '%T@ %f\\n'], 3000), { ok: false, out: '' })])
     const sleep = pw?.sleep
     const v = l?.volume
     return {
@@ -145,7 +155,7 @@ export function createLinuxActions({ run, power, lpc, launch, hostname = osHostn
       charge: pw?.limit?.available ? { percent: pw.limit.percent, choices: pw.limit.choices, setup: pw.limit.setup } : null,
       apps: Object.keys(APP_LABELS).filter((label) => (l?.apps ?? []).some((a) => a.id === APP_LABELS[label])),
       // Is the instant-replay recorder (linux/replay-service.sh) running right now? A fixed program name, nothing from the phone.
-      replay: { on: !!rec?.ok },
+      replay: { on: !!rec?.ok, last: newestClip(clips?.ok ? clips.out : '') },
       steam: { user: steamUser(), playing: null, id: '', avatar: false, accounts: [] },
     }
   }
@@ -256,8 +266,8 @@ export function createLinuxActions({ run, power, lpc, launch, hostname = osHostn
       }
       case 'replay_save': {
         // A FIXED script; the length must be one of the fixed values, nothing else from the phone reaches the command.
-        const secs = String(arg ?? '300')
-        if (!REPLAY_LENGTHS.includes(secs)) throw new Error('Choose 30 seconds, 60 seconds or 5 minutes.')
+        const secs = String(arg ?? '600')
+        if (!REPLAY_LENGTHS.includes(secs)) throw new Error('Choose 30 seconds, 60 seconds, 5 minutes or 10 minutes.')
         const r = await run('bash', [REPLAY_SCRIPT, secs], 30_000)
         if (!r.ok) throw new Error((r.err || r.out || 'Could not save the replay.').split('\n').pop().slice(0, 200))
         return (r.out || 'Saved.').split('\n').pop().slice(0, 200)

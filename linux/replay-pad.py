@@ -3,7 +3,7 @@
 
   Hold Select + Right stick click (R3) for 1 second  -> save the last 60 seconds
   Hold Select + Left stick click (L3) for 1 second   -> save the last 5 minutes
-  Press the keyboard key F6 / F7 / F8 (bind L5 to F6 in Steam Input) -> save the last 5 min / 60 s / 30 s
+  Press the keyboard key F7 / F5 / F8 / F6 (Steam Input: L4 / L5 / R4 / R5 set to those keys) -> save the last 30 s / 60 s / 5 min / 10 min
 
 It reads the controller straight from /dev/input (your user needs the 'input' group) and calls linux/replay-save.sh with a
 FIXED length (60 or 300). Nothing else is run, nothing comes from outside.
@@ -15,7 +15,7 @@ import os, re, select, struct, subprocess, sys, threading, time
 EV_KEY = 1
 BTN_SELECT, BTN_THUMBL, BTN_THUMBR = 314, 317, 318
 ACTIONS = {BTN_THUMBR: '60', BTN_THUMBL: '300'}   # buttons held together with Select
-KEYS = {64: '300', 65: '60', 66: '30'}              # KEY_F6, KEY_F7, KEY_F8 (one press). Only 30, 60 and 300 can ever be asked for.
+KEYS = {65: '30', 63: '60', 66: '300', 64: '600'}   # KEY_F7, F5, F8, F6 (one press): the owner's L4, L5, R4, R5. Only 30, 60, 300 and 600 can ever be asked for.
 HOLD = 1.0        # seconds the two buttons must be held together
 COOLDOWN = 8.0    # seconds before another chord save is accepted
 KEY_COOLDOWN = 3.0  # seconds before another key press is accepted
@@ -23,7 +23,10 @@ FMT = 'llHHi'     # struct input_event on 64-bit Linux
 SIZE = struct.calcsize(FMT)
 HERE = os.path.dirname(os.path.abspath(__file__))
 SAVE = os.path.join(HERE, 'replay-save.sh')
-SOUNDS = ['/usr/share/sounds/freedesktop/stereo/camera-shutter.oga', '/usr/share/sounds/freedesktop/stereo/message.oga']
+SND = '/usr/share/sounds/freedesktop/stereo/'
+SOUNDS = {'start': [SND + 'camera-shutter.oga', SND + 'message.oga'],   # the button press was recognised
+          'done': [SND + 'complete.oga', SND + 'message-new-instant.oga'],  # the .mp4 exists
+          'fail': [SND + 'dialog-warning.oga', SND + 'dialog-error.oga']}   # nothing was saved
 
 
 class Chord:
@@ -40,7 +43,7 @@ class Chord:
             self.fired.discard(code)
 
     def key(self, code, now):
-        """A single key press (F6/F7/F8): returns the length, unless a save was accepted a moment ago."""
+        """A single key press (F5-F8): returns the length, unless a save was accepted a moment ago."""
         secs = KEYS.get(code)
         if secs and now - self.last >= KEY_COOLDOWN:
             self.last = now
@@ -75,8 +78,8 @@ def gamepads(path='/proc/bus/input/devices'):
     return out
 
 
-def sound():
-    for f in SOUNDS:
+def sound(kind='start'):
+    for f in SOUNDS[kind]:
         if os.path.exists(f):
             for player in ('pw-play', 'paplay'):
                 try:
@@ -92,8 +95,10 @@ def save(secs):
         try:
             r = subprocess.run(['bash', SAVE, secs], capture_output=True, text=True, timeout=40)
             print((r.stdout or r.stderr).strip().split('\n')[-1][:200] or 'done', flush=True)
+            sound('done' if r.returncode == 0 else 'fail')
         except (OSError, subprocess.TimeoutExpired) as e:
             print('save failed:', e, flush=True)
+            sound('fail')
     threading.Thread(target=work, daemon=True).start()
 
 

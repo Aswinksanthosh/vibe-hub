@@ -265,3 +265,4 @@
 .pctab .recpill.on .recdot{background:#ff3b30;animation:recpulse 1.4s ease-in-out infinite}
 @keyframes recpulse{50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){.pctab .recpill.on .recdot{animation:none}}
+.pctab .recpill .reclast{margin-left:auto;color:var(--muted);font-size:.75rem}

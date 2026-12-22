@@ -45,13 +45,13 @@ test('replay-pad: finds joystick and keyboard event files, and only asks for fix
   const f = join(d, 'devices')
   writeFileSync(f, 'N: Name="Keyboard"\nH: Handlers=sysrq kbd event3 leds\n\nN: Name="Pad"\nH: Handlers=event7 js0\n\nN: Name="Virtual"\nH: Handlers=js1 event9\n')
   assert.equal(py(`print(' '.join(m.gamepads(${JSON.stringify(f)})))`), '/dev/input/event3 /dev/input/event7 /dev/input/event9')
-  assert.equal(py('print(sorted(set(m.ACTIONS.values()) | set(m.KEYS.values())))'), "['30', '300', '60']")
+  assert.equal(py('print(sorted(set(m.ACTIONS.values()) | set(m.KEYS.values())))'), "['30', '300', '60', '600']")
 })
 
-test('replay-pad: F6 = 5 min, F7 = 60 s, F8 = 30 s, other keys nothing, quick repeats ignored', { skip: !havePython }, () => {
+test('replay-pad: L4 F7 = 30 s, L5 F5 = 60 s, R4 F8 = 5 min, R5 F6 = 10 min, other keys nothing, quick repeats ignored', { skip: !havePython }, () => {
   const out = py(`
 c = m.Chord()
-print(c.key(64, 10.0), c.key(64, 11.0), c.key(65, 14.0), c.key(66, 20.0), c.key(30, 30.0))
+print(c.key(65, 10.0), c.key(65, 11.0), c.key(63, 14.0), c.key(66, 20.0), c.key(64, 30.0), c.key(30, 40.0))
 `)
-  assert.equal(out, '300 None 60 30 None')
+  assert.equal(out, '30 None 60 300 600 None')
 })

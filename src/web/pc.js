@@ -725,7 +725,7 @@ function steamCard(pc, run) {
   // Bazzite only: the instant-replay service (linux/replay-service.sh) saves its last 5 minutes
   if (pc.os === 'linux') {
     const rp = (secs, label) => btn(label, () => confirmBox('Save the last ' + label + '?', 'It becomes one .mp4 in Videos/Clips. Needs the instant replay service to be on.', 'Save', run('replay_save', secs)), false, undefined, 'go')
-    steam.append(el('div', 'note', 'Instant replay: save the last'), rowOf(rp('30', '30 sec'), rp('60', '60 sec'), rp('300', '5 min')))
+    steam.append(el('div', 'note', 'Instant replay: save the last'), rowOf(rp('30', '30 sec'), rp('60', '60 sec'), rp('300', '5 min'), rp('600', '10 min')))
   }
   return steam
 }
@@ -1471,6 +1471,11 @@ let fromCache = false // true while the page shows the state saved from the last
 function recPill(r) {
   const d = el('div', 'recpill' + (r.on ? ' on' : ''))
   d.append(el('span', 'recdot'), el('span', '', r.on ? 'Recording: instant replay is on' : 'Instant replay is OFF (not recording)'))
+  if (r.last) {
+    const s = r.last.ageSec
+    const ago = s < 90 ? s + ' sec' : s < 5400 ? Math.round(s / 60) + ' min' : Math.round(s / 3600) + ' h'
+    d.append(el('small', 'reclast', 'Last clip: ' + ago + ' ago'))
+  }
   return d
 }
 

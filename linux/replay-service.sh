@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Bazzite: instant replay that runs by itself, also in Gaming Mode. Uses the free app GPU Screen Recorder (Flatpak) as a
-# background service that keeps the last 5 minutes; "linux/replay-save.sh" (the Hub's Save replay button) saves them as one .mp4.
+# background service that keeps the last 10 minutes; "linux/replay-save.sh" (the Hub's Save replay button) saves them as one .mp4.
 #   bash linux/replay-service.sh            install and start
 #   bash linux/replay-service.sh --status   is it running, and the last lines it printed
 #   bash linux/replay-service.sh --doctor   print everything needed to see why it does not record (no secrets)
@@ -12,12 +12,12 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP="com.dec05eba.gpu_screen_recorder"
 UD="${UD:-$HOME/.config/systemd/user}"
 OUT="${OUT_DIR:-$HOME/Videos/Clips}"
-SECS=300
+SECS=600
 SERVICE_TEXT="[Unit]
 Description=Vibe Hub: instant replay (keeps the last ${SECS} seconds of the screen)
 
 [Service]
-ExecStart=/usr/bin/flatpak run --command=gpu-screen-recorder $APP -w screen -f 60 -a default_output -c mp4 -k h264 -q high -r $SECS -o $OUT
+ExecStart=/usr/bin/flatpak run --command=gpu-screen-recorder $APP -w screen -f 60 -a default_output -c mp4 -k h264 -q medium -r $SECS -o $OUT
 Restart=on-failure
 RestartSec=20
 
@@ -71,7 +71,7 @@ case "${1:-install}" in
     printf '%s' "$PAD_TEXT" > "$UD/vibehub-replay-pad.service"
     systemctl --user daemon-reload
     systemctl --user enable --now vibehub-replay.service vibehub-replay-pad.service
-    echo "On. It keeps the last 5 minutes. Save them with the Hub's Save replay button. Check: bash linux/replay-service.sh --status"
+    echo "On. It keeps the last 10 minutes. Save them with the Hub's Save replay button. Check: bash linux/replay-service.sh --status"
     ;;
   *) echo "Unknown option. Use --status, --doctor or --remove." >&2; exit 2 ;;
 esac
