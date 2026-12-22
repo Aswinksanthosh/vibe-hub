@@ -11,7 +11,7 @@ const pad = join(here, '..', 'linux', 'replay-pad.py')
 const havePython = process.platform !== 'win32' && spawnSync('python3', ['--version']).status === 0
 
 function py(code) {
-  const r = spawnSync('python3', ['-I', '-c', `import importlib.util\ns=importlib.util.spec_from_file_location('pad', ${JSON.stringify(pad)})\nm=importlib.util.module_from_spec(s)\ns.loader.exec_module(m)\n${code}`], { encoding: 'utf8' })
+  const r = spawnSync('python3', ['-B', '-I', '-c', `import importlib.util\ns=importlib.util.spec_from_file_location('pad', ${JSON.stringify(pad)})\nm=importlib.util.module_from_spec(s)\ns.loader.exec_module(m)\n${code}`], { encoding: 'utf8' })
   assert.equal(r.status, 0, r.stderr)
   return r.stdout.trim()
 }
