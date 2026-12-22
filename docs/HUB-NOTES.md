@@ -4,7 +4,7 @@ The short rules for every AI are in `AGENTS.md`. This file holds the details of 
 
 The owner vibe-codes from a phone and wants short answers, few tokens, and questions before big builds. This project is the phone page that pulls GitHub changes onto the laptop (one button per project).
 
-- Plain Node 20+, no npm packages, no build step. Page rules (tested): no inline script/style, text only via `textContent`.
+- Plain Node 22+, no npm packages, no build step. Page rules (tested): no inline script/style, text only via `textContent`.
 - Phones may only name a project from the list the hub found; never use a phone-supplied string as a path. Pull is `--ff-only` only. Keep it that way.
 - `*.cmd` files stay ASCII with CRLF. `src/auth.mjs`, `net.mjs`, `fsutil.mjs`, `qr.mjs`, `vendor/qrcode.mjs` come from the owner's RemotePc repo; credit in `THIRD-PARTY.md`. Never edit `src/vendor/qrcode.mjs`.
 - Run `node --test` before pushing. The PowerShell installer cannot be run on Linux, so say plainly when a change to it is untested.
@@ -95,3 +95,4 @@ The owner vibe-codes from a phone and wants short answers, few tokens, and quest
 ## Remote PC screens removed (2026-12-22)
 - The Remote PC screens (`src/web/pc.js`, `pc-settings.js`, `lpc.js`, the hidden PC tab and the PC controls fold) are deleted from the Hub: the standalone phone remote lives in the separate RemotePc repository. Older notes above that mention those files or a PC tab are history.
 - Kept on purpose, because other pages still use them: `src/pc/` (the engine behind `/api/pc/...`), `src/web/pc-common.js` (`PCK`: calls, toasts, copy) and `pc.css`. They run the battery and power-mode chip at the top (`header.js`), the Record tab (`record.js`), the Console clipboard buttons and the Steam Big Picture start-up row. Removing the engine means rebuilding those three first.
+- OPEN SECURITY ITEM (found 2026-12-22, not fixed yet, needs a Windows test): the `VibeHubAdmin` task runs at highest rights from code in user-writable folders (`$repo`, and `admin-start.ps1` in `%USERPROFILE%\.vibehub`), so a program running as you could skip the PIN. Fix: copy the 7 files the agent loads (`bin/admin-agent.mjs`, `admin/agent.mjs`, `admin/pin.mjs`, `src/config.mjs`, `src/fsutil.mjs`, `src/paths.mjs`, `src/shell.mjs`) to `%ProgramData%\VibeHubAdmin\app` with the same admin-only ACL as `VibeHubBoot`, run the launcher from there, add a test that the copy list equals the import closure.

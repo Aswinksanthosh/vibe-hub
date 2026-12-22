@@ -37,8 +37,8 @@ This repository has two jobs:
 
 ## Code and safety
 
-12. Prefer plain, dependency-free code (Node 20+, plain HTML/CSS/JS, Python standard library). Put heavy logic in tested code and keep PowerShell scripts short.
-13. Anything from outside (a phone, a web request, a file) may only choose from a **fixed list** and is never run as a command or used as a path. Admin rights are limited to one fixed action. **Never weaken a PIN or pairing rule.**
+12. Prefer plain, dependency-free code (Node 22+, plain HTML/CSS/JS, Python standard library). Put heavy logic in tested code and keep PowerShell scripts short.
+13. Anything from outside (a phone, a web request, a file) may only choose from a **fixed list** and is never run as a command or used as a path. **The one deliberate exception is the Console tab**: it runs commands typed on the paired phone (Normal: as you; Admin: only after the admin PIN, with a timer and lockout). Never add a second place that runs phone-supplied text. Admin rights outside the Console are limited to fixed actions. **Never weaken a PIN or pairing rule.**
 14. Installers and updates download only checked things (a checksum or a fixed version), never "whatever is on main".
 15. Project-type guides live in `playbook/types/`. Open only the one that matches.
 

@@ -102,7 +102,7 @@ More phones: **Pair-Phone.cmd**. Remove everything: **Uninstall.cmd**. Run Insta
 
 There is no one-click installer for Linux, and it has **not been tested on a real Bazzite from where it was written**. Only the core works there: Projects, Console (runs commands with `sh`), Diary App, PR Plan and the Projects board. Services, Away, Remote PC and admin mode are Windows-only and stay switched off.
 
-1. Clone this repo into `~/Documents/GitHub` and install Node 20+ (on Bazzite: `brew install node`).
+1. Clone this repo into `~/Documents/GitHub` and install Node 22+ (on Bazzite: `brew install node`).
 2. Sign Tailscale in (`sudo tailscale up`), so the phone can reach it.
 3. Start it with `node bin/hub.mjs`, then pair the phone once with `node bin/pair.mjs "My phone"` (it prints a QR code and a link).
 4. To start it at every boot (Desktop and Steam Gaming Mode): `bash linux/install.sh` (it also puts a **Vibe Hub** icon on the desktop: one click opens the Hub on this laptop, no Tailscale; the full list of steps is in `linux/INSTALL.md`) (a systemd **user** service plus linger; `--print` only shows it).
