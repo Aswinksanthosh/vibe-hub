@@ -364,6 +364,10 @@ function clipboardBox() {
 
 // -- commands: type or paste a command, run it on this PC and copy the result on the phone. Same engine and rules as the Console tab
 // (runs as you, never as administrator; the PC says so itself when the console is switched off). The text is sent as one argument. --
+// The PC tab draws itself again now and then (state changes). The command box keeps its job and its text here, so a redraw never
+// wipes the output of a running or finished command.
+const cmdMem = { job: null, text: '', status: '', out: null, status_el: null }
+
 function commandBox() {
   const box = el('div', 'clipbox')
   const proj = el('select', 'field')
@@ -380,34 +384,56 @@ function commandBox() {
   const out = el('pre', 'sensor-out')
   out.hidden = true
   const status = el('div', 'note', '')
-  let job = null
+  let job = cmdMem.job
   let timer = 0
+  cmdMem.out = out
+  cmdMem.status_el = status
+  const setStatus = (t) => {
+    cmdMem.status = t
+    if (cmdMem.status_el) cmdMem.status_el.textContent = t
+  }
   const show = (text, replace) => {
-    out.hidden = false
-    out.textContent = replace ? text : (out.textContent + text).slice(-100000)
-    out.scrollTop = out.scrollHeight
+    cmdMem.text = replace ? text : (cmdMem.text + text).slice(-100000)
+    const o = cmdMem.out
+    if (!o) return
+    o.hidden = false
+    o.textContent = cmdMem.text
+    o.scrollTop = o.scrollHeight
   }
   const poll = async () => {
-    if (!job) return
-    try {
-      const j = await api('/api/shell/job', { id: job.id, from: job.from })
-      job.from = j.next
-      if (j.text) show(j.text, false)
-      if (j.status === 'running') {
-        status.textContent = 'Running… ' + j.seconds + 's'
-        timer = setTimeout(poll, 1000)
-        return
-      }
-      status.textContent = j.status === 'stopped' ? 'Stopped.' : j.status === 'error' ? 'Could not run.' : 'Finished (exit code ' + j.code + ') in ' + j.seconds + 's.'
+    if (!job || !box.isConnected) return // a redrawn box (a newer one) carries on with the same job
+    if (cmdMem.job !== job) {
+      // the job already ended in another copy of this box
       job = null
       run.disabled = false
       stop.disabled = true
-      if (auto.checked && out.textContent) {
-        if (await copyText(out.textContent)) say('Result copied on your phone.')
+      return
+    }
+    try {
+      const from = job.from
+      const j = await api('/api/shell/job', { id: job.id, from })
+      if (job.from !== from) {
+        timer = setTimeout(poll, 300) // another copy of the box took this part; look again soon
+        return
+      }
+      job.from = j.next
+      if (j.text) show(j.text, false)
+      if (j.status === 'running') {
+        setStatus('Running… ' + j.seconds + 's')
+        timer = setTimeout(poll, 1000)
+        return
+      }
+      setStatus(j.status === 'stopped' ? 'Stopped.' : j.status === 'error' ? 'Could not run.' : 'Finished (exit code ' + j.code + ') in ' + j.seconds + 's.')
+      job = null
+      cmdMem.job = null
+      run.disabled = false
+      stop.disabled = true
+      if (auto.checked && cmdMem.text) {
+        if (await copyText(cmdMem.text)) say('Result copied on your phone.')
         else say('Your phone did not allow the automatic copy. Tap Copy result.', true)
       }
     } catch (err) {
-      status.textContent = err.message + ' (retrying)'
+      setStatus(err.message + ' (retrying)')
       timer = setTimeout(poll, 3000)
     }
   }
@@ -415,16 +441,17 @@ function commandBox() {
     const command = cmd.value.trim()
     if (!command) return say('Type a command first.', true)
     run.disabled = true
-    status.textContent = 'Starting…'
+    setStatus('Starting…')
     try {
       const r = await api('/api/shell/start', { command, project: proj.value })
       job = { id: r.id, from: 0 }
+      cmdMem.job = job
       stop.disabled = false
       show('$ ' + command + '\n', true)
       poll()
     } catch (err) {
       run.disabled = false
-      status.textContent = ''
+      setStatus('')
       say(err.message, true)
     }
   }, false, undefined, 'go')
@@ -454,14 +481,37 @@ function commandBox() {
   })
   autoLabel.append(auto, el('span', '', 'Copy the result for Claude by itself when a command ends'))
   const copy = btn('Copy result', async () => {
-    if (!out.textContent) return say('Nothing to copy yet.', true)
-    if (await copyText(out.textContent)) say('Copied on your phone.')
+    if (!cmdMem.text) return say('Nothing to copy yet.', true)
+    if (await copyText(cmdMem.text)) say('Copied on your phone.')
     else {
       out.hidden = false
       say('Your phone did not allow the copy. Select the result and choose Copy.', true)
     }
   })
   box.append(el('div', 'note', 'Run a command on this PC'), proj, cmd, rowOf(run, stop, copy), autoLabel, status, out)
+  // what the earlier box already showed (a redraw), or, after a page reload, the newest finished command from the Hub's memory
+  if (cmdMem.text) {
+    out.hidden = false
+    out.textContent = cmdMem.text
+    status.textContent = cmdMem.status
+  } else {
+    api('/api/shell/list', {}).then(async (d) => {
+      const last = (d.jobs || [])[0]
+      if (!last || last.status === 'running' || cmdMem.text || cmdMem.job) return
+      const j = await api('/api/shell/job', { id: last.id, from: 0 })
+      cmdMem.text = '$ ' + last.command + '\n' + (j.text || '(no output)')
+      if (cmdMem.out) {
+        cmdMem.out.hidden = false
+        cmdMem.out.textContent = cmdMem.text
+      }
+      setStatus('Earlier output (exit code ' + j.code + ').')
+    }).catch(() => {})
+  }
+  if (job) {
+    run.disabled = true
+    stop.disabled = false
+    setTimeout(poll, 100)
+  }
   return box
 }
 
