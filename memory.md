@@ -12,6 +12,7 @@ Vibe Hub: a plain Node.js page the owner opens on a phone to control their own l
 - Each command to run goes in its own code block.
 - **Where to edit:** after a long gap in a chat, ASK whether to edit the laptop's vibe-hub folder or the cloud copy (then push); do not assume. When editing on the laptop, the Hub still needs a restart to load new code. Phone sessions on the cloud always push to `main`, and the laptop gets it with Update & restart.
 - **No separate preview Hub (dropped 2026-12-22):** the owner already sees a preview in the app tab, so do not set up `node --watch bin/demo.mjs`. Show screenshots, then push when the owner says yes.
+- **Remote PC button (4th in the bottom bar):** hidden until links.md in the private vault has a link titled "Remote PC"; the address and key live only there, never in this repo. Remote PC itself is the separate RemotePc app.
 - Voice typing: "best site", "bear site" and similar mean **Bazzite** (a Linux system).
 - **Only the `main` branch. Do not create extra branches.** Push straight to `main` (the owner allowed it); run the tests first and say if they could not run. If a tool forces a temporary branch, merge it at once and tell the owner which branch to delete.
 - **At the end of every task, update this file** (state, open items, the date). The owner should never have to ask. Mark facts older than a month "check first".

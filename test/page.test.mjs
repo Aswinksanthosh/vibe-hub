@@ -98,3 +98,14 @@ describe('the page', () => {
     assert.match(csp, /frame-ancestors 'none'/)
   })
 })
+
+describe('the Remote PC button in the bottom bar', () => {
+  test('is one hidden link with no address in the page; the address comes from links.md in the vault', () => {
+    assert.equal((html.match(/id="remotetab"/g) || []).length, 1)
+    assert.match(html, /<a id="remotetab"[^>]*\bhidden\b[^>]*rel="noopener noreferrer"/)
+    assert.doesNotMatch(html.match(/<a id="remotetab"[^>]*>/)[0], /href=/)
+    const ref = readFileSync(join(WEB, 'reference.js'), 'utf8')
+    assert.match(ref, /remote\\s\*pc/i)
+    assert.doesNotMatch(ref + html, /\b100\.\d+\.\d+\.\d+\b|[?&]k=[A-Za-z0-9_-]{16,}/)
+  })
+})

@@ -177,3 +177,19 @@ async function refLoad() {
 }
 
 registerTab('reference', refLoad)
+
+// The 4th button in the bottom bar opens Remote PC. Its address (it holds a key) is never in this repository: it is the link named "Remote PC" in links.md in your private vault.
+async function remoteTab() {
+  const a = $('remotetab')
+  if (!a) return
+  try {
+    const d = await api('/api/reference')
+    const item = (d.links || []).flatMap((c) => c.items).find((i) => /^remote\s*pc$/i.test(i.title))
+    if (!item) return
+    a.href = item.url
+    a.hidden = false
+  } catch {
+    // no vault or no links.md: the button just stays hidden
+  }
+}
+remoteTab()

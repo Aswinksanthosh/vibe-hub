@@ -329,3 +329,8 @@ button.loading::after { content: ''; position: absolute; inset: -2px; border-rad
 .hubtab .trybox .tlkey summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}
 .hubtab .trybox .tlkey dt{margin-top:8px;font-weight:700}
 .hubtab .trybox .tlkey dd{margin:0;color:var(--dim);font-size:.9rem}
+
+.tabs.bottom a.tabbtn{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:.82rem;color:var(--dim);text-decoration:none;border:1px solid transparent;border-radius:var(--rt);padding:6px 2px;min-height:52px}
+.tabs.bottom a.tabbtn[hidden]{display:none}
+.tabs.bottom a.tabbtn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tabs.bottom a.tabbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
