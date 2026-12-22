@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Bazzite: instant replay that runs by itself, also in Gaming Mode. Uses the free app GPU Screen Recorder (Flatpak) as a
+# background service that keeps the last 5 minutes; "linux/replay-save.sh" (the Hub's Save replay button) saves them as one .mp4.
+#   bash linux/replay-service.sh            install and start
+#   bash linux/replay-service.sh --status   is it running, and the last lines it printed
+#   bash linux/replay-service.sh --doctor   print everything needed to see why it does not record (no secrets)
+#   bash linux/replay-service.sh --remove   turn it off (your .mp4 files stay)
+# No password needed. It touches only: ~/.config/systemd/user/vibehub-replay.service, one Flatpak permission (the Videos folder)
+# for GPU Screen Recorder, and the folder ~/Videos/Clips. Install the app first: flatpak install --user -y flathub com.dec05eba.gpu_screen_recorder
+set -euo pipefail
+APP="com.dec05eba.gpu_screen_recorder"
+UD="${UD:-$HOME/.config/systemd/user}"
+OUT="${OUT_DIR:-$HOME/Videos/Clips}"
+SECS=300
+SERVICE_TEXT="[Unit]
+Description=Vibe Hub: instant replay (keeps the last ${SECS} seconds of the screen)
+
+[Service]
+ExecStart=/usr/bin/flatpak run --command=gpu-screen-recorder $APP -w screen -f 60 -a default_output -c mp4 -k h264 -q high -r $SECS -o $OUT
+Restart=on-failure
+RestartSec=20
+
+[Install]
+WantedBy=default.target
+"
+case "${1:-install}" in
+  --status)
+    systemctl --user is-enabled vibehub-replay.service 2>&1 || true
+    systemctl --user is-active vibehub-replay.service 2>&1 || true
+    journalctl --user -u vibehub-replay.service --no-pager -n 8 2>/dev/null | cut -c1-170 || true
+    ;;
+  --doctor)
+    echo "== app"; flatpak info "$APP" 2>&1 | head -3 | cut -c1-120
+    echo "== folder permission"; flatpak override --user --show "$APP" 2>&1 | head -5
+    echo "== service"; systemctl --user is-enabled vibehub-replay.service 2>&1 || true; systemctl --user is-active vibehub-replay.service 2>&1 || true
+    echo "== recorder process"; pgrep -ax gpu-screen-reco 2>&1 | cut -c1-170 | head -3 || echo "not running"
+    echo "== last lines it printed"; journalctl --user -u vibehub-replay.service --no-pager -n 15 2>/dev/null | cut -c1-170
+    echo "== newest replay files"; ls -lt --time-style=+%F_%T "$OUT" 2>/dev/null | head -4 | cut -c1-150
+    echo "== session"; echo "${XDG_CURRENT_DESKTOP:-?} ${XDG_SESSION_TYPE:-?}"
+    ;;
+  --remove)
+    systemctl --user disable --now vibehub-replay.service 2>/dev/null || true
+    rm -f "$UD/vibehub-replay.service"
+    systemctl --user daemon-reload
+    echo "Off. Your .mp4 files stay."
+    ;;
+  install|"")
+    if ! flatpak info "$APP" >/dev/null 2>&1; then
+      echo "GPU Screen Recorder is not installed. Run: flatpak install --user -y flathub $APP" >&2
+      exit 1
+    fi
+    mkdir -p "$OUT" "$UD"
+    flatpak override --user --filesystem=xdg-videos "$APP"
+    printf '%s' "$SERVICE_TEXT" > "$UD/vibehub-replay.service"
+    systemctl --user daemon-reload
+    systemctl --user enable --now vibehub-replay.service
+    echo "On. It keeps the last 5 minutes. Save them with the Hub's Save replay button. Check: bash linux/replay-service.sh --status"
+    ;;
+  *) echo "Unknown option. Use --status, --doctor or --remove." >&2; exit 2 ;;
+esac

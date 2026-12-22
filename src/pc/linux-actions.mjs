@@ -22,10 +22,11 @@ const SINK = '@DEFAULT_AUDIO_SINK@'
 const POWER_DIR = '/sys/class/power_supply'
 const CLIP_SCRIPT = fileURLToPath(new URL('../../linux/save-last-clip.sh', import.meta.url))
 const CLIP_SECONDS = 300
+const REPLAY_SCRIPT = fileURLToPath(new URL('../../linux/replay-save.sh', import.meta.url))
 const APP_LABELS = { Steam: 'steam', 'Big Picture (laptop screen)': 'bigpicture' }
 
 export const NAMES = [
-  'steam_open', 'steam_bigpicture', 'clip_save', 'app', 'lock', 'sleep', 'restart', 'shutdown', 'shutdown_cancel', 'screen_off', 'status', 'update', 'restart_remote',
+  'steam_open', 'steam_bigpicture', 'clip_save', 'replay_save', 'app', 'lock', 'sleep', 'restart', 'shutdown', 'shutdown_cancel', 'screen_off', 'status', 'update', 'restart_remote',
   'timer_set', 'mode_saver', 'mode_balanced', 'mode_gaming', 'volume_set', 'mute_set', 'audio_set', 'limit_set',
   'volume_up', 'volume_down', 'mute', 'media_playpause', 'media_next', 'media_prev',
 ]
@@ -248,6 +249,12 @@ export function createLinuxActions({ run, power, lpc, launch, hostname = osHostn
         // A FIXED script and a FIXED length: nothing from the phone reaches the command.
         const r = await run('bash', [CLIP_SCRIPT, String(CLIP_SECONDS)], 180_000)
         if (!r.ok) throw new Error((r.err || r.out || 'Could not save the clip.').split('\n').pop().slice(0, 200))
+        return (r.out || 'Saved.').split('\n').pop().slice(0, 200)
+      }
+      case 'replay_save': {
+        // A FIXED script: nothing from the phone reaches the command.
+        const r = await run('bash', [REPLAY_SCRIPT], 30_000)
+        if (!r.ok) throw new Error((r.err || r.out || 'Could not save the replay.').split('\n').pop().slice(0, 200))
         return (r.out || 'Saved.').split('\n').pop().slice(0, 200)
       }
       case 'app': {

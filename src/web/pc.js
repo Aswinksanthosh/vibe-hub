@@ -722,6 +722,8 @@ function steamCard(pc, run) {
   steam.append(rowOf(btn('Open Steam', () => confirmBox('Open Steam?', 'Steam opens on this PC.', 'Open', run('steam_open'))), btn('Big Picture', () => confirmBox('Open Steam Big Picture?', 'The full-screen Steam opens on this PC.', 'Open', run('steam_bigpicture')))))
   // Bazzite only: cut the last 5 minutes of the game that is being recorded into one .mp4 (no controller button needed)
   if (pc.os === 'linux') steam.append(rowOf(btn('Save last 5 minutes', () => confirmBox('Save the last 5 minutes??', 'The last 5 minutes of the game become one .mp4 file in the Clips folder. It takes a few seconds.', 'Save', run('clip_save')), false, undefined, 'go')))
+  // Bazzite only: the instant-replay service (linux/replay-service.sh) saves its last 5 minutes
+  if (pc.os === 'linux') steam.append(rowOf(btn('Save instant replay', () => confirmBox('Save the instant replay?', 'The last 5 minutes become one .mp4 in Videos/Clips. Needs the instant replay service to be on.', 'Save', run('replay_save')), false, undefined, 'go')))
   return steam
 }
 

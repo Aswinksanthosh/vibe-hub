@@ -89,3 +89,5 @@ The owner vibe-codes from a phone and wants short answers, few tokens, and quest
 - Guards: never while real Gaming Mode runs; paused 10 min after Gaming Mode is started by hand; at most 2 switches per hub run; stops itself after the first failure (shown in the card); turning the switch off and on clears the stop.
 - The status line now says "A desktop is open, started by the login screen" instead of wrongly saying Gaming Mode runs.
 - Untested on a real Bazzite/NVIDIA laptop.
+
+- Instant replay (Bazzite, 2026-12-22, untested on the real laptop): `linux/replay-service.sh` (install/--status/--doctor/--remove) keeps the last 5 minutes with GPU Screen Recorder as a user service; the 'Save instant replay' button runs `linux/replay-save.sh` (fixed script, SIGUSR1 to the recorder).

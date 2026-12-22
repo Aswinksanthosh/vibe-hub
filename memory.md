@@ -1,6 +1,6 @@
 # memory.md
 
-Read this first in a new chat. Last updated 2026-12-20. It is short on purpose (keep it to one screen; long history stays in the other files and is read only when needed): this repository is **public**, so no personal details are kept here.
+Read this first in a new chat. Last updated 2026-12-22. It is short on purpose (keep it to one screen; long history stays in the other files and is read only when needed): this repository is **public**, so no personal details are kept here.
 
 ## What this project is
 Vibe Hub: a plain Node.js page the owner opens on a phone to control their own laptops over Tailscale (projects board, Away tab, power, Remote PC, updates, boot menu). No npm packages.
@@ -24,6 +24,8 @@ Vibe Hub: a plain Node.js page the owner opens on a phone to control their own l
 - UI (2026-12-20): ONE bottom bar Code | PC | Board | Away | Settings (the top menu is gone); Remote PC has no bottom Power card (the top power icon does it) and RemotePc folds Theme and Phones together. The Console is now a fold at the bottom of Settings. Still to do: rare Remote PC cards folded.
 - Board (2026-12-20): only To do and Repos to try; intro/recommendation removed.
 - Folders (2026-12-21): Vibe Edit now lives in the `vibe-editing` repo and folder (old `vibe-edit` repo is gone); the Hub maps both folder names to the Vibe Edit program. Every repo is `main` only.
+
+- Instant replay (2026-12-22): new `linux/replay-service.sh` + 'Save instant replay' button, built for Gaming Mode, NOT yet tried on the laptop (check first: the owner must run it and report `--doctor`).
 
 ## Where to read next
 - `AGENTS.md` (the rules for every AI tool), then `context.md` (decisions and state), then `docs/HUB-NOTES.md` (feature notes) and `README.md`.
