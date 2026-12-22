@@ -31,8 +31,20 @@ test('an HDMI port that is connected writes the TV settings', { skip }, () => {
   const r = w.run()
   assert.equal(r.status, 0)
   assert.match(w.out(), /^DRI_PRIME=1$/m)
-  assert.match(w.out(), /^OUTPUT_CONNECTOR=HDMI-A-1,eDP-1,\*$/m)
+  assert.match(w.out(), /^OUTPUT_CONNECTOR=HDMI-A-3,eDP-1,\*$/m)
   assert.match(r.stdout, /TV/)
+})
+
+test('the connector name is the one that is connected, not a fixed one (the TV can be on HDMI-A-1 or HDMI-A-2)', { skip }, () => {
+  const a = world({ ports: { 'card1-HDMI-A-1': 'disconnected', 'card1-HDMI-A-2': 'connected', 'card1-eDP-1': 'connected' } })
+  a.run()
+  assert.match(a.out(), /^OUTPUT_CONNECTOR=HDMI-A-2,eDP-1,\*$/m)
+  const b = world({ ports: { 'card0-HDMI-A-3': 'connected', 'card1-HDMI-A-1': 'connected' } })
+  b.run()
+  assert.match(b.out(), /^OUTPUT_CONNECTOR=HDMI-A-3,HDMI-A-1,eDP-1,\*$/m)
+  const c = world({ ports: { 'card0-HDMI-A-3': 'connected', 'card1-HDMI-A-3': 'connected' } })
+  c.run()
+  assert.match(c.out(), /^OUTPUT_CONNECTOR=HDMI-A-3,eDP-1,\*$/m)
 })
 
 test('no HDMI cable writes nothing: Gaming Mode on the laptop screen', { skip }, () => {
