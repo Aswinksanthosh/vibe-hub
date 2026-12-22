@@ -150,12 +150,16 @@ test('clip_save runs the fixed script with a fixed 300 seconds and nothing from 
   assert.equal(typeof msg, 'string')
 })
 
-test('replay_save runs the fixed replay script with no argument from the phone', async () => {
+test('replay_save only accepts the fixed lengths and never passes other text on', async () => {
   const { a, calls } = make()
   assert.ok(NAMES.includes('replay_save'))
-  const msg = await a.run('replay_save', '1; rm -rf /')
-  const c = calls.find((x) => x[0] === 'bash' && /replay-save\.sh$/.test(x[1]))
-  assert.ok(c, 'the replay script was run')
-  assert.equal(c.length, 2)
-  assert.equal(typeof msg, 'string')
+  await assert.rejects(a.run('replay_save', '1; rm -rf /'), /30 seconds/)
+  assert.equal(calls.some((x) => /replay-save\.sh$/.test(x[1] || '')), false)
+  for (const s of ['30', '60', '300']) {
+    const msg = await a.run('replay_save', s)
+    const c = calls.filter((x) => x[0] === 'bash' && /replay-save\.sh$/.test(x[1])).pop()
+    assert.equal(c[2], s)
+    assert.equal(c.length, 3)
+    assert.equal(typeof msg, 'string')
+  }
 })

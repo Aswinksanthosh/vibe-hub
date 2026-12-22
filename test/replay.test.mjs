@@ -31,6 +31,19 @@ test('replay-save: signals the recorder by its fixed name and reports the new fi
   assert.equal(readFileSync(join(w.d, 'pkill-args'), 'utf8').trim(), '-USR1 -x gpu-screen-reco')
 })
 
+test('replay-save: 30 and 60 seconds use their own signals, other lengths are refused', { skip }, () => {
+  for (const [secs, sig] of [['30', '-36'], ['60', '-37']]) {
+    const w = world()
+    const r = spawnSync('bash', [save, secs], { env: w.env, encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    assert.equal(readFileSync(join(w.d, 'pkill-args'), 'utf8').trim(), sig + ' -x gpu-screen-reco')
+  }
+  const w = world()
+  const r = spawnSync('bash', [save, '45; rm -rf /'], { env: w.env, encoding: 'utf8' })
+  assert.equal(r.status, 2)
+  assert.equal(existsSync(join(w.d, 'pkill-args')), false)
+})
+
 test('replay-save: says plainly when the service is not running and sends no signal', { skip }, () => {
   const w = world({ running: false })
   const r = spawnSync('bash', [save], { env: w.env, encoding: 'utf8' })

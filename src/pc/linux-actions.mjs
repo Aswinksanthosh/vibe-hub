@@ -22,6 +22,7 @@ const SINK = '@DEFAULT_AUDIO_SINK@'
 const POWER_DIR = '/sys/class/power_supply'
 const CLIP_SCRIPT = fileURLToPath(new URL('../../linux/save-last-clip.sh', import.meta.url))
 const CLIP_SECONDS = 300
+const REPLAY_LENGTHS = ['30', '60', '300']
 const REPLAY_SCRIPT = fileURLToPath(new URL('../../linux/replay-save.sh', import.meta.url))
 const APP_LABELS = { Steam: 'steam', 'Big Picture (laptop screen)': 'bigpicture' }
 
@@ -252,8 +253,10 @@ export function createLinuxActions({ run, power, lpc, launch, hostname = osHostn
         return (r.out || 'Saved.').split('\n').pop().slice(0, 200)
       }
       case 'replay_save': {
-        // A FIXED script: nothing from the phone reaches the command.
-        const r = await run('bash', [REPLAY_SCRIPT], 30_000)
+        // A FIXED script; the length must be one of the fixed values, nothing else from the phone reaches the command.
+        const secs = String(arg ?? '300')
+        if (!REPLAY_LENGTHS.includes(secs)) throw new Error('Choose 30 seconds, 60 seconds or 5 minutes.')
+        const r = await run('bash', [REPLAY_SCRIPT, secs], 30_000)
         if (!r.ok) throw new Error((r.err || r.out || 'Could not save the replay.').split('\n').pop().slice(0, 200))
         return (r.out || 'Saved.').split('\n').pop().slice(0, 200)
       }
