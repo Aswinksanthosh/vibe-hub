@@ -79,7 +79,7 @@ function refRepos(box, cats) {
   pick('')
 }
 
-// the pages this Hub serves from your vault: they are links now, not big cards
+// the Diary App and PR Plan (served by this Hub from your vault) are links now, not big cards; the Projects board stays a card in Code > Services
 function hubLinks() {
   const k = encodeURIComponent(key)
   return {
@@ -87,7 +87,6 @@ function hubLinks() {
     items: [
       { title: 'Diary App', url: `/diary/?k=${k}`, note: 'Your diary, straight from the vault. Nothing is copied or sent anywhere.' },
       { title: 'PR Plan', url: `/prplan/?k=${k}`, note: 'Your PR pathway notes, from the vault.' },
-      { title: 'Projects board', url: `/board/?k=${k}`, note: 'Status, what was done lately, what is next. Built fresh when you open it.' },
     ],
   }
 }

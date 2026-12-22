@@ -179,4 +179,5 @@ $('ssel').addEventListener('click', () => {
   $('ssel').textContent = all ? 'Select all' : 'Select none'
 })
 registerTab('services', sLoad)
-
+// the Projects board button opens the board served by this hub at /board/ (the key goes in once, then a cookie keeps it)
+if ($('bdlink')) $('bdlink').href = `/board/?k=${encodeURIComponent(key)}`
