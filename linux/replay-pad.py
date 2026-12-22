@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""Bazzite: save the instant replay with a controller button chord, also in Gaming Mode. Plain Python 3, no packages.
+
+  Hold Select + Right stick click (R3) for 1 second  -> save the last 60 seconds
+  Hold Select + Left stick click (L3) for 1 second   -> save the last 5 minutes
+  Press the keyboard key F6 / F7 / F8 (bind L5 to F6 in Steam Input) -> save the last 5 min / 60 s / 30 s
+
+It reads the controller straight from /dev/input (your user needs the 'input' group) and calls linux/replay-save.sh with a
+FIXED length (60 or 300). Nothing else is run, nothing comes from outside.
+  python3 linux/replay-pad.py          run (this is what the user service does)
+  python3 linux/replay-pad.py --test   print every button press, to see which buttons your controller sends
+"""
+import os, re, select, struct, subprocess, sys, threading, time
+
+EV_KEY = 1
+BTN_SELECT, BTN_THUMBL, BTN_THUMBR = 314, 317, 318
+ACTIONS = {BTN_THUMBR: '60', BTN_THUMBL: '300'}   # buttons held together with Select
+KEYS = {64: '300', 65: '60', 66: '30'}              # KEY_F6, KEY_F7, KEY_F8 (one press). Only 30, 60 and 300 can ever be asked for.
+HOLD = 1.0        # seconds the two buttons must be held together
+COOLDOWN = 8.0    # seconds before another chord save is accepted
+KEY_COOLDOWN = 3.0  # seconds before another key press is accepted
+FMT = 'llHHi'     # struct input_event on 64-bit Linux
+SIZE = struct.calcsize(FMT)
+HERE = os.path.dirname(os.path.abspath(__file__))
+SAVE = os.path.join(HERE, 'replay-save.sh')
+SOUNDS = ['/usr/share/sounds/freedesktop/stereo/camera-shutter.oga', '/usr/share/sounds/freedesktop/stereo/message.oga']
+
+
+class Chord:
+    """Pure logic (tested without a controller): Select + R3/L3 held together for HOLD seconds fires once."""
+
+    def __init__(self):
+        self.down, self.fired, self.last = {}, set(), -COOLDOWN
+
+    def event(self, code, value, now):
+        if value == 1:
+            self.down[code] = now
+        elif value == 0:
+            self.down.pop(code, None)
+            self.fired.discard(code)
+
+    def key(self, code, now):
+        """A single key press (F6/F7/F8): returns the length, unless a save was accepted a moment ago."""
+        secs = KEYS.get(code)
+        if secs and now - self.last >= KEY_COOLDOWN:
+            self.last = now
+            return secs
+        return None
+
+    def tick(self, now):
+        if BTN_SELECT not in self.down:
+            return None
+        for btn, secs in ACTIONS.items():
+            if btn in self.down and btn not in self.fired and now - max(self.down[BTN_SELECT], self.down[btn]) >= HOLD \
+                    and now - self.last >= COOLDOWN:
+                self.fired.add(btn)
+                self.last = now
+                return secs
+        return None
+
+
+def gamepads(path='/proc/bus/input/devices'):
+    """Event files of every joystick/gamepad (the real controller, Steam's virtual one) and keyboard (Steam's virtual keyboard)."""
+    out = []
+    try:
+        blocks = open(path, encoding='utf-8', errors='replace').read().split('\n\n')
+    except OSError:
+        return out
+    for b in blocks:
+        h = re.search(r'^H: Handlers=(.*)$', b, re.M)
+        if h and re.search(r'\b(js\d+|kbd)\b', h.group(1)):
+            m = re.search(r'\bevent(\d+)\b', h.group(1))
+            if m:
+                out.append('/dev/input/event' + m.group(1))
+    return out
+
+
+def sound():
+    for f in SOUNDS:
+        if os.path.exists(f):
+            for player in ('pw-play', 'paplay'):
+                try:
+                    subprocess.Popen([player, f], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    return
+                except OSError:
+                    continue
+
+
+def save(secs):
+    def work():
+        sound()
+        try:
+            r = subprocess.run(['bash', SAVE, secs], capture_output=True, text=True, timeout=40)
+            print((r.stdout or r.stderr).strip().split('\n')[-1][:200] or 'done', flush=True)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            print('save failed:', e, flush=True)
+    threading.Thread(target=work, daemon=True).start()
+
+
+def main(test=False):
+    chord, fds, nextscan = Chord(), {}, 0.0
+    while True:
+        now = time.monotonic()
+        if now >= nextscan:
+            nextscan = now + 5
+            for p in gamepads():
+                if p not in fds:
+                    try:
+                        fds[p] = os.open(p, os.O_RDONLY | os.O_NONBLOCK)
+                        print('listening to', p, flush=True)
+                    except OSError as e:
+                        print('cannot open', p, '-', e.strerror, '(is your user in the input group?)', flush=True)
+                        nextscan = now + 30
+        if not fds:
+            time.sleep(1)
+            continue
+        ready, _, _ = select.select(list(fds.values()), [], [], 0.1)
+        for fd in ready:
+            try:
+                data = os.read(fd, SIZE * 32)
+            except OSError:
+                for p, v in list(fds.items()):
+                    if v == fd:
+                        os.close(fd)
+                        del fds[p]
+                continue
+            for i in range(0, len(data) - SIZE + 1, SIZE):
+                _s, _u, typ, code, val = struct.unpack(FMT, data[i:i + SIZE])
+                if typ == EV_KEY:
+                    if test and val == 1:
+                        print('button pressed: code', code, flush=True)
+                    chord.event(code, val, time.monotonic())
+                    if val == 1 and code in KEYS:
+                        secs = chord.key(code, time.monotonic())
+                        if secs and test:
+                            print('(key would save the last', secs, 'seconds)', flush=True)
+                        elif secs:
+                            print('key pressed: saving the last', secs, 'seconds', flush=True)
+                            save(secs)
+        secs = chord.tick(time.monotonic())
+        if secs and not test:
+            print('chord held: saving the last', secs, 'seconds', flush=True)
+            save(secs)
+        elif secs and test:
+            print('(chord would save the last', secs, 'seconds)', flush=True)
+
+
+if __name__ == '__main__':
+    try:
+        main(test='--test' in sys.argv)
+    except KeyboardInterrupt:
+        pass

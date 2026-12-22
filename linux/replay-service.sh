@@ -5,9 +5,10 @@
 #   bash linux/replay-service.sh --status   is it running, and the last lines it printed
 #   bash linux/replay-service.sh --doctor   print everything needed to see why it does not record (no secrets)
 #   bash linux/replay-service.sh --remove   turn it off (your .mp4 files stay)
-# No password needed. It touches only: ~/.config/systemd/user/vibehub-replay.service, one Flatpak permission (the Videos folder)
+# No password needed. It touches only: ~/.config/systemd/user/vibehub-replay.service and vibehub-replay-pad.service (the controller shortcut, see replay-pad.py), one Flatpak permission (the Videos folder)
 # for GPU Screen Recorder, and the folder ~/Videos/Clips. Install the app first: flatpak install --user -y flathub com.dec05eba.gpu_screen_recorder
 set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP="com.dec05eba.gpu_screen_recorder"
 UD="${UD:-$HOME/.config/systemd/user}"
 OUT="${OUT_DIR:-$HOME/Videos/Clips}"
@@ -23,24 +24,38 @@ RestartSec=20
 [Install]
 WantedBy=default.target
 "
+PAD_TEXT="[Unit]
+Description=Vibe Hub: controller shortcut for the instant replay (hold Select + R3 or L3)
+
+[Service]
+ExecStart=/usr/bin/python3 $HERE/replay-pad.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target
+"
 case "${1:-install}" in
   --status)
     systemctl --user is-enabled vibehub-replay.service 2>&1 || true
-    systemctl --user is-active vibehub-replay.service 2>&1 || true
-    journalctl --user -u vibehub-replay.service --no-pager -n 8 2>/dev/null | cut -c1-170 || true
+    systemctl --user is-active vibehub-replay.service vibehub-replay-pad.service 2>&1 || true
+    journalctl --user -u vibehub-replay.service -u vibehub-replay-pad.service --no-pager -n 8 2>/dev/null | cut -c1-170 || true
     ;;
   --doctor)
     echo "== app"; flatpak info "$APP" 2>&1 | head -3 | cut -c1-120
     echo "== folder permission"; flatpak override --user --show "$APP" 2>&1 | head -5
     echo "== service"; systemctl --user is-enabled vibehub-replay.service 2>&1 || true; systemctl --user is-active vibehub-replay.service 2>&1 || true
+    echo "== controller shortcut"; systemctl --user is-active vibehub-replay-pad.service 2>&1 || true
+    journalctl --user -u vibehub-replay-pad.service --no-pager -n 6 2>/dev/null | cut -c1-170
+    echo "input group: $(id -nG | tr ' ' '\n' | grep -x input || echo NO)"
     echo "== recorder process"; pgrep -ax gpu-screen-reco 2>&1 | cut -c1-170 | head -3 || echo "not running"
     echo "== last lines it printed"; journalctl --user -u vibehub-replay.service --no-pager -n 15 2>/dev/null | cut -c1-170
     echo "== newest replay files"; ls -lt --time-style=+%F_%T "$OUT" 2>/dev/null | head -4 | cut -c1-150
     echo "== session"; echo "${XDG_CURRENT_DESKTOP:-?} ${XDG_SESSION_TYPE:-?}"
     ;;
   --remove)
-    systemctl --user disable --now vibehub-replay.service 2>/dev/null || true
-    rm -f "$UD/vibehub-replay.service"
+    systemctl --user disable --now vibehub-replay.service vibehub-replay-pad.service 2>/dev/null || true
+    rm -f "$UD/vibehub-replay.service" "$UD/vibehub-replay-pad.service"
     systemctl --user daemon-reload
     echo "Off. Your .mp4 files stay."
     ;;
@@ -53,7 +68,9 @@ case "${1:-install}" in
     flatpak override --user --filesystem=xdg-videos "$APP"
     printf '%s' "$SERVICE_TEXT" > "$UD/vibehub-replay.service"
     systemctl --user daemon-reload
-    systemctl --user enable --now vibehub-replay.service
+    printf '%s' "$PAD_TEXT" > "$UD/vibehub-replay-pad.service"
+    systemctl --user daemon-reload
+    systemctl --user enable --now vibehub-replay.service vibehub-replay-pad.service
     echo "On. It keeps the last 5 minutes. Save them with the Hub's Save replay button. Check: bash linux/replay-service.sh --status"
     ;;
   *) echo "Unknown option. Use --status, --doctor or --remove." >&2; exit 2 ;;
