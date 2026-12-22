@@ -40,11 +40,11 @@ c.event(m.BTN_SELECT, 1, 13.0); c.event(m.BTN_THUMBR, 1, 13.0); print(c.tick(14.
   assert.equal(out, 'None\nNone\n60\nNone')
 })
 
-test('replay-pad: finds joystick and keyboard event files, and only asks for fixed lengths', { skip: !havePython }, () => {
+test('replay-pad: finds joysticks and the Steam virtual keyboard (not the real keyboard or the power buttons), and only asks for fixed lengths', { skip: !havePython }, () => {
   const d = mkdtempSync(join(tmpdir(), 'pad-'))
   const f = join(d, 'devices')
-  writeFileSync(f, 'N: Name="Keyboard"\nH: Handlers=sysrq kbd event3 leds\n\nN: Name="Pad"\nH: Handlers=event7 js0\n\nN: Name="Virtual"\nH: Handlers=js1 event9\n')
-  assert.equal(py(`print(' '.join(m.gamepads(${JSON.stringify(f)})))`), '/dev/input/event3 /dev/input/event7 /dev/input/event9')
+  writeFileSync(f, 'N: Name="AT keyboard"\nH: Handlers=sysrq kbd event3 leds\n\nN: Name="Sleep Button"\nH: Handlers=kbd event1\n\nN: Name="Pad"\nH: Handlers=event7 js0\n\nN: Name="Virtual"\nH: Handlers=js1 event9\n\nN: Name="Valve Software Steam Controller"\nH: Handlers=sysrq kbd mouse3 event22\n')
+  assert.equal(py(`print(' '.join(m.gamepads(${JSON.stringify(f)})))`), '/dev/input/event7 /dev/input/event9 /dev/input/event22')
   assert.equal(py('print(sorted(set(m.ACTIONS.values()) | set(m.KEYS.values())))'), "['30', '300', '60', '600']")
 })
 

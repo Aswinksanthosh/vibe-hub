@@ -71,7 +71,11 @@ def gamepads(path='/proc/bus/input/devices'):
         return out
     for b in blocks:
         h = re.search(r'^H: Handlers=(.*)$', b, re.M)
-        if h and re.search(r'\b(js\d+|kbd)\b', h.group(1)):
+        n = re.search(r'^N: Name="(.*)"', b, re.M)
+        name = n.group(1) if n else ''
+        # every joystick, and only the keyboards that belong to a controller (Steam's virtual keyboard): never the real keyboard,
+        # the power/sleep buttons, the speaker or the laptop's hotkey devices
+        if h and (re.search(r'\bjs\d+\b', h.group(1)) or (re.search(r'\bkbd\b', h.group(1)) and re.search(r'steam|valve|x-?box|gamepad|controller', name, re.I))):
             m = re.search(r'\bevent(\d+)\b', h.group(1))
             if m:
                 out.append('/dev/input/event' + m.group(1))
@@ -103,7 +107,7 @@ def save(secs):
 
 
 def main(test=False):
-    chord, fds, nextscan = Chord(), {}, 0.0
+    chord, fds, nextscan, refused = Chord(), {}, 0.0, set()
     while True:
         now = time.monotonic()
         if now >= nextscan:
@@ -112,10 +116,12 @@ def main(test=False):
                 if p not in fds:
                     try:
                         fds[p] = os.open(p, os.O_RDONLY | os.O_NONBLOCK)
+                        refused.discard(p)
                         print('listening to', p, flush=True)
                     except OSError as e:
-                        print('cannot open', p, '-', e.strerror, '(run linux/replay-pad-access.sh once in Konsole)', flush=True)
-                        nextscan = now + 30
+                        if p not in refused:  # said once, not every 5 seconds
+                            refused.add(p)
+                            print('cannot open', p, '-', e.strerror, '(run linux/replay-pad-access.sh once in Konsole)', flush=True)
         if not fds:
             time.sleep(1)
             continue

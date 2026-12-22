@@ -49,7 +49,7 @@ case "${1:-install}" in
     echo "== folder permission"; flatpak override --user --show "$APP" 2>&1 | head -5
     echo "== service"; systemctl --user is-enabled vibehub-replay.service 2>&1 || true; systemctl --user is-active vibehub-replay.service 2>&1 || true
     echo "== controller shortcut"; systemctl --user is-active vibehub-replay-pad.service 2>&1 || true
-    journalctl --user -u vibehub-replay-pad.service --no-pager -n 6 2>/dev/null | cut -c1-170
+    journalctl --user -u vibehub-replay-pad.service --no-pager -n 40 2>/dev/null | grep -v "Permission denied" | tail -6 | cut -c1-170
     echo "linger (starts at boot): $(loginctl show-user "$USER" -p Linger 2>/dev/null || echo unknown)"; echo "input group: $(id -nG | tr ' ' '\n' | grep -x input || echo NO)"
     echo "== recorder process"; pgrep -ax gpu-screen-reco 2>&1 | cut -c1-170 | head -3 || echo "not running"
     echo "== last lines it printed"; journalctl --user -u vibehub-replay.service --no-pager -n 15 2>/dev/null | cut -c1-170
