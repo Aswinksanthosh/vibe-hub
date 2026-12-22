@@ -10,6 +10,7 @@ Vibe Hub: a plain Node.js page the owner opens on a phone to control their own l
 - Put what must be read after a 👉. Say what a feature is first, then when it is needed.
 - After any change to a page, route, upload, login, stored data or published content, end the reply with a 🚨 section in plain words: real problems and fixes, or "Checked: nothing risky found (this is not a guarantee)", plus what could not be checked.
 - Each command to run goes in its own code block.
+- **Where to edit:** after a long gap in a chat, ASK whether to edit the laptop's vibe-hub folder or the cloud copy (then push); do not assume. When editing on the laptop, the Hub still needs a restart to load new code. Phone sessions on the cloud always push to `main`, and the laptop gets it with Update & restart.
 - Voice typing: "best site", "bear site" and similar mean **Bazzite** (a Linux system).
 - **Only the `main` branch. Do not create extra branches.** Push straight to `main` (the owner allowed it); run the tests first and say if they could not run. If a tool forces a temporary branch, merge it at once and tell the owner which branch to delete.
 - **At the end of every task, update this file** (state, open items, the date). The owner should never have to ask. Mark facts older than a month "check first".
