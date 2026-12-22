@@ -40,6 +40,7 @@ const FILES = {
   '/home.js': ['home.js', 'text/javascript; charset=utf-8'],
   '/record.js': ['record.js', 'text/javascript; charset=utf-8'],
   '/reference.js': ['reference.js', 'text/javascript; charset=utf-8'],
+  '/trylist.js': ['trylist.js', 'text/javascript; charset=utf-8'],
   '/header.js': ['header.js', 'text/javascript; charset=utf-8'],
   '/gate.js': ['gate.js', 'text/javascript; charset=utf-8'],
   '/pc-common.js': ['pc-common.js', 'text/javascript; charset=utf-8'],
@@ -90,7 +91,7 @@ function readBody(req, limit = MAX_BODY) {
 }
 
 /** `selfDir`: the folder this program runs from. Pulling it restarts the program (the launcher starts it again). */
-export function createHub({ config, auth, editAuth = null, pc = null, pairing = null, links = null, saveSettings = () => {}, services = null, shell = null, referenceCommit = undefined, adminCall = null, boot = null, power = null, lpc = null, gaming = null, away = null, updateAll = null, serviceOf = () => null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
+export function createHub({ config, auth, editAuth = null, pc = null, pairing = null, links = null, trylist = null, saveSettings = () => {}, services = null, shell = null, referenceCommit = undefined, adminCall = null, boot = null, power = null, lpc = null, gaming = null, away = null, updateAll = null, serviceOf = () => null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
   const busy = new Set()
   const files = Object.fromEntries(Object.entries(FILES).map(([p, [f, type]]) => [p, { body: readFileSync(join(WEB, f)), type }]))
   const known = () => findProjects(config.root, config.hide)
@@ -324,6 +325,13 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
           return send(res, r.error ? 400 : 200, r)
         }
         return send(res, 404, { error: 'Not found.' })
+      }
+      if (url.pathname === '/api/trylist' || url.pathname === '/api/trylist/mark') {
+        // Reference > Try: a fixed list of repos to try (src/trylist.mjs). The phone can only read it and set a mark from a fixed list on an id from it.
+        if (!trylist) return send(res, 404, { error: 'Not available.' })
+        if (url.pathname === '/api/trylist') return send(res, 200, trylist.state())
+        const r = trylist.mark(body.id, body.mark)
+        return send(res, r.error ? 400 : 200, r)
       }
       if (url.pathname === '/api/reference' || url.pathname === '/api/reference/delete-task') {
         // the Reference tab: links, five tasks and repos from the vault's Markdown files (src/reference.mjs). Read only, except removing one task.

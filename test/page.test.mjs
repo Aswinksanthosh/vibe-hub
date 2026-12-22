@@ -60,7 +60,7 @@ describe('the page', () => {
     const subs = {
       code: ['console', 'projects', 'services', 'setup'],
       gaming: ['record', 'power', 'away', 'nvidia', 'startup'],
-      reference: ['links', 'tasks', 'repos'],
+      reference: ['links', 'tasks', 'repos', 'try'],
     }
     for (const [tab, list] of Object.entries(subs)) {
       for (const sub of list) {
@@ -72,7 +72,7 @@ describe('the page', () => {
     assert.match(html, /id="sub-console"/)
     for (const s of ['projects', 'services']) assert.match(html, new RegExp(`id="sub-${s}"`))
     // every id the page's scripts use still exists once
-    for (const id of ['recbox', 'hpower', 'hgame', 'hstart', 'hme', 'hdev', 'hprog', 'bootcard', 'acontrols', 'agpubtn', 'reflinks', 'reftasks', 'refrepos']) {
+    for (const id of ['recbox', 'hpower', 'hgame', 'hstart', 'hme', 'hdev', 'hprog', 'bootcard', 'acontrols', 'agpubtn', 'reflinks', 'reftasks', 'refrepos', 'trybox']) {
       assert.equal(html.split(`id="${id}"`).length - 1, 1, `${id} appears once`)
     }
   })

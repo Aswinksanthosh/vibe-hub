@@ -1,5 +1,7 @@
 # Repos to try later
 
+**The researched version is the Hub's Reference > Try page** (data: `src/trylist-data.json`). All 22 repos below were downloaded and read on 2026-12-22 (README, licence, scripts, hooks); nothing was run. The page adds search, filters, your own To try / Tried / Skip marks, a risk tag and a copy button. This file stays as the quick list; when they disagree, the page is right.
+
 Saved from a YouTube video about better web design with Claude Code (16 Dec). The notes come from a summary of that video. **Nobody has opened or tested these repos yet (unverified)**, so read each README before installing anything. Most need Claude Code, which needs a paid Claude plan. Run them in Desktop mode, not Gaming Mode.
 
 ## Start here (web design)
@@ -22,12 +24,12 @@ Install one, then prompt Claude as usual. Output looks designed instead of templ
 
 ## 3. Copy and components
 - **Awesome DESIGN.md**: a library of design systems from famous sites, written as instructions. Pick a style, Claude builds in it. https://github.com/VoltAgent/awesome-design-md
-- **React Bits**: 200+ animated React parts (text effects, backgrounds, cards). https://github.com/DavidHDev/react-bits
+- **React Bits**: 220+ animated React parts (text effects, backgrounds, cards). Licence is MIT + Commons Clause: fine inside an app or site, not for selling the parts themselves. https://github.com/DavidHDev/react-bits
 - **Site Clone**: point Claude at a site you like and it recreates the design. Fine for learning; copying a brand for commercial use is risky. https://github.com/cth9191/site-clone
 
 ## 4. Motion and 3D (demos, skip unless needed)
 - **Oil Motion**: smooth page animation. https://github.com/oil-oil/oil-motion
-- **Animate**: adds animation to existing pages. https://github.com/cth9191/animate
+- **Animate**: makes short animated videos entirely in code and renders them to MP4 (so it overlaps with Remotion; needs Playwright and Chromium). https://github.com/cth9191/animate
 - **AnyMachine**: interactive machine / 3D-style web experiences. https://github.com/apekshik/anymachine
 - **Blender to Web**: put a Blender 3D model on a website. https://github.com/cth9191/blender-to-web
 - **Blueprint**: sketch a floor plan, get a 3D house. https://github.com/Nyxera0x/blueprint
@@ -36,17 +38,17 @@ Install one, then prompt Claude as usual. Output looks designed instead of templ
 - Official: https://remotion.dev/templates (Hello World, React Three Fiber, React Router, Next.js editor). Resources page: https://www.remotion.dev/docs/resources
 - https://github.com/remotion-dev/template-three (official 3D starter), https://github.com/remotion-dev/template-react-router (official, with Lambda).
 - https://github.com/Takamasa045/remotion-studio-monorepo (MIT, templates only, unofficial).
-- https://github.com/reactvideoeditor/remotion-templates (copy-paste components), SwiftClip (30 copy-paste compositions), Onda (70 components, 18 transitions).
+- https://github.com/reactvideoeditor/remotion-templates (81 copy-paste components; README says MIT but there is no licence file), https://github.com/zz41354899/SwiftClip (30 copy-paste compositions). Onda (70 components, 18 transitions) was not found on GitHub and is not checked.
 - The paid "Editor Starter" has its own licence: not needed.
 
 ## 6. Motion graphics tools besides Remotion (read licences: Remotion is source-available, free for small teams)
-- https://github.com/motion-canvas/motion-canvas (TypeScript, live preview), https://github.com/redotvideo/revideo (fork of it, renders parameterised videos; has anonymous render counting, switch it off).
+- https://github.com/motion-canvas/motion-canvas (TypeScript, live preview), https://github.com/redotvideo/revideo (renders videos from code; counts renders with PostHog, switch it off with DISABLE_TELEMETRY=true).
 - https://github.com/heygen-com/hyperframes (HTML video, Apache 2.0). Already used in the vibe-edit graphics folder.
 
 ## 7. More Claude skills for web and motion (found by search, unchecked)
 - https://github.com/freshtechbro/claudedesignskills (27 plugins: Three.js, GSAP, React Three Fiber, Framer Motion).
-- GSAP's official skills for Claude Code (timelines, easing) and Impeccable (design polish, already in section 1).
-- https://github.com/HermeticOrmus/LibreUIUX-Claude-Code (152 agents, 74 skills: big, costs many tokens per chat).
+- GSAP's official skills for Claude Code (timelines, easing; not opened) and Impeccable (design polish, already in section 1).
+- https://github.com/HermeticOrmus/LibreUIUX-Claude-Code (152 agents, 74 skills, 3 hooks: about 5,000 tokens in every chat if all are installed).
 - Directory: https://vibehackers.io/claude-code/category/frontend-design (star counts looked wrong).
 - Rule: install one at a time, copy only the skill folder, read it first.
 

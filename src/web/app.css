@@ -295,3 +295,37 @@ button.loading::after { content: ''; position: absolute; inset: -2px; border-rad
 .hubtab .refbox .tasktext{flex:1 1 auto;min-width:0;font-weight:400}
 .hubtab .refbox .taskdel{flex:0 0 auto;min-width:44px;min-height:44px;padding:6px 12px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--dim);font-size:1.3rem;line-height:1}
 .hubtab .refbox .taskdel.sure{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 22%,transparent);color:var(--text);font-size:.95rem;font-weight:700}
+
+/* Reference > Try: the repos-to-try cards */
+.hubtab .trybox .tlsearch{width:100%;box-sizing:border-box;min-height:48px;margin:6px 0 4px;padding:8px 12px;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:12px}
+.hubtab .trybox .tlpick{display:flex;gap:8px;margin:6px 0}
+.hubtab .trybox .tlselect{flex:1 1 0;min-width:0;min-height:48px;padding:6px 10px;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:12px}
+.hubtab .trybox .tllist h3{margin:18px 0 8px;font-size:1rem}
+.hubtab .trybox .tlcard{margin:0 0 12px;padding:12px 12px 12px 14px;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--line);border-radius:14px}
+.hubtab .trybox .tlcard.risk-low{border-left-color:var(--ok)}
+.hubtab .trybox .tlcard.risk-medium{border-left-color:var(--warn)}
+.hubtab .trybox .tlcard.risk-high{border-left-color:var(--bad)}
+.hubtab .trybox .tlcard.skipped{opacity:.55}
+.hubtab .trybox .tlcard h4{margin:0 0 6px;font-size:1.05rem;overflow-wrap:anywhere}
+.hubtab .trybox .tlcard h4 a{color:var(--a);text-decoration:none}
+.hubtab .trybox .tltags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.hubtab .trybox .tltag{padding:1px 8px;border-radius:99px;border:1px solid var(--line);font-size:.78rem;color:var(--dim)}
+.hubtab .trybox .tlrisk{font-weight:700;color:var(--text)}
+.hubtab .trybox .tlrisk.risk-low{border-color:var(--ok)}
+.hubtab .trybox .tlrisk.risk-medium{border-color:var(--warn)}
+.hubtab .trybox .tlrisk.risk-high{border-color:var(--bad)}
+.hubtab .trybox .tlflag{border-style:dashed}
+.hubtab .trybox .tlwhat{margin:8px 0 6px}
+.hubtab .trybox .tlwatch{margin:0 0 10px;color:var(--dim)}
+.hubtab .trybox .tlwatch strong{color:var(--text)}
+.hubtab .trybox .tlrow{display:flex;flex-wrap:wrap;gap:8px}
+.hubtab .trybox .tlrow button{min-height:44px;padding:8px 14px}
+.hubtab .trybox .tlcopy{border-color:var(--a)}
+.hubtab .trybox .tlmark[aria-pressed="true"]{border-color:var(--a);box-shadow:inset 0 -3px 0 var(--a);font-weight:700}
+.hubtab .trybox .tlnote{margin-top:6px;font-size:.85rem;color:var(--dim);overflow-wrap:anywhere}
+.hubtab .trybox .tlshare{width:100%;box-sizing:border-box;font:inherit;font-size:.85rem;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px}
+
+.hubtab .trybox .tlkey{margin:6px 0 8px;padding:6px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.hubtab .trybox .tlkey summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}
+.hubtab .trybox .tlkey dt{margin-top:8px;font-weight:700}
+.hubtab .trybox .tlkey dd{margin:0;color:var(--dim);font-size:.9rem}

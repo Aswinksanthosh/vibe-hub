@@ -22,6 +22,7 @@ import { createUpdateAll } from '../src/updateall.mjs'
 import { createShell } from '../src/shell.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import { createLinks } from '../src/links.mjs'
+import { createTrylist } from '../src/trylist.mjs'
 import { createPc } from '../src/pc/module.mjs'
 import { dataPaths as pcDataPaths } from '../src/pc/paths.mjs'
 
@@ -66,6 +67,7 @@ const updateAll = createUpdateAll({ names, pull: (n) => pull(config.root, n), se
 const pcPaths = pcDataPaths()
 const pc = config.pc ? createPc({ auth, log: (m) => log(`${m}\n`), exit: (c) => process.exit(c), version: JSON.parse(readFileSync(join(selfDir, 'package.json'), 'utf8')).version, appDir: existsSync(pcPaths.app) ? pcPaths.app : '' }) : null
 const links = createLinks({ file: paths.links })
+const trylist = createTrylist({ file: paths.tryMarks })
 const editAuth = createAuth({ file: join(homedir(), '.vibeedit', 'phones.json') }) // Vibe Edit's paired phones (same laptop)
 const saveSettings = (patch) => saveConfig(paths.config, { ...loadConfig(paths.config), ...patch })
 const pairing = (label) => {
@@ -75,7 +77,7 @@ const pairing = (label) => {
   const url = phoneUrl(listAddresses(networkInterfaces()), config.port, key, config.allow)
   return { url, svg: qrToSvg(url) }
 }
-const server = createHub({ config, auth, editAuth, pc, pairing, links, saveSettings, services, shell, adminCall, away, boot, power, lpc, gaming, updateAll, serviceOf, log, selfDir })
+const server = createHub({ config, auth, editAuth, pc, pairing, links, trylist, saveSettings, services, shell, adminCall, away, boot, power, lpc, gaming, updateAll, serviceOf, log, selfDir })
 server.on('error', (err) => {
   if (err.code === 'EADDRINUSE') process.exit(0)
   log(`server error: ${err.message}\n`)

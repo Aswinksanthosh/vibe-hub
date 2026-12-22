@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { createAuth } from '../src/auth.mjs'
 import { normalizeConfig } from '../src/config.mjs'
 import { createLinks } from '../src/links.mjs'
+import { createTrylist } from '../src/trylist.mjs'
 import { createPin } from '../src/pc/pin.mjs'
 import { createPcApi } from '../src/pc/server.mjs'
 import { createSettings } from '../src/pc/settings.mjs'
@@ -73,5 +74,5 @@ writeFileSync(join(vault, 'projects.md'), `# projects (pretend)
 - Try the playbook with a tiny trial project.
 `)
 const config = normalizeConfig({ root, allow: ['loopback'], name: process.argv[4] || 'ROG', theme: process.argv[3] || 'auto', vaultDir: vault })
-const server = createHub({ config, auth, pc, services, links: createLinks({ file: join(dir, 'links.json') }), saveSettings: (p) => Object.assign(config, p), editAuth: createAuth({ file: join(dir, 'edit.json') }), pairing: () => ({ url: 'http://100.0.0.1/?k=demo', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#000"/></svg>' }) })
+const server = createHub({ config, auth, pc, services, links: createLinks({ file: join(dir, 'links.json') }), trylist: createTrylist({ file: join(dir, 'try-marks.json') }), saveSettings: (p) => Object.assign(config, p), editAuth: createAuth({ file: join(dir, 'edit.json') }), pairing: () => ({ url: 'http://100.0.0.1/?k=demo', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#000"/></svg>' }) })
 server.listen(port, '127.0.0.1', () => console.log(`Demo running. Open: http://127.0.0.1:${port}/?k=${key}`))
