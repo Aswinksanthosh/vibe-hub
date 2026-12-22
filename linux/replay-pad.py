@@ -114,7 +114,7 @@ def main(test=False):
                         fds[p] = os.open(p, os.O_RDONLY | os.O_NONBLOCK)
                         print('listening to', p, flush=True)
                     except OSError as e:
-                        print('cannot open', p, '-', e.strerror, '(is your user in the input group?)', flush=True)
+                        print('cannot open', p, '-', e.strerror, '(run linux/replay-pad-access.sh once in Konsole)', flush=True)
                         nextscan = now + 30
         if not fds:
             time.sleep(1)
