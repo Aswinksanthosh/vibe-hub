@@ -32,6 +32,24 @@ Install one, then prompt Claude as usual. Output looks designed instead of templ
 - **Blender to Web**: put a Blender 3D model on a website. https://github.com/cth9191/blender-to-web
 - **Blueprint**: sketch a floor plan, get a 3D house. https://github.com/Nyxera0x/blueprint
 
+## 5. Remotion templates (found 2026-12-22 by web search, repos not opened: check licence and activity first)
+- Official: https://remotion.dev/templates (Hello World, React Three Fiber, React Router, Next.js editor). Resources page: https://www.remotion.dev/docs/resources
+- https://github.com/remotion-dev/template-three (official 3D starter), https://github.com/remotion-dev/template-react-router (official, with Lambda).
+- https://github.com/Takamasa045/remotion-studio-monorepo (MIT, templates only, unofficial).
+- https://github.com/reactvideoeditor/remotion-templates (copy-paste components), SwiftClip (30 copy-paste compositions), Onda (70 components, 18 transitions).
+- The paid "Editor Starter" has its own licence: not needed.
+
+## 6. Motion graphics tools besides Remotion (read licences: Remotion is source-available, free for small teams)
+- https://github.com/motion-canvas/motion-canvas (TypeScript, live preview), https://github.com/redotvideo/revideo (fork of it, renders parameterised videos; has anonymous render counting, switch it off).
+- https://github.com/heygen-com/hyperframes (HTML video, Apache 2.0). Already used in the vibe-edit graphics folder.
+
+## 7. More Claude skills for web and motion (found by search, unchecked)
+- https://github.com/freshtechbro/claudedesignskills (27 plugins: Three.js, GSAP, React Three Fiber, Framer Motion).
+- GSAP's official skills for Claude Code (timelines, easing) and Impeccable (design polish, already in section 1).
+- https://github.com/HermeticOrmus/LibreUIUX-Claude-Code (152 agents, 74 skills: big, costs many tokens per chat).
+- Directory: https://vibehackers.io/claude-code/category/frontend-design (star counts looked wrong).
+- Rule: install one at a time, copy only the skill folder, read it first.
+
 ## About the video
 Sponsored by SerpApi. Site Clone, Animate and Blender to Web share one author, who likely made the video, and the description links to a paid course. Treat the picks as suggestions, not proof.
 
