@@ -31,6 +31,7 @@
   </div>
   <div class="subrow" data-for="gaming" hidden>
     <button type="button" role="tab" data-gate="record" data-sub="gaming/record" aria-selected="false">Record</button>
+    <button type="button" role="tab" data-gate="pc" data-sub="gaming/controls" aria-selected="false">Controls</button>
     <button type="button" role="tab" data-sub="gaming/power" aria-selected="false">Power</button>
     <button type="button" role="tab" data-gate="away" data-sub="gaming/away" aria-selected="false">Away</button>
     <button type="button" role="tab" data-sub="gaming/nvidia" aria-selected="false">Nvidia</button>
@@ -173,6 +174,10 @@
 <div class="view" data-view="gaming/record" hidden>
 <div id="recbox"></div>
 </div>
+<div class="view" data-view="gaming/controls" hidden>
+<p id="ctlnote" class="hint small-hint" aria-live="polite"></p>
+<div id="ctlbox"></div>
+</div>
 <div class="view" data-view="gaming/power" hidden>
   <details class="fold" id="hgame" hidden>
     <summary>Bazzite: Gaming Mode (Steam big screen)</summary>
@@ -300,6 +305,7 @@
 <script src="header.js"></script>
 <script src="home.js"></script>
 <script src="record.js"></script>
+<script src="controls.js"></script>
 <script src="reference.js"></script>
 <script src="trylist.js"></script>
 <script src="services.js"></script>

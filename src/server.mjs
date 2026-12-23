@@ -39,6 +39,7 @@ const FILES = {
   '/everything.js': ['everything.js', 'text/javascript; charset=utf-8'],
   '/home.js': ['home.js', 'text/javascript; charset=utf-8'],
   '/record.js': ['record.js', 'text/javascript; charset=utf-8'],
+  '/controls.js': ['controls.js', 'text/javascript; charset=utf-8'],
   '/reference.js': ['reference.js', 'text/javascript; charset=utf-8'],
   '/trylist.js': ['trylist.js', 'text/javascript; charset=utf-8'],
   '/header.js': ['header.js', 'text/javascript; charset=utf-8'],

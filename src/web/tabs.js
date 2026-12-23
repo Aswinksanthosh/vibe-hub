@@ -1,11 +1,11 @@
 'use strict'
 // Two levels of menu. The bottom bar (always visible) has three tabs: Code, Gaming, Reference. Each tab has its own row of small tabs at the top of the page.
 //   Code:      Console | Projects | Services | Setup (the things used rarely)
-//   Gaming:    Record | Power | Away | Nvidia | Start-up
+//   Gaming:    Record | Controls | Power | Away | Nvidia | Start-up
 //   Reference: Links | Tasks | Repos | Try
 // Every block of the page carries data-view="tab/sub" and is shown only for that view. A page's loader runs the first time a view that needs it opens.
 // Old names still work for showTab: code, projects, services, console, settings, away, record, home ("pc" no longer exists: it opens Projects).
-const TABS = { code: ['console', 'projects', 'services', 'setup'], gaming: ['record', 'power', 'away', 'nvidia', 'startup'], reference: ['links', 'tasks', 'repos', 'try'] }
+const TABS = { code: ['console', 'projects', 'services', 'setup'], gaming: ['record', 'controls', 'power', 'away', 'nvidia', 'startup'], reference: ['links', 'tasks', 'repos', 'try'] }
 // which loaders (registerTab names) a view needs; they run once
 const LOADS = {
   'code/console': ['console'],
@@ -13,6 +13,7 @@ const LOADS = {
   'code/services': ['services'],
   'code/setup': ['settings'],
   'gaming/record': ['record'],
+  'gaming/controls': ['controls'],
   'gaming/power': ['settings'],
   'gaming/away': ['away'],
   'gaming/nvidia': ['away'],
