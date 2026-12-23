@@ -6,6 +6,7 @@ Read this first in a new chat. Last updated 2026-12-22. It is short on purpose (
 Vibe Hub: a plain Node.js page the owner opens on a phone to control their own laptops over Tailscale (projects board, Record tab, Away tab, power, Remote PC, updates, boot menu). No npm packages.
 
 ## How the owner wants to be helped
+- **Bazzite: Gaming Mode ALWAYS, only the screen output switches (TV or laptop). Never suggest the desktop. Read the "Gaming Mode stays" note below before answering anything about screens.**
 - The owner is a beginner and wants to spend as few AI tokens as possible: ask short questions before building anything big, then answer directly. Be friendly and brief.
 - Put what must be read after a 👉. Say what a feature is first, then when it is needed.
 - After any change to a page, route, upload, login, stored data or published content, end the reply with a 🚨 section in plain words: real problems and fixes, or "Checked: nothing risky found (this is not a guarantee)", plus what could not be checked.
