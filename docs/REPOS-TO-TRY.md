@@ -2,7 +2,7 @@
 
 <!-- Generated from src/trylist-data.json by `node bin/repos-md.mjs`. Edit the JSON, not this file. -->
 
-**31 repos, website design first.** Each was downloaded and read by hand on 2026-12-22 (README, licence, scripts, hooks). **Nothing was run or installed.** Each repo was downloaded and its README, licence, scripts and hooks were read. Nothing was run or installed. Last update = date of the newest commit. Tokens = a rough guess (4 characters per token) of what the install command adds to EVERY chat.
+**34 repos, website design first.** Each was downloaded and read by hand on 2026-12-22 (README, licence, scripts, hooks). **Nothing was run or installed.** Each repo was downloaded and its README, licence, scripts and hooks were read. Nothing was run or installed. Last update = date of the newest commit. Tokens = a rough guess (4 characters per token) of what the install command adds to EVERY chat.
 
 The same list, with search, filters and your own To try / Tried / Skip marks, is the Vibe Hub page **Reference > Try**.
 
@@ -409,6 +409,40 @@ A desktop app that runs many coding agents at once (Claude, Codex, Gemini) in se
 **Watch:** Many agents at once burn your usage fast. Skip until you have a real need.
 
 No install command: open the link and follow its README.
+
+### [RTK (Rust Token Killer)](https://github.com/rtk-ai/rtk)
+
+🟡 Medium risk · 0 tokens in every chat · Apache-2.0 · updated 2026-12-17
+
+Tags: Auto-runs
+
+A small program that shortens long command output (git, tests, builds) before Claude reads it, so you spend fewer tokens. Works in Claude Code through a hook. Has a Windows installer.
+
+**Watch:** Setup adds a hook to Claude Code settings: run rtk init -g --agent claude after install, and rtk gain must show a savings page (another project is also named rtk). Only shell commands are shortened, not file reads. The 60-90% saving is the makers' claim. Telemetry is off unless you say yes. Skip its curl-pipe-to-shell installer: use winget.
+
+Install (copy): `winget install rtk-ai.rtk`
+
+### [Context Mode](https://github.com/mksglu/context-mode)
+
+🟡 Medium risk · about 800 tokens in every chat · Elastic License 2.0 (source-available) · updated 2026-12-22
+
+Tags: Auto-runs, Licence catch
+
+A free local plugin that keeps big tool output (long pages, logs, search results) out of Claude's memory window and searches it on demand. Claims 98% less context used.
+
+**Watch:** Adds hooks and its own search tools, so it costs some tokens in every chat (my 800 is a guess, not counted). Needs Node 24.15+ and Git for Windows. Elastic licence: free to use, not open source. Zero telemetry per its README. A separate paid Gateway service exists: ignore it. Use this OR RTK, not both.
+
+Install (copy): `claude plugin marketplace add mksglu/context-mode`
+
+### [claude-usage](https://github.com/phuryn/claude-usage)
+
+🟢 Low risk · 0 tokens in every chat · MIT · updated 2026-12-01
+
+A local dashboard that reads Claude Code's own log files and shows tokens, models, sessions and projects, so you can see where your tokens actually go.
+
+**Watch:** It does not save tokens by itself, it only shows you. Python standard library only, no packages. Keep the dashboard on your own computer (127.0.0.1). The VS Code extension version sends one anonymous event with an opt-out: use the plain Python version.
+
+Install (copy): `git clone https://github.com/phuryn/claude-usage`
 
 ## Adding a repo
 

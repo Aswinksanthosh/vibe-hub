@@ -14,7 +14,7 @@ const DAY = 86_400_000
 test('the list: every entry is complete and uses only values the page knows', () => {
   const catIds = new Set(cat.cats.map((c) => c.id))
   const seen = new Set()
-  assert.ok(cat.items.length >= 30)
+  assert.ok(cat.items.length >= 34)
   assert.equal(cat.items[0].cat, 'design', 'website design repos come first')
   for (const it of cat.items) {
     assert.match(it.id, /^[a-z0-9-]+$/, it.id)
