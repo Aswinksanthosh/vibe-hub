@@ -32,17 +32,31 @@ export function recordState(text, running, now = Date.now()) {
   if (!m || !running) return { on: false, since: 0 }
   return { on: true, since: Math.max(0, Math.floor(now / 1000) - Number(m[1])) }
 }
+// The video settings of the normal recording (~/.config/vibehub/record.env, written by linux/record-settings.sh). Every value is checked.
+export const RECORD_CHOICES = { res: ['screen', '1080', '720'], fps: ['30', '60'], limit: ['1800', '3600', '7200', '14400'], quality: ['medium', 'high', 'very_high'], sound: ['game', 'none'] }
+export function recordSettings(text) {
+  const get = (k) => new RegExp(`^${k}=(\\S+)$`, 'm').exec(String(text || ''))?.[1]
+  const pick = (v, list, d) => (list.includes(v) ? v : d)
+  return {
+    res: pick(get('REC_RES'), RECORD_CHOICES.res, 'screen'),
+    fps: pick(get('REC_FPS'), RECORD_CHOICES.fps, '30'),
+    limit: pick(get('REC_LIMIT'), RECORD_CHOICES.limit, '7200'),
+    quality: pick(get('REC_Q'), RECORD_CHOICES.quality, 'high'),
+    sound: pick(get('REC_SOUND'), RECORD_CHOICES.sound, 'game'),
+  }
+}
 export function replaySecs(text) {
   const m = /^REPLAY_SECS=(\d+)$/m.exec(String(text || ''))
   return m && (m[1] === '300' || m[1] === '600') ? Number(m[1]) : 300
 }
 const PAD_SCRIPT = fileURLToPath(new URL('../../linux/replay-pad.py', import.meta.url))
 const REPLAY_SCRIPT = fileURLToPath(new URL('../../linux/replay-save.sh', import.meta.url))
+const RECORD_SETTINGS_SCRIPT = fileURLToPath(new URL('../../linux/record-settings.sh', import.meta.url))
 const RECORD_SCRIPT = fileURLToPath(new URL('../../linux/record-run.sh', import.meta.url))
 const APP_LABELS = { Steam: 'steam', 'Big Picture (laptop screen)': 'bigpicture' }
 
 export const NAMES = [
-  'steam_open', 'steam_bigpicture', 'clip_save', 'replay_save', 'record_start', 'record_stop', 'replay_length', 'replay_power', 'replay_pad_test', 'app', 'lock', 'sleep', 'restart', 'shutdown', 'shutdown_cancel', 'screen_off', 'status', 'update', 'restart_remote',
+  'steam_open', 'steam_bigpicture', 'clip_save', 'replay_save', 'record_start', 'record_stop', 'record_settings', 'replay_length', 'replay_power', 'replay_pad_test', 'app', 'lock', 'sleep', 'restart', 'shutdown', 'shutdown_cancel', 'screen_off', 'status', 'update', 'restart_remote',
   'timer_set', 'mode_saver', 'mode_balanced', 'mode_gaming', 'volume_set', 'mute_set', 'audio_set', 'limit_set',
   'volume_up', 'volume_down', 'mute', 'media_playpause', 'media_next', 'media_prev',
 ]
@@ -171,7 +185,7 @@ export function createLinuxActions({ run, power, lpc, launch, hostname = osHostn
       apps: Object.keys(APP_LABELS).filter((label) => (l?.apps ?? []).some((a) => a.id === APP_LABELS[label])),
       // Is the instant-replay recorder (linux/replay-service.sh) running right now? A fixed program name, nothing from the phone.
       // A normal recording (linux/record-run.sh) leaves a small marker file while it runs; the replay is only 'on' when the recorder runs and no normal recording does.
-      record: recordState(sys.read(join(home, '.config', 'vibehub', 'recording')), !!rec?.ok),
+      record: { ...recordState(sys.read(join(home, '.config', 'vibehub', 'recording')), !!rec?.ok), settings: recordSettings(sys.read(join(home, '.config', 'vibehub', 'record.env'))) },
       replay: { on: !!rec?.ok && !sys.read(join(home, '.config', 'vibehub', 'recording')), secs: replaySecs(sys.read(join(home, '.config', 'vibehub', 'replay.env'))), last: newestClip(clips?.ok ? clips.out : '') },
       steam: { user: steamUser(), playing: null, id: '', avatar: false, accounts: [] },
     }
@@ -295,6 +309,15 @@ export function createLinuxActions({ run, power, lpc, launch, hostname = osHostn
         const r = await run('bash', [RECORD_SCRIPT, action === 'record_start' ? 'start' : 'stop'], 60_000)
         if (!r.ok) throw new Error((r.err || r.out || 'Could not change the recording.').split('\n').pop().slice(0, 200))
         return (r.out || 'Done.').split('\n').pop().slice(0, 200)
+      }
+      case 'record_settings': {
+        // Five words from fixed lists ("1080,30,7200,high,game"); each is checked here and again in the script. Nothing else reaches the command.
+        const [res, fps, limit, quality, sound] = String(arg ?? '').split(',')
+        const C = RECORD_CHOICES
+        if (!C.res.includes(res) || !C.fps.includes(fps) || !C.limit.includes(limit) || !C.quality.includes(quality) || !C.sound.includes(sound)) throw new Error('One of the video settings is not allowed.')
+        const r = await run('bash', [RECORD_SETTINGS_SCRIPT, res, fps, limit, quality, sound], 10_000)
+        if (!r.ok) throw new Error((r.err || r.out || 'Could not save the video settings.').split('\n').pop().slice(0, 200))
+        return (r.out || 'Saved.').split('\n').pop().slice(0, 200)
       }
       case 'replay_pad_test': {
         // A 20-second check of the controller shortcut: lists the devices it listens to and every button pressed meanwhile.

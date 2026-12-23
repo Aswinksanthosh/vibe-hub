@@ -12,6 +12,8 @@ let recOn = false
 let recVid = null // the normal-recording button
 let recVidOn = false
 let recVidNote = null
+let recSet = null // the video settings dropdowns, by name
+let recSetOn = false
 
 // Calls go through the PC controls' own helper (pc-common.js), so the PC PIN session (if a PIN is set) is sent too.
 function recCall(path, body) {
@@ -56,14 +58,41 @@ function recClock(secs) {
   return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0')
 }
 
+const REC_CHOICES = {
+  res: ['Resolution', [['screen', 'Screen size'], ['1080', '1080p'], ['720', '720p']]],
+  fps: ['Frames per second', [['30', '30 fps'], ['60', '60 fps']]],
+  limit: ['Length limit', [['1800', '30 minutes'], ['3600', '1 hour'], ['7200', '2 hours'], ['14400', '4 hours']]],
+  quality: ['Quality', [['medium', 'Smaller files'], ['high', 'Balanced'], ['very_high', 'Best']]],
+  sound: ['Sound', [['game', 'Game sound'], ['none', 'No sound']]],
+}
+
+function recLimitText(secs) {
+  const c = REC_CHOICES.limit[1].find((x) => x[0] === String(secs))
+  return c ? c[1] : '2 hours'
+}
+
+function recPaintSettings(v) {
+  if (!recSet || !v || !v.settings) return
+  for (const k of Object.keys(recSet)) {
+    if (document.activeElement !== recSet[k]) recSet[k].value = v.settings[k]
+    recSet[k].disabled = recVidOn
+  }
+}
+
+function recSaveSettings() {
+  const v = ['res', 'fps', 'limit', 'quality', 'sound'].map((k) => recSet[k].value).join(',')
+  recSave('record_settings', v)
+}
+
 function recPaintVideo(v) {
   if (!recVid) return
+  recPaintSettings(v)
   recVidOn = !!(v && v.on)
   recVid.textContent = recVidOn ? 'Stop and save the recording' : 'Start a normal recording'
   recVid.classList.toggle('off', recVidOn)
   recVidNote.textContent = recVidOn
-    ? 'Recording for ' + recClock(v.since) + '. It stops by itself after 2 hours. The instant replay is paused and comes back when you stop.'
-    : 'For videos longer than 10 minutes: one .mp4 in Videos/Clips, 30 frames a second. The instant replay pauses while it records.'
+    ? 'Recording for ' + recClock(v.since) + '. It stops by itself after ' + recLimitText(v.settings && v.settings.limit) + '. The instant replay is paused and comes back when you stop.'
+    : 'For videos longer than 10 minutes: one .mp4 in Videos/Clips, with the video settings below. The instant replay pauses while it records.'
   if (recPower) recPower.disabled = recVidOn
   document.querySelectorAll('.recbtns:not(.reclen) button').forEach((b) => { b.disabled = recVidOn || (b.id === 'recbig' && recSecs < 600) })
 }
@@ -177,11 +206,29 @@ function recBuild() {
   recVid.type = 'button'
   recVidNote = recEl('p', 'hint small-hint', '')
   recVid.addEventListener('click', () => recSave(recVidOn ? 'record_stop' : 'record_start'))
+  const vs = recEl('details', 'fold')
+  vs.append(recEl('summary', '', 'Video settings (normal recording)'))
+  recSet = {}
+  for (const [k, [label, opts]] of Object.entries(REC_CHOICES)) {
+    const lab = recEl('label', 'reckeys', label)
+    const sel = recEl('select')
+    sel.setAttribute('aria-label', label)
+    for (const [value, text] of opts) {
+      const o = recEl('option', '', text)
+      o.value = value
+      sel.append(o)
+    }
+    sel.addEventListener('change', recSaveSettings)
+    recSet[k] = sel
+    lab.append(sel)
+    vs.append(lab)
+  }
+  vs.append(recEl('p', 'hint small-hint', 'Saved in: Videos/Clips (fixed). The settings count for the next recording and are locked while one runs. 60 fps and Best quality make much bigger files.'))
   recPower = recEl('button', 'primary recpower', 'Turn on the recorder')
   recPower.type = 'button'
   recPower.addEventListener('click', () => recSave('replay_power', recOn ? 'off' : 'on'))
   recPaint(null)
-  box.append(recPill, recVid, recVidNote, recPower, row, recMsg, lenHead, recLen, keys, chk, old)
+  box.append(recPill, recVid, recVidNote, vs, recPower, row, recMsg, lenHead, recLen, keys, chk, old)
 }
 
 window.REC = {

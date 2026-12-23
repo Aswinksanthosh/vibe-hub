@@ -50,3 +50,28 @@ test('replay-save refuses while a normal recording runs', { skip }, () => {
   assert.equal(r.status, 1)
   assert.match(r.stderr, /normal recording is running/)
 })
+
+test('record-settings: writes the file for good words and refuses anything else', { skip }, () => {
+  const set = join(here, '..', 'linux', 'record-settings.sh')
+  const dir = mkdtempSync(join(tmpdir(), 'rec-'))
+  const env = { ...process.env, CONF_DIR: dir }
+  const ok = spawnSync('bash', [set, '1080', '60', '3600', 'medium', 'none'], { encoding: 'utf8', env })
+  assert.equal(ok.status, 0, ok.stderr)
+  assert.equal(readFileSync(join(dir, 'record.env'), 'utf8'), 'REC_RES=1080\nREC_FPS=60\nREC_LIMIT=3600\nREC_Q=medium\nREC_SOUND=none\n')
+  for (const bad of [['4k', '60', '3600', 'medium', 'none'], ['1080', '60', '3600', 'medium', 'none; reboot'], ['1080', '60', '3600', 'ultra', 'none'], []]) {
+    assert.equal(spawnSync('bash', [set, ...bad], { encoding: 'utf8', env }).status, 2)
+  }
+})
+
+test('record-run start builds the recorder options from the saved settings', { skip }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'rec-'))
+  writeFileSync(join(dir, 'record.env'), 'REC_RES=720\nREC_FPS=60\nREC_LIMIT=1800\nREC_Q=very_high\nREC_SOUND=none\n')
+  const log = join(dir, 'calls.log')
+  const fake = join(dir, 'fake.sh')
+  writeFileSync(fake, `#!/usr/bin/env bash\necho "$*" >> ${log}\nexit 1\n`, { mode: 0o755 })
+  const env = { ...process.env, CONF_DIR: dir, OUT_DIR: dir, PGREP: fake, PKILL: fake, SYSTEMCTL: fake, SYSTEMD_RUN: fake }
+  spawnSync('bash', [script, 'start'], { encoding: 'utf8', env })
+  const calls = readFileSync(log, 'utf8')
+  assert.match(calls, /-w screen -f 60 -c mp4 -k h264 -q very_high -s 1280x720 -o /)
+  assert.doesNotMatch(calls, /default_output/)
+})

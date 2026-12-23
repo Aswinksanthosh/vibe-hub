@@ -247,3 +247,21 @@ test('recordState: a normal recording counts only while the recorder runs, and s
   assert.deepEqual(recordState(null, true, now), { on: false, since: 0 })
   assert.deepEqual(recordState('rm -rf /', true, now), { on: false, since: 0 })
 })
+
+test('record_settings accepts only five words from fixed lists and runs the fixed script', async () => {
+  const { a, calls } = make()
+  assert.ok(NAMES.includes('record_settings'))
+  for (const bad of ['', '1080,30,7200,high', '4k,30,7200,high,game', '1080,30,7200,high,game; rm -rf /', '1080,144,7200,high,game', '1080,30,99,high,game', '1080,30,7200,ultra,game', '1080,30,7200,high,mic'])
+    await assert.rejects(a.run('record_settings', bad), /not allowed/, bad)
+  assert.equal(calls.some((x) => /record-settings\.sh$/.test(x[1] || '')), false)
+  await a.run('record_settings', '720,60,1800,very_high,none')
+  const c = calls.filter((x) => x[0] === 'bash' && /record-settings\.sh$/.test(x[1])).pop()
+  assert.deepEqual(c.slice(2), ['720', '60', '1800', 'very_high', 'none'])
+})
+
+test('recordSettings reads the saved file and falls back to the defaults for anything else', async () => {
+  const { recordSettings } = await import('../src/pc/linux-actions.mjs')
+  assert.deepEqual(recordSettings('REC_RES=1080\nREC_FPS=60\nREC_LIMIT=3600\nREC_Q=medium\nREC_SOUND=none\n'), { res: '1080', fps: '60', limit: '3600', quality: 'medium', sound: 'none' })
+  assert.deepEqual(recordSettings('REC_RES=8k\nREC_FPS=$(reboot)\n'), { res: 'screen', fps: '30', limit: '7200', quality: 'high', sound: 'game' })
+  assert.deepEqual(recordSettings(null), { res: 'screen', fps: '30', limit: '7200', quality: 'high', sound: 'game' })
+})
