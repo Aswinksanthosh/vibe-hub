@@ -26,16 +26,23 @@ const REPLAY_LENGTHS = ['30', '60', '300', '600']
 const REPLAY_LEN_SCRIPT = fileURLToPath(new URL('../../linux/replay-length.sh', import.meta.url))
 
 // REPLAY_SECS from ~/.config/vibehub/replay.env (written by linux/replay-length.sh): 300 or 600, else 300.
+// The marker written by linux/record-run.sh: "<start epoch> <1 if the replay was on>". Only counts while the recorder really runs.
+export function recordState(text, running, now = Date.now()) {
+  const m = /^(\d{9,11}) [01]$/m.exec(String(text || ''))
+  if (!m || !running) return { on: false, since: 0 }
+  return { on: true, since: Math.max(0, Math.floor(now / 1000) - Number(m[1])) }
+}
 export function replaySecs(text) {
   const m = /^REPLAY_SECS=(\d+)$/m.exec(String(text || ''))
   return m && (m[1] === '300' || m[1] === '600') ? Number(m[1]) : 300
 }
 const PAD_SCRIPT = fileURLToPath(new URL('../../linux/replay-pad.py', import.meta.url))
 const REPLAY_SCRIPT = fileURLToPath(new URL('../../linux/replay-save.sh', import.meta.url))
+const RECORD_SCRIPT = fileURLToPath(new URL('../../linux/record-run.sh', import.meta.url))
 const APP_LABELS = { Steam: 'steam', 'Big Picture (laptop screen)': 'bigpicture' }
 
 export const NAMES = [
-  'steam_open', 'steam_bigpicture', 'clip_save', 'replay_save', 'replay_length', 'replay_power', 'replay_pad_test', 'app', 'lock', 'sleep', 'restart', 'shutdown', 'shutdown_cancel', 'screen_off', 'status', 'update', 'restart_remote',
+  'steam_open', 'steam_bigpicture', 'clip_save', 'replay_save', 'record_start', 'record_stop', 'replay_length', 'replay_power', 'replay_pad_test', 'app', 'lock', 'sleep', 'restart', 'shutdown', 'shutdown_cancel', 'screen_off', 'status', 'update', 'restart_remote',
   'timer_set', 'mode_saver', 'mode_balanced', 'mode_gaming', 'volume_set', 'mute_set', 'audio_set', 'limit_set',
   'volume_up', 'volume_down', 'mute', 'media_playpause', 'media_next', 'media_prev',
 ]
@@ -163,7 +170,9 @@ export function createLinuxActions({ run, power, lpc, launch, hostname = osHostn
       charge: pw?.limit?.available ? { percent: pw.limit.percent, choices: pw.limit.choices, setup: pw.limit.setup } : null,
       apps: Object.keys(APP_LABELS).filter((label) => (l?.apps ?? []).some((a) => a.id === APP_LABELS[label])),
       // Is the instant-replay recorder (linux/replay-service.sh) running right now? A fixed program name, nothing from the phone.
-      replay: { on: !!rec?.ok, secs: replaySecs(sys.read(join(home, '.config', 'vibehub', 'replay.env'))), last: newestClip(clips?.ok ? clips.out : '') },
+      // A normal recording (linux/record-run.sh) leaves a small marker file while it runs; the replay is only 'on' when the recorder runs and no normal recording does.
+      record: recordState(sys.read(join(home, '.config', 'vibehub', 'recording')), !!rec?.ok),
+      replay: { on: !!rec?.ok && !sys.read(join(home, '.config', 'vibehub', 'recording')), secs: replaySecs(sys.read(join(home, '.config', 'vibehub', 'replay.env'))), last: newestClip(clips?.ok ? clips.out : '') },
       steam: { user: steamUser(), playing: null, id: '', avatar: false, accounts: [] },
     }
   }
@@ -279,6 +288,13 @@ export function createLinuxActions({ run, power, lpc, launch, hostname = osHostn
         const r = await run('bash', [REPLAY_SCRIPT, secs], 30_000)
         if (!r.ok) throw new Error((r.err || r.out || 'Could not save the replay.').split('\n').pop().slice(0, 200))
         return (r.out || 'Saved.').split('\n').pop().slice(0, 200)
+      }
+      case 'record_start':
+      case 'record_stop': {
+        // A FIXED script and one of two fixed words: nothing from the phone reaches the command.
+        const r = await run('bash', [RECORD_SCRIPT, action === 'record_start' ? 'start' : 'stop'], 60_000)
+        if (!r.ok) throw new Error((r.err || r.out || 'Could not change the recording.').split('\n').pop().slice(0, 200))
+        return (r.out || 'Done.').split('\n').pop().slice(0, 200)
       }
       case 'replay_pad_test': {
         // A 20-second check of the controller shortcut: lists the devices it listens to and every button pressed meanwhile.

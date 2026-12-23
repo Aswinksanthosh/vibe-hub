@@ -229,3 +229,21 @@ test('replay_pad_test runs only the fixed listener script for 20 seconds and ret
   assert.deepEqual([c[0], c[2], c[3], c[4]], ['python3', '--test', '--seconds', '20'])
   assert.match(c[1], /linux\/replay-pad\.py$/)
 })
+
+test('record_start and record_stop run the fixed script with one fixed word and nothing else', async () => {
+  const { a, calls } = make()
+  assert.ok(NAMES.includes('record_start') && NAMES.includes('record_stop'))
+  await a.run('record_start', '30; rm -rf /')
+  await a.run('record_stop', 'anything')
+  const c = calls.filter((x) => x[0] === 'bash' && /record-run\.sh$/.test(x[1]))
+  assert.deepEqual(c.map((x) => x.slice(2)), [['start'], ['stop']])
+})
+
+test('recordState: a normal recording counts only while the recorder runs, and says for how long', async () => {
+  const { recordState } = await import('../src/pc/linux-actions.mjs')
+  const now = 1_700_000_100 * 1000
+  assert.deepEqual(recordState('1700000000 1\n', true, now), { on: true, since: 100 })
+  assert.deepEqual(recordState('1700000000 0', false, now), { on: false, since: 0 })
+  assert.deepEqual(recordState(null, true, now), { on: false, since: 0 })
+  assert.deepEqual(recordState('rm -rf /', true, now), { on: false, since: 0 })
+})

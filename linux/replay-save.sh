@@ -14,6 +14,10 @@ case "${1:-600}" in
   600) SIG="-USR1" ;;
   *) echo "Only 30, 60, 300 or 600 seconds can be saved." >&2; exit 2 ;;
 esac
+if [ -f "${CONF_DIR:-$HOME/.config/vibehub}/recording" ]; then
+  echo "A normal recording is running. Stop it first (it is already saving everything)." >&2
+  exit 1
+fi
 PROC="gpu-screen-reco"   # the program's name as Linux shows it (cut to 15 letters)
 if ! "$PGREP" -x "$PROC" >/dev/null 2>&1; then
   echo "Instant replay is not running. Turn it on once: bash linux/replay-service.sh" >&2

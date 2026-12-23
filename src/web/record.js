@@ -9,6 +9,9 @@ let recLen = null
 let recArm = null
 let recPower = null
 let recOn = false
+let recVid = null // the normal-recording button
+let recVidOn = false
+let recVidNote = null
 
 // Calls go through the PC controls' own helper (pc-common.js), so the PC PIN session (if a PIN is set) is sent too.
 function recCall(path, body) {
@@ -48,14 +51,32 @@ function recPaintLen() {
   }
 }
 
-function recPaint(r, why) {
+function recClock(secs) {
+  const h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60), x = secs % 60
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0')
+}
+
+function recPaintVideo(v) {
+  if (!recVid) return
+  recVidOn = !!(v && v.on)
+  recVid.textContent = recVidOn ? 'Stop and save the recording' : 'Start a normal recording'
+  recVid.classList.toggle('off', recVidOn)
+  recVidNote.textContent = recVidOn
+    ? 'Recording for ' + recClock(v.since) + '. It stops by itself after 2 hours. The instant replay is paused and comes back when you stop.'
+    : 'For videos longer than 10 minutes: one .mp4 in Videos/Clips, 30 frames a second. The instant replay pauses while it records.'
+  if (recPower) recPower.disabled = recVidOn
+  document.querySelectorAll('.recbtns:not(.reclen) button').forEach((b) => { b.disabled = recVidOn || (b.id === 'recbig' && recSecs < 600) })
+}
+
+function recPaint(r, why, video) {
+  recPaintVideo(video)
   if (r && r.secs) recSecs = r.secs
   recOn = !!(r && r.on)
   recPaintPower()
   recPaintLen()
   recPill.replaceChildren()
-  recPill.className = 'recpill' + (r && r.on ? ' on' : '')
-  recPill.append(recEl('span', 'recdot'), recEl('span', '', !r ? 'Could not read the recorder state' + (why ? ': ' + why : '') : r.on ? 'Recording: instant replay is on' : 'Instant replay is OFF (not recording)'))
+  recPill.className = 'recpill' + ((r && r.on) || recVidOn ? ' on' : '')
+  recPill.append(recEl('span', 'recdot'), recEl('span', '', !r ? 'Could not read the recorder state' + (why ? ': ' + why : '') : recVidOn ? 'Recording a video now' : r.on ? 'Recording: instant replay is on' : 'Instant replay is OFF (not recording)'))
   if (r && r.last) {
     const s = r.last.ageSec
     const ago = s < 90 ? s + ' sec' : s < 5400 ? Math.round(s / 60) + ' min' : Math.round(s / 3600) + ' h'
@@ -66,7 +87,7 @@ function recPaint(r, why) {
 async function recPoll() {
   try {
     const j = await recCall('/api/state', {})
-    recPaint(j && j.pc && j.pc.replay, j && j.pc && !j.pc.replay ? 'this Hub is too old, tap Update & restart' : '')
+    recPaint(j && j.pc && j.pc.replay, j && j.pc && !j.pc.replay ? 'this Hub is too old, tap Update & restart' : '', j && j.pc && j.pc.record)
   } catch (err) {
     recPaint(null, recWhy(err))
   }
@@ -152,11 +173,15 @@ function recBuild() {
     cb.disabled = false
   })
   chk.append(cb, co)
+  recVid = recEl('button', 'primary recpower', 'Start a normal recording')
+  recVid.type = 'button'
+  recVidNote = recEl('p', 'hint small-hint', '')
+  recVid.addEventListener('click', () => recSave(recVidOn ? 'record_stop' : 'record_start'))
   recPower = recEl('button', 'primary recpower', 'Turn on the recorder')
   recPower.type = 'button'
   recPower.addEventListener('click', () => recSave('replay_power', recOn ? 'off' : 'on'))
   recPaint(null)
-  box.append(recPill, recPower, row, recMsg, lenHead, recLen, keys, chk, old)
+  box.append(recPill, recVid, recVidNote, recPower, row, recMsg, lenHead, recLen, keys, chk, old)
 }
 
 window.REC = {
