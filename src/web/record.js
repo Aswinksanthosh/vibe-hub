@@ -17,6 +17,9 @@ let recVidNote = null
 let recTimerBox = null
 let recTimerText = null
 let recTick = null
+let recReplayBase = null // seconds the instant replay had been on at the last poll
+let recReplayAt = 0
+let recClockEl = null
 let recSwBox = null
 let recSwTime = null
 let recSwBtn = null
@@ -98,7 +101,14 @@ function recSaveSettings() {
   recSave('record_settings', v)
 }
 
+function recShowReplay() {
+  if (!recClockEl || recReplayBase === null) return
+  const t = recReplayBase + Math.floor((Date.now() - recReplayAt) / 1000)
+  recClockEl.textContent = 'On for ' + recClock(t) + (t < recSecs ? ' (memory ' + recClock(t) + ' of ' + recClock(recSecs) + ')' : ' (memory full)')
+}
+
 function recPaintClocks() {
+  recShowReplay()
   if (recTimerBox && recTimerText) {
     recTimerBox.hidden = !recVidOn
     if (recVidOn && recVidStartMs) {
@@ -171,6 +181,14 @@ function recPaint(r, why, video) {
   recPill.replaceChildren()
   recPill.className = 'recpill' + ((r && r.on) || recVidOn ? ' on' : '')
   recPill.append(recEl('span', 'recdot'), recEl('span', '', !r ? 'Could not read the recorder state' + (why ? ': ' + why : '') : recVidOn ? 'Recording a video now' : r.on ? 'Recording: instant replay is on' : 'Instant replay is OFF (not recording)'))
+  recClockEl = null
+  recReplayBase = r && r.on && !recVidOn && r.since !== undefined ? Number(r.since) || 0 : null
+  recReplayAt = Date.now()
+  if (recReplayBase !== null) {
+    recClockEl = recEl('small', 'recclock', '')
+    recPill.append(recClockEl)
+    recShowReplay()
+  }
   if (r && r.last) {
     const s = r.last.ageSec
     const ago = s < 90 ? s + ' sec' : s < 5400 ? Math.round(s / 60) + ' min' : Math.round(s / 3600) + ' h'

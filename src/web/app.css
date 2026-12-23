@@ -254,7 +254,7 @@ button.loading::after { content: ''; position: absolute; inset: -2px; border-rad
 .hubtab .lcat button.mini2,.hubtab .ledit button.mini2{min-height:38px;padding:0 12px}
 .hubtab .lcat summary{min-height:32px;display:flex;align-items:center}
 /* Repos to try: a name you tap to open a short description; a task can point at one of them */
-.recpill{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--dim);font-size:.9rem}
+.recpill{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--dim);font-size:.9rem}
 .recpill .recdot{flex:0 0 auto;width:12px;height:12px;border-radius:50%;background:var(--dim)}
 .recpill.on{color:var(--text)}
 .recpill.on .recdot{background:#ff3b30;animation:recpulse 1.4s ease-in-out infinite}
@@ -355,3 +355,5 @@ button.loading::after { content: ''; position: absolute; inset: -2px; border-rad
 
 .hubtab #recbox details.fold label{display:block;margin-top:10px}
 .hubtab #recbox details.fold select{display:block;width:100%;font:inherit;font-size:16px;min-height:44px;margin-top:6px;padding:8px;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;box-sizing:border-box}
+
+.recpill .recclock{order:3;flex-basis:100%;margin-left:20px;color:var(--dim);font-size:.8rem}

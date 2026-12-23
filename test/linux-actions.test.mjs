@@ -30,6 +30,7 @@ function make({ platform = 'linux', recording = true } = {}) {
     if (file === 'wpctl' && args[0] === 'status') return { ok: true, out: STATUS }
     if (file === 'pgrep') return { ok: recording, out: recording ? '11795' : '' }
     if (file === 'python3') return { ok: true, out: 'listening to /dev/input/event22 - Valve Software Steam Controller\nbutton pressed: code 64 from /dev/input/event22 Valve Software Steam Controller\ncheck finished\n' }
+    if (file === 'ps') return { ok: true, out: ' 187\n' }
     if (file === 'playerctl') return { ok: true, out: 'Song\tBand\tPlaying\t5000000\t200000000' }
     return { ok: true, out: '' }
   }
@@ -265,4 +266,13 @@ test('recordSettings reads the saved file and falls back to the defaults for any
   assert.deepEqual(recordSettings('REC_RES=1080\nREC_FPS=60\nREC_LIMIT=3600\nREC_Q=medium\nREC_SOUND=none\n'), { res: '1080', fps: '60', limit: '3600', quality: 'medium', sound: 'none' })
   assert.deepEqual(recordSettings('REC_RES=8k\nREC_FPS=$(reboot)\n'), { res: 'screen', fps: '30', limit: '7200', quality: 'high', sound: 'game' })
   assert.deepEqual(recordSettings(null), { res: 'screen', fps: '30', limit: '7200', quality: 'high', sound: 'game' })
+})
+
+test('the status says how long the instant-replay recorder has been running, from its own process age', async () => {
+  const on = make({ recording: true })
+  assert.equal((await on.a.info()).replay.since, 187)
+  assert.deepEqual(on.calls.find((c) => c[0] === 'ps'), ['ps', '-o', 'etimes=', '-p', '11795'])
+  const off = make({ recording: false })
+  assert.equal((await off.a.info()).replay.since, 0)
+  assert.equal(off.calls.some((c) => c[0] === 'ps'), false)
 })

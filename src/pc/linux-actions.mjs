@@ -158,6 +158,12 @@ export function createLinuxActions({ run, power, lpc, launch, hostname = osHostn
     const [pw, l, outs, bat, rec, clips] = await Promise.all([safe(power.status(), null), safe(lpc.status(), null), safe(sinks(), []), safe(battery(), null), safe(run('pgrep', ['-x', 'gpu-screen-reco'], 3000), { ok: false }), safe(run('find', [`${home}/Videos/Clips`, '-maxdepth', '1', '-type', 'f', '-name', '*.mp4', '-printf', '%T@ %f\\n'], 3000), { ok: false, out: '' })])
     const sleep = pw?.sleep
     const v = l?.volume
+    // How long the instant-replay recorder has been running (seconds): its own process age from ps, asked for one pid that pgrep just found.
+    const markerOn = !!sys.read(join(home, '.config', 'vibehub', 'recording'))
+    const pid = /^\d+$/m.exec(rec?.out ?? '')?.[0]
+    const age = rec?.ok && pid && !markerOn ? await safe(run('ps', ['-o', 'etimes=', '-p', pid], 3000), { ok: false }) : null
+    const up = Number(String(age?.out ?? '').trim())
+    const replayFor = age?.ok && Number.isFinite(up) && up >= 0 && up < 31_536_000 ? Math.floor(up) : 0
     return {
       name: hostname(),
       model: model(),
@@ -186,7 +192,7 @@ export function createLinuxActions({ run, power, lpc, launch, hostname = osHostn
       // Is the instant-replay recorder (linux/replay-service.sh) running right now? A fixed program name, nothing from the phone.
       // A normal recording (linux/record-run.sh) leaves a small marker file while it runs; the replay is only 'on' when the recorder runs and no normal recording does.
       record: { ...recordState(sys.read(join(home, '.config', 'vibehub', 'recording')), !!rec?.ok), settings: recordSettings(sys.read(join(home, '.config', 'vibehub', 'record.env'))) },
-      replay: { on: !!rec?.ok && !sys.read(join(home, '.config', 'vibehub', 'recording')), secs: replaySecs(sys.read(join(home, '.config', 'vibehub', 'replay.env'))), last: newestClip(clips?.ok ? clips.out : '') },
+      replay: { on: !!rec?.ok && !markerOn, since: replayFor, secs: replaySecs(sys.read(join(home, '.config', 'vibehub', 'replay.env'))), last: newestClip(clips?.ok ? clips.out : '') },
       steam: { user: steamUser(), playing: null, id: '', avatar: false, accounts: [] },
     }
   }
