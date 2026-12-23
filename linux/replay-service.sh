@@ -20,7 +20,7 @@ Description=Vibe Hub: instant replay (keeps the last 5 or 10 minutes of the scre
 # 5 minutes by default; the Hub's Record tab (linux/replay-length.sh) writes 5 or 10 minutes into the file below
 Environment=REPLAY_SECS=300 REPLAY_Q=high
 EnvironmentFile=-%h/.config/vibehub/replay.env
-ExecStart=/usr/bin/bash $HERE/replay-run.sh -w screen -f 60 -a default_output -c mp4 -k h264 -q \${REPLAY_Q} -r \${REPLAY_SECS} -o $OUT
+ExecStart=/usr/bin/bash $HERE/replay-run.sh -w screen -f 30 -a default_output -c mp4 -k h264 -q \${REPLAY_Q} -r \${REPLAY_SECS} -o $OUT
 Restart=on-failure
 RestartSec=20
 
