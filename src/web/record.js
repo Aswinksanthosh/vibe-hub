@@ -24,6 +24,8 @@ let recSwReset = null
 let swRunning = false
 let swStartMs = 0
 let swElapsedMs = 0
+let recCancel = null // cancel and restart (only while a normal recording runs)
+let recCancelArm = false
 let recSet = null // the video settings dropdowns, by name
 let recSetOn = false
 
@@ -145,6 +147,10 @@ function recPaintVideo(v) {
     recVidLimitText = recLimitText(v.settings && v.settings.limit)
   } else {
     recVidStartMs = 0
+  }
+  if (recCancel) {
+    recCancel.hidden = !recVidOn
+    if (!recVidOn) recCancelArm = false
   }
   recVid.textContent = recVidOn ? 'Stop and save the recording' : 'Start a normal recording'
   recVid.classList.toggle('off', recVidOn)
@@ -303,11 +309,29 @@ function recBuild() {
   recSwReset.addEventListener('click', recResetSw)
   swRow.append(recSwBtn, recSwReset)
   recSwBox.append(recSwTime, swRow)
+  recCancel = recEl('button', 'recpower off', 'Cancel and restart')
+  recCancel.type = 'button'
+  recCancel.hidden = true
+  recCancel.addEventListener('click', () => {
+    // two taps: it throws away everything recorded so far
+    if (!recCancelArm) {
+      recCancelArm = true
+      recCancel.textContent = 'Tap again: delete this part and restart'
+      setTimeout(() => {
+        recCancelArm = false
+        recCancel.textContent = 'Cancel and restart'
+      }, 4000)
+      return
+    }
+    recCancelArm = false
+    recCancel.textContent = 'Cancel and restart'
+    recSave('record_restart')
+  })
   recPower = recEl('button', 'primary recpower', 'Turn on the recorder')
   recPower.type = 'button'
   recPower.addEventListener('click', () => recSave('replay_power', recOn ? 'off' : 'on'))
   recPaint(null)
-  box.append(recPill, recTimerBox, recVid, recVidNote, vs, recSwBox, recPower, row, recMsg, lenHead, recLen, keys, chk, old)
+  box.append(recPill, recTimerBox, recVid, recCancel, recVidNote, vs, recSwBox, recPower, row, recMsg, lenHead, recLen, keys, chk, old)
 }
 
 window.REC = {

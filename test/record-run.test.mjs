@@ -11,11 +11,11 @@ const script = join(here, '..', 'linux', 'record-run.sh')
 const save = join(here, '..', 'linux', 'replay-save.sh')
 const skip = process.platform === 'win32' ? 'bash scripts need Linux' : false
 
-test('record-run: only start or stop is accepted, and the syntax is fine', { skip }, () => {
+test('record-run: only start, stop or restart is accepted, and the syntax is fine', { skip }, () => {
   assert.equal(spawnSync('bash', ['-n', script]).status, 0)
   const r = spawnSync('bash', [script, 'start; rm -rf /'], { encoding: 'utf8' })
   assert.equal(r.status, 2)
-  assert.match(r.stderr, /start or stop/)
+  assert.match(r.stderr, /start, stop or restart/)
 })
 
 test('record-run stop with no recording says so and changes nothing', { skip }, () => {
@@ -74,4 +74,46 @@ test('record-run start builds the recorder options from the saved settings', { s
   const calls = readFileSync(log, 'utf8')
   assert.match(calls, /-w screen -f 60 -c mp4 -k h264 -q very_high -s 1280x720 -o /)
   assert.doesNotMatch(calls, /default_output/)
+})
+
+test('record-run restart: deletes only the old Recording file, keeps the replay paused, and starts a new recording', { skip }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'rec-'))
+  writeFileSync(join(dir, 'recording'), '1700000000 1\nRecording_2026-12-23_10-00-00.mp4\n')
+  writeFileSync(join(dir, 'Recording_2026-12-23_10-00-00.mp4'), 'old part')
+  writeFileSync(join(dir, 'Replay_keep.mp4'), 'a replay clip')
+  const log = join(dir, 'calls.log')
+  const up = join(dir, 'up')
+  writeFileSync(up, '')
+  const mk = (name, body) => {
+    const f = join(dir, name)
+    writeFileSync(f, `#!/usr/bin/env bash\necho "${name} $*" >> ${log}\n${body}\n`, { mode: 0o755 })
+    return f
+  }
+  const env = {
+    ...process.env, CONF_DIR: dir, OUT_DIR: dir,
+    PGREP: mk('pgrep', `[ -e ${up} ]`),
+    PKILL: mk('pkill', `rm -f ${up}`),
+    SYSTEMCTL: mk('systemctl', 'exit 0'),
+    SYSTEMD_RUN: mk('systemd-run', `touch ${up}`),
+  }
+  const r = spawnSync('bash', [script, 'restart'], { encoding: 'utf8', env })
+  assert.equal(r.status, 0, r.stderr)
+  assert.match(r.stdout, /Cancelled\. The old part is deleted/)
+  assert.equal(existsSync(join(dir, 'Recording_2026-12-23_10-00-00.mp4')), false)
+  assert.equal(existsSync(join(dir, 'Replay_keep.mp4')), true)
+  const calls = readFileSync(log, 'utf8')
+  assert.match(calls, /systemd-run .*--unit=vibehub-record .*replay-run\.sh -w screen/)
+  assert.doesNotMatch(calls, /start vibehub-replay\.service/)
+  assert.match(readFileSync(join(dir, 'recording'), 'utf8'), /^\d{9,11} 1\nRecording_.*\.mp4\n$/)
+})
+
+test('record-run restart refuses a marker that names a path or a file that is not a Recording', { skip }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'rec-'))
+  writeFileSync(join(dir, 'recording'), '1700000000 0\n../Replay_important.mp4\n')
+  writeFileSync(join(dir, 'Replay_important.mp4'), 'keep me')
+  const fake = join(dir, 'fake.sh')
+  writeFileSync(fake, '#!/usr/bin/env bash\nexit 1\n', { mode: 0o755 })
+  const env = { ...process.env, CONF_DIR: dir, OUT_DIR: dir, PGREP: fake, PKILL: fake, SYSTEMCTL: fake, SYSTEMD_RUN: fake }
+  spawnSync('bash', [script, 'restart'], { encoding: 'utf8', env })
+  assert.equal(existsSync(join(dir, 'Replay_important.mp4')), true)
 })

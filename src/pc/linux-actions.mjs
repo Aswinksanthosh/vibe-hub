@@ -56,7 +56,7 @@ const RECORD_SCRIPT = fileURLToPath(new URL('../../linux/record-run.sh', import.
 const APP_LABELS = { Steam: 'steam', 'Big Picture (laptop screen)': 'bigpicture' }
 
 export const NAMES = [
-  'steam_open', 'steam_bigpicture', 'clip_save', 'replay_save', 'record_start', 'record_stop', 'record_settings', 'replay_length', 'replay_power', 'replay_pad_test', 'app', 'lock', 'sleep', 'restart', 'shutdown', 'shutdown_cancel', 'screen_off', 'status', 'update', 'restart_remote',
+  'steam_open', 'steam_bigpicture', 'clip_save', 'replay_save', 'record_start', 'record_stop', 'record_restart', 'record_settings', 'replay_length', 'replay_power', 'replay_pad_test', 'app', 'lock', 'sleep', 'restart', 'shutdown', 'shutdown_cancel', 'screen_off', 'status', 'update', 'restart_remote',
   'timer_set', 'mode_saver', 'mode_balanced', 'mode_gaming', 'volume_set', 'mute_set', 'audio_set', 'limit_set',
   'volume_up', 'volume_down', 'mute', 'media_playpause', 'media_next', 'media_prev',
 ]
@@ -304,9 +304,10 @@ export function createLinuxActions({ run, power, lpc, launch, hostname = osHostn
         return (r.out || 'Saved.').split('\n').pop().slice(0, 200)
       }
       case 'record_start':
-      case 'record_stop': {
+      case 'record_stop':
+      case 'record_restart': {
         // A FIXED script and one of two fixed words: nothing from the phone reaches the command.
-        const r = await run('bash', [RECORD_SCRIPT, action === 'record_start' ? 'start' : 'stop'], 60_000)
+        const r = await run('bash', [RECORD_SCRIPT, { record_start: 'start', record_stop: 'stop', record_restart: 'restart' }[action]], 60_000)
         if (!r.ok) throw new Error((r.err || r.out || 'Could not change the recording.').split('\n').pop().slice(0, 200))
         return (r.out || 'Done.').split('\n').pop().slice(0, 200)
       }

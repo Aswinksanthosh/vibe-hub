@@ -235,8 +235,9 @@ test('record_start and record_stop run the fixed script with one fixed word and 
   assert.ok(NAMES.includes('record_start') && NAMES.includes('record_stop'))
   await a.run('record_start', '30; rm -rf /')
   await a.run('record_stop', 'anything')
+  await a.run('record_restart', '../../etc')
   const c = calls.filter((x) => x[0] === 'bash' && /record-run\.sh$/.test(x[1]))
-  assert.deepEqual(c.map((x) => x.slice(2)), [['start'], ['stop']])
+  assert.deepEqual(c.map((x) => x.slice(2)), [['start'], ['stop'], ['restart']])
 })
 
 test('recordState: a normal recording counts only while the recorder runs, and says for how long', async () => {
