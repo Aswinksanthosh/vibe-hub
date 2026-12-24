@@ -11,7 +11,19 @@ let recPower = null
 let recOn = false
 let recVid = null // the normal-recording button
 let recVidOn = false
+let recVidStartMs = 0
+let recVidLimitText = '2 hours'
 let recVidNote = null
+let recTimerBox = null
+let recTimerText = null
+let recTick = null
+let recSwBox = null
+let recSwTime = null
+let recSwBtn = null
+let recSwReset = null
+let swRunning = false
+let swStartMs = 0
+let swElapsedMs = 0
 let recSet = null // the video settings dropdowns, by name
 let recSetOn = false
 
@@ -84,15 +96,62 @@ function recSaveSettings() {
   recSave('record_settings', v)
 }
 
+function recPaintClocks() {
+  if (recTimerBox && recTimerText) {
+    recTimerBox.hidden = !recVidOn
+    if (recVidOn && recVidStartMs) {
+      const secs = Math.max(0, Math.floor((Date.now() - recVidStartMs) / 1000))
+      recTimerText.textContent = recClock(secs)
+      if (recVidNote) {
+        recVidNote.textContent = 'Recording for ' + recClock(secs) + '. It stops by itself after ' + recVidLimitText + '. The instant replay is paused and comes back when you stop.'
+      }
+    }
+  }
+  if (recSwBox && recSwTime && recSwBtn && recSwReset) {
+    const ms = swElapsedMs + (swRunning ? Date.now() - swStartMs : 0)
+    const secs = Math.max(0, Math.floor(ms / 1000))
+    recSwTime.textContent = recClock(secs)
+    recSwBox.classList.toggle('running', swRunning)
+    recSwBtn.textContent = swRunning ? 'Stop' : 'Start'
+    recSwBtn.classList.toggle('off', swRunning)
+    recSwReset.disabled = !swRunning && ms === 0
+  }
+}
+
+function recToggleSw() {
+  if (swRunning) {
+    swElapsedMs += Math.max(0, Date.now() - swStartMs)
+    swRunning = false
+  } else {
+    swStartMs = Date.now()
+    swRunning = true
+  }
+  recPaintClocks()
+}
+
+function recResetSw() {
+  swRunning = false
+  swStartMs = 0
+  swElapsedMs = 0
+  recPaintClocks()
+}
+
 function recPaintVideo(v) {
   if (!recVid) return
   recPaintSettings(v)
   recVidOn = !!(v && v.on)
+  if (recVidOn) {
+    recVidStartMs = Date.now() - Math.max(0, Number(v.since || 0)) * 1000
+    recVidLimitText = recLimitText(v.settings && v.settings.limit)
+  } else {
+    recVidStartMs = 0
+  }
   recVid.textContent = recVidOn ? 'Stop and save the recording' : 'Start a normal recording'
   recVid.classList.toggle('off', recVidOn)
-  recVidNote.textContent = recVidOn
-    ? 'Recording for ' + recClock(v.since) + '. It stops by itself after ' + recLimitText(v.settings && v.settings.limit) + '. The instant replay is paused and comes back when you stop.'
-    : 'For videos longer than 10 minutes: one .mp4 in Videos/Clips, with the video settings below. The instant replay pauses while it records.'
+  if (!recVidOn) {
+    recVidNote.textContent = 'For videos longer than 10 minutes: one .mp4 in Videos/Clips, with the video settings below. The instant replay pauses while it records.'
+  }
+  recPaintClocks()
   if (recPower) recPower.disabled = recVidOn
   document.querySelectorAll('.recbtns:not(.reclen) button').forEach((b) => { b.disabled = recVidOn || (b.id === 'recbig' && recSecs < 600) })
 }
@@ -224,22 +283,47 @@ function recBuild() {
     vs.append(lab)
   }
   vs.append(recEl('p', 'hint small-hint', 'Saved in: Videos/Clips (fixed). The settings count for the next recording and are locked while one runs. 60 fps and Best quality make much bigger files.'))
+  recTimerBox = recEl('div', 'rectimer')
+  recTimerBox.hidden = true
+  recTimerBox.setAttribute('role', 'timer')
+  recTimerBox.setAttribute('aria-live', 'off')
+  recTimerText = recEl('span', 'rectime', '0:00')
+  recTimerBox.append(recEl('span', 'recdot'), recEl('span', 'reclabel', 'REC'), recTimerText)
+  recSwBox = recEl('section', 'recsw')
+  recSwBox.append(recEl('p', 'recsw-head', 'Stopwatch'))
+  recSwTime = recEl('div', 'recsw-time', '0:00')
+  recSwTime.setAttribute('role', 'timer')
+  recSwTime.setAttribute('aria-live', 'off')
+  const swRow = recEl('div', 'recsw-btns')
+  recSwBtn = recEl('button', 'primary', 'Start')
+  recSwBtn.type = 'button'
+  recSwBtn.addEventListener('click', recToggleSw)
+  recSwReset = recEl('button', '', 'Reset')
+  recSwReset.type = 'button'
+  recSwReset.addEventListener('click', recResetSw)
+  swRow.append(recSwBtn, recSwReset)
+  recSwBox.append(recSwTime, swRow)
   recPower = recEl('button', 'primary recpower', 'Turn on the recorder')
   recPower.type = 'button'
   recPower.addEventListener('click', () => recSave('replay_power', recOn ? 'off' : 'on'))
   recPaint(null)
-  box.append(recPill, recVid, recVidNote, vs, recPower, row, recMsg, lenHead, recLen, keys, chk, old)
+  box.append(recPill, recTimerBox, recVid, recVidNote, vs, recSwBox, recPower, row, recMsg, lenHead, recLen, keys, chk, old)
 }
 
 window.REC = {
   shown() {
     recPoll()
+    recPaintClocks()
     clearInterval(recTimer)
+    clearInterval(recTick)
     recTimer = setInterval(recPoll, 4000)
+    recTick = setInterval(recPaintClocks, 1000)
   },
   hide() {
     clearInterval(recTimer)
+    clearInterval(recTick)
     recTimer = null
+    recTick = null
   },
 }
 registerTab('record', recBuild)

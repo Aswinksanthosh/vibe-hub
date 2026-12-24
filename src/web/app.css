@@ -269,6 +269,18 @@ button.loading::after { content: ''; position: absolute; inset: -2px; border-rad
 .recbtns button:disabled{opacity:.45}
 .recpower{width:100%;min-height:52px;margin:0 0 12px;font:inherit;font-weight:700}
 .recpower.off{background:var(--card);color:var(--text);border:1px solid var(--line)}
+.rectimer{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 12px;padding:16px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(255,69,58,.18),rgba(255,159,10,.14));border:1.5px solid rgba(255,105,97,.65)}
+.rectimer .recdot{flex:0 0 auto;width:14px;height:14px;border-radius:50%;background:#ff453a;box-shadow:0 0 12px rgba(255,69,58,.75);animation:recpulse 1.2s ease-in-out infinite}
+.rectimer .rectime{font-size:2.6rem;font-weight:800;line-height:1;letter-spacing:.04em;font-variant-numeric:tabular-nums;color:#ffbd59;text-shadow:0 0 18px rgba(255,159,10,.35)}
+.rectimer .reclabel{font-size:.78rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#ff6961}
+.rectimer[hidden]{display:none}
+.recsw{margin:12px 0;padding:14px;border-radius:14px;background:linear-gradient(135deg,rgba(48,209,88,.14),rgba(100,210,255,.12));border:1.5px solid rgba(100,210,255,.45);text-align:center}
+.recsw-head{margin:0 0 6px;font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#64d2ff}
+.recsw-time{font-size:2.5rem;font-weight:800;line-height:1.1;letter-spacing:.04em;font-variant-numeric:tabular-nums;color:#5eead4;text-shadow:0 0 16px rgba(94,234,212,.28);margin:0 0 12px}
+.recsw.running .recsw-time{color:#4ade80;text-shadow:0 0 18px rgba(74,222,128,.38)}
+.recsw-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.recsw-btns button{min-height:52px;font:inherit;font-size:1rem;font-weight:700}
+@media (prefers-reduced-motion:reduce){.rectimer .recdot{animation:none}}
 .recentshow{margin:-4px 0 8px;font-size:.85rem;opacity:.85}
 
 .hubtab .refbox .tag-0{--tc:#f2708f}.hubtab .refbox .tag-1{--tc:#f0a04b}.hubtab .refbox .tag-2{--tc:#e3d054}.hubtab .refbox .tag-3{--tc:#6fcf8f}

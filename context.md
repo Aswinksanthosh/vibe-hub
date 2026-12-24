@@ -5,6 +5,7 @@ The phone page (over Tailscale) that pulls GitHub changes onto the laptops, cont
 Rules: `AGENTS.md`. Feature details: `docs/HUB-NOTES.md`. Playbook entry: `playbook/START.md`.
 
 ## Recent changes
+- Record tab timer & stopwatch (2026-12-23): added a big colorful live recording timer (`.rectimer`, coral/amber, ticks every 1 s synced to `v.since`) shown while normal recording runs, and a manual ascending **Stopwatch** card (`.recsw`, teal/green, Start/Stop + Reset, browser-only via `Date.now()`) in `src/web/record.js` and `src/web/app.css`. Visually untested on a real phone/Bazzite.
 - Playbook 1.3.0: `playbook/DESIGN-STANDARD.md` (phone-first floor checks, the AI look to avoid, how to check) and `playbook/BUILD-ROUTINE.md` (ask, spec, plan, build, test, review, ship); AGENTS.md rule 21; the self-check and the before-first-push checklist use them.
 - (The Board tab was removed 2026-12-22; this note is history.) Checklist is ONE plain list now (`## To do` in `todo.md`): no category cards, no add-category form, no category choice in the item editor (`single: true` for the todo kind in `src/web/lists.js`; the Repos list keeps its groups). New files start with one `To do` section.
 - Intro & cross-chat persistent memory: shortened the one-line prompt in the old intro file (removed 2026-12-20) (and the old intro code (removed 2026-12-20) fallback) to `Read the old intro file (removed 2026-12-20) in {{HUB_URL}} and follow it.` and made `vault-01/overview.md` (`## Recent chats`) the single persistent memory file across all chats (no extra `memory.md`).
