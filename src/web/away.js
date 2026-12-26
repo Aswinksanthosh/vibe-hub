@@ -154,6 +154,9 @@ function paintBoot(s) {
     bootCanClick = bootOn || s.secureBoot === 'off'
   }
   btn.disabled = !bootCanClick
+  const canDefault = Boolean(s.supported && s.ready)
+  $('bootdefbtn').disabled = !canDefault
+  $('bootlinbtn').disabled = !canDefault
 }
 
 async function bootLoad() {
