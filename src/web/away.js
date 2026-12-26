@@ -164,14 +164,20 @@ async function bootLoad() {
   }
 }
 
+function bootSay(msg, bad = false) {
+  const el = $('bootstate')
+  el.textContent = msg
+  el.className = bad ? 'hint small-hint bad' : 'hint small-hint'
+}
+
 async function bootToggle() {
   lockA(true)
-  aSay(bootOn ? 'Turning the boot menu off...' : 'Turning the boot menu on...')
+  bootSay(bootOn ? 'Turning the boot menu off...' : 'Turning the boot menu on...')
   try {
     const r = await api('/api/boot/set', { on: !bootOn })
-    aSay(r.message || (r.ok ? 'Done.' : 'It did not change.'), r.ok === false)
+    bootSay(r.message || (r.ok ? 'Done.' : 'It did not change.'), r.ok === false)
   } catch (err) {
-    aSay(err.message, true)
+    bootSay(err.message, true)
   }
   lockA(false)
   await bootLoad()
@@ -179,12 +185,12 @@ async function bootToggle() {
 
 async function bootDefault(os = 'windows') {
   lockA(true)
-  aSay(os === 'linux' ? 'Setting Bazzite as the default boot choice...' : 'Setting Windows as the default boot choice...')
+  bootSay(os === 'linux' ? 'Setting Bazzite as the default boot choice...' : 'Setting Windows as the default boot choice...')
   try {
     const r = await api('/api/boot/default', { os })
-    aSay(r.message || (r.ok ? 'Done.' : 'It did not change.'), r.ok === false)
+    bootSay(r.message || (r.ok ? 'Done.' : 'It did not change.'), r.ok === false)
   } catch (err) {
-    aSay(err.message, true)
+    bootSay(err.message, true)
   }
   lockA(false)
 }
@@ -195,9 +201,9 @@ $('bootlinbtn').addEventListener('click', () => bootDefault('linux'))
 $('agpubtn').addEventListener('click', aGpuToggle)
 $('aon').addEventListener('click', aStart)
 $('aoff').addEventListener('click', aStop)
+registerTab('boot', bootLoad)
 registerTab('away', () => {
   aLoad()
-  bootLoad()
   clearInterval(aTimer)
   aTimer = setInterval(() => {
     if (!$('abanner').hidden) $('aleft').textContent = aLeft()

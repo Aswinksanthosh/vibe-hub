@@ -11,7 +11,7 @@ const LOADS = {
   'code/console': ['console'],
   'code/projects': [],
   'code/services': ['services'],
-  'code/setup': ['settings'],
+  'code/setup': ['settings', 'boot'],
   'gaming/record': ['record'],
   'gaming/controls': ['controls'],
   'gaming/power': ['settings'],
