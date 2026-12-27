@@ -145,10 +145,10 @@ if [ -n "$TV_LAT" ] && [ -n "$TV_LON" ] && [ -n "$NODE_BIN" ]; then
           if (isDay === 0) { console.log("30 night"); return; }
           if (nowIso && sunsetIso) {
             const minsToSunset = (Date.parse(sunsetIso) - Date.parse(nowIso)) / 60000;
-            if (Number.isFinite(minsToSunset) && minsToSunset <= 60) { console.log("55 evening"); return; }
+            if (Number.isFinite(minsToSunset) && minsToSunset <= 60) { console.log("60 evening"); return; }
           }
-          if (cloud >= 65) { console.log("55 cloudy"); return; }
-          console.log("reset sunny");
+          if (cloud >= 65) { console.log("60 cloudy"); return; }
+          console.log("100 sunny");
         } catch {
           // Offline or timeout: skip brightness cleanly.
         }

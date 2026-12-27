@@ -60,10 +60,10 @@ test('tv-wake wakes TV (224), switches HDMI 3 (245), sets volume 30%, and applie
   assert.match(calls, /-s 192\.0\.2\.50:5555 shell input keyevent 176/)
 })
 
-test('tv-wake uses Reset on a sunny day and 55 on a cloudy day', { skip }, () => {
+test('tv-wake uses 100 on a sunny day and 60 on a cloudy day', { skip }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'tvwake-'))
   const { fakeAdb, fakeSleep, drm } = makeFakeTools(dir)
-  writeFileSync(join(dir, 'tv-wake.env'), 'TV_IP=192.0.2.50\nTV_HDMI=3\nTV_LAT=40.00\nTV_LON=-75.70\n')
+  writeFileSync(join(dir, 'tv-wake.env'), 'TV_IP=192.0.2.50\nTV_HDMI=3\nTV_LAT=40.00\nTV_LON=-70.00\n')
 
   const sunny = JSON.stringify({ current: { is_day: 1, cloud_cover: 15, time: '2026-12-26T12:00' }, daily: { sunset: ['2026-12-26T16:25'] } })
   const r1 = spawnSync('bash', [wake], {
@@ -71,7 +71,7 @@ test('tv-wake uses Reset on a sunny day and 55 on a cloudy day', { skip }, () =>
     env: { ...process.env, CONF_DIR: dir, DRM_DIR: drm, ADB_BIN: fakeAdb, SLEEP_BIN: fakeSleep, WEATHER_JSON: sunny },
   })
   assert.equal(r1.status, 0, r1.stderr)
-  assert.match(r1.stdout, /TV brightness: Reset \(sunny\)/)
+  assert.match(r1.stdout, /TV brightness: 100 \(sunny\)/)
 
   const cloudy = JSON.stringify({ current: { is_day: 1, cloud_cover: 85, time: '2026-12-26T12:00' }, daily: { sunset: ['2026-12-26T16:25'] } })
   const r2 = spawnSync('bash', [wake], {
@@ -79,7 +79,7 @@ test('tv-wake uses Reset on a sunny day and 55 on a cloudy day', { skip }, () =>
     env: { ...process.env, CONF_DIR: dir, DRM_DIR: drm, ADB_BIN: fakeAdb, SLEEP_BIN: fakeSleep, WEATHER_JSON: cloudy },
   })
   assert.equal(r2.status, 0, r2.stderr)
-  assert.match(r2.stdout, /TV brightness: 55 \(cloudy\)/)
+  assert.match(r2.stdout, /TV brightness: 60 \(cloudy\)/)
 })
 
 test('tv-wake-install validates IP, HDMI, volume, and coordinates, writes env and unit, and removes cleanly', { skip }, () => {
