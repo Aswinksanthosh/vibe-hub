@@ -122,8 +122,8 @@ export async function checkLaptopSetup(opts = {}) {
         { label: 'Hourly weather brightness enabled', ok: tvWeather },
       ],
       isWin
-        ? 'Clone RemoteTv and double-click Setup-TV-Wake.cmd (enter TV IP, HDMI 3, Volume 30, city lat/lon).'
-        : 'Clone RemoteTv, install adb (brew install android-platform-tools), then run: bash linux/tv-wake-install.sh <TV_IP> 3 30 <LAT> <LON>',
+        ? 'Clone RemoteTv and double-click Setup-TV-Wake.cmd (enter TV IP, HDMI 3, Volume 40, city lat/lon).'
+        : 'Clone RemoteTv, install adb (brew install android-platform-tools), then run: bash linux/tv-wake-install.sh <TV_IP> 3 40 <LAT> <LON>',
     ),
   )
 
