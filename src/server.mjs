@@ -22,6 +22,7 @@ import { cleanName, laptopName } from './config.mjs'
 import { iconText, makeIcon } from './icon.mjs'
 import { THEMES, resolveTheme, themeCss } from './themes.mjs'
 import { keyFromPaste } from './links.mjs'
+import { checkLaptopSetup } from './setupcheck.mjs'
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), 'web')
 const FILES = {
@@ -42,6 +43,7 @@ const FILES = {
   '/controls.js': ['controls.js', 'text/javascript; charset=utf-8'],
   '/reference.js': ['reference.js', 'text/javascript; charset=utf-8'],
   '/trylist.js': ['trylist.js', 'text/javascript; charset=utf-8'],
+  '/setup.js': ['setup.js', 'text/javascript; charset=utf-8'],
   '/header.js': ['header.js', 'text/javascript; charset=utf-8'],
   '/gate.js': ['gate.js', 'text/javascript; charset=utf-8'],
   '/pc-common.js': ['pc-common.js', 'text/javascript; charset=utf-8'],
@@ -445,6 +447,9 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
         projects.sort((a, b) => (b.ct ?? 0) - (a.ct ?? 0) || a.name.localeCompare(b.name))
         send(res, 200, { results, projects })
         return restartSoon(results)
+      }
+      if (url.pathname === '/api/setup/check') {
+        return send(res, 200, await checkLaptopSetup({ root: config.root }))
       }
       return send(res, 404, { error: 'Not found.' })
     } catch (err) {

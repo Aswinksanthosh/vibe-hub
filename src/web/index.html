@@ -142,6 +142,14 @@
 
 </div>
 <div class="view" data-view="code/setup" hidden>
+  <section class="card" id="setupcard">
+    <div class="setup-top">
+      <h2 class="inner">Laptop setup progress</h2>
+      <button id="setuprefresh" type="button">Re-check</button>
+    </div>
+    <p id="setupstate" class="hint small-hint" aria-live="polite"></p>
+    <div id="setupbox"></div>
+  </section>
   <details class="fold" id="hme">
     <summary>This laptop: name and colour</summary>
     <input id="hnameinput" type="text" maxlength="16" autocomplete="off" placeholder="Name of this laptop (for example TUF)">
@@ -316,5 +324,6 @@
 <script src="gaming.js"></script>
 <script src="power.js"></script>
 <script src="everything.js"></script>
+<script src="setup.js"></script>
 </body>
 </html>

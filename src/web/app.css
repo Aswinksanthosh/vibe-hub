@@ -357,3 +357,27 @@ button.loading::after { content: ''; position: absolute; inset: -2px; border-rad
 .hubtab #recbox details.fold select{display:block;width:100%;font:inherit;font-size:16px;min-height:44px;margin-top:6px;padding:8px;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;box-sizing:border-box}
 
 .recpill .recclock{order:3;flex-basis:100%;margin-left:20px;color:var(--dim);font-size:.8rem}
+
+/* Laptop setup progress bar & feature checklist (Code > Setup) */
+.setup-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.setup-top .inner{margin:0}
+.setup-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:6px 0 8px}
+.setup-pct{font-size:.88rem;opacity:.8;font-weight:700}
+.setup-bar{height:12px;border-radius:999px;background:rgba(127,127,127,.22);overflow:hidden;margin-bottom:14px}
+.setup-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#22c55e,#38bdf8);transition:width .35s ease}
+.setup-list{display:flex;flex-direction:column;gap:8px}
+.setup-item{border:1px solid rgba(127,127,127,.25);border-radius:12px;padding:8px 12px;background:rgba(127,127,127,.06)}
+.setup-sum{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;font-weight:600;min-height:36px}
+.setup-sum::-webkit-details-marker{display:none}
+.setup-tick{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;font-weight:800;font-size:.88rem;flex:0 0 auto}
+.tick-ok{background:#16a34a;color:#fff}
+.tick-partial{background:#d97706;color:#fff}
+.tick-missing{background:#dc2626;color:#fff}
+.setup-name{flex:1 1 auto}
+.setup-sub{font-size:.82rem;opacity:.75;font-weight:600}
+.setup-steps{list-style:none;margin:10px 0 6px;padding:8px 0 0;border-top:1px solid rgba(127,127,127,.2);display:flex;flex-direction:column;gap:6px}
+.setup-steps li{display:flex;align-items:center;gap:8px;font-size:.9rem}
+.step-ic{font-weight:800;width:18px;text-align:center}
+.step-ok .step-ic{color:#22c55e}
+.step-no .step-ic{color:#ef4444}
+.setup-fix{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(245,158,11,.12);border-left:3px solid #f59e0b;font-size:.86rem;line-height:1.45}
