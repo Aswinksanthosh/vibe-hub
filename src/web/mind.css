@@ -32,8 +32,8 @@ body[data-theme="tasks"] .live-thought{max-width:480px;width:100%;padding:20px 2
 
 /* ALWAYS-VISIBLE STACKED-FILE TO-DO ABOVE THE LIVE BOX */
 .todo-stage{position:relative;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:4px 0 0;width:100%}
-.task-stack{display:flex;flex-direction:column;flex-wrap:nowrap;gap:0;align-items:center;width:100%;max-height:36dvh;position:relative;
-  overflow-x:hidden;overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:16px 4px 10px}
+.task-stack{display:flex;flex-direction:column;flex-wrap:nowrap;gap:0;align-items:center;width:100%;max-height:38dvh;position:relative;
+  overflow-x:hidden;overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:26px 4px 12px}
 .task-stack::-webkit-scrollbar{display:none}
 .file-card{position:relative;flex:0 0 auto;width:100%;max-width:360px;display:flex;flex-direction:column;gap:0;padding:14px 14px 12px;
   border-radius:0 12px 12px 12px;
