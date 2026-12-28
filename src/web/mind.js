@@ -1,11 +1,20 @@
 'use strict'
-// Living Bioluminescent AI Mind (/mind) — zero-scroll, ultra-minimal, sensory micro-animations.
-// Reacts live (<50ms via SSE) to add, reorder, sub-task, delete, complete, thinking, and celebration events.
+// Living AI Mind (/mind) — Hybrid Liquid-Glass Orb + JARVIS Circular Loading Ring.
+// Reacts live (<10ms via SSE), auto-reloads on Hub restart, vertical sliding task list synced with todo-me.md.
 ;(() => {
   const $ = (id) => document.getElementById(id)
-  const RING_CIRC = 2 * Math.PI * 116
   const KEY = new URLSearchParams(location.search).get('k') || ''
   if (KEY && $('hublink')) $('hublink').href = `/?k=${encodeURIComponent(KEY)}`
+
+  const PALETTES = {
+    idle:     { c1: '#22d3ee', c2: '#38bdf8', c3: '#818cf8', pct: 0.14, speed: 0.38 },
+    thinking: { c1: '#c084fc', c2: '#38bdf8', c3: '#f472b6', pct: 0.30, speed: 0.68 },
+    coding:   { c1: '#34d399', c2: '#22d3ee', c3: '#2dd4bf', pct: 0.62, speed: 0.65 },
+    testing:  { c1: '#fbbf24', c2: '#38bdf8', c3: '#fb923c', pct: 0.85, speed: 0.70 },
+    melting:  { c1: '#f472b6', c2: '#22d3ee', c3: '#c084fc', pct: 0.72, speed: 0.75 },
+    complete: { c1: '#34d399', c2: '#fde047', c3: '#22d3ee', pct: 1.00, speed: 0.50 },
+    error:    { c1: '#fb7185', c2: '#f43f5e', c3: '#c084fc', pct: 0.50, speed: 0.60 },
+  }
 
   let current = null
   let lastEventAt = 0
@@ -22,23 +31,35 @@
     return d
   }
 
-  // ---- Bioluminescent Canvas: Ambient Plankton + Thinking Synapses + Event Embers ----
-  const canvas = $('biofield')
-  const ctx = canvas.getContext('2d')
+  // ---- Background Particle Canvas ----
+  const bgCanvas = $('biofield')
+  const bgCtx = bgCanvas.getContext('2d')
   const parts = []
   let W = 0, H = 0
+
+  // ---- Hybrid Orb + Circular Loading Ring Canvas ----
+  const coreCanvas = $('corecanvas')
+  const cCtx = coreCanvas.getContext('2d')
+  let cSize = 300
+
   function resize() {
-    W = canvas.width = window.innerWidth
-    H = canvas.height = window.innerHeight
+    W = bgCanvas.width = window.innerWidth
+    H = bgCanvas.height = window.innerHeight
+    const r = coreCanvas.getBoundingClientRect()
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    cSize = Math.max(180, Math.round(r.width || 300))
+    coreCanvas.width = Math.round(cSize * dpr)
+    coreCanvas.height = Math.round(cSize * dpr)
+    cCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
   }
   resize()
   window.addEventListener('resize', resize, { passive: true })
 
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < 42; i++) {
     parts.push({
       x: Math.random() * W, y: Math.random() * H,
-      vx: (Math.random() - 0.5) * 0.4, vy: (Math.random() - 0.5) * 0.4,
-      r: 1.3 + Math.random() * 2.5,
+      vx: (Math.random() - 0.5) * 0.32, vy: (Math.random() - 0.5) * 0.32,
+      r: 1.2 + Math.random() * 2.2,
       hue: i % 3 === 0 ? '#22d3ee' : i % 3 === 1 ? '#34d399' : '#c084fc',
       life: 0, burst: false,
     })
@@ -52,9 +73,9 @@
         x, y,
         vx: Math.cos(a) * sp,
         vy: Math.sin(a) * sp,
-        r: 1.8 + Math.random() * 3.2,
+        r: 1.8 + Math.random() * 3.0,
         hue: colors[i % colors.length],
-        life: 55 + Math.random() * 45,
+        life: 52 + Math.random() * 40,
         burst: true,
       })
     }
@@ -62,23 +83,171 @@
 
   function coreCenter() {
     const r = $('corewrap')?.getBoundingClientRect()
-    return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: W / 2, y: H * 0.65 }
+    return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: W / 2, y: H * 0.62 }
   }
 
-  function tick() {
-    ctx.clearRect(0, 0, W, H)
+  function drawCore(t, pal, smoothPct) {
+    const cx = cSize / 2
+    const cy = cSize / 2
+    const R = cSize * 0.44
+    cCtx.clearRect(0, 0, cSize, cSize)
+
+    // 1) Outer JARVIS calibration ticks
+    cCtx.save()
+    cCtx.translate(cx, cy)
+    cCtx.rotate(t * 0.14)
+    cCtx.strokeStyle = pal.c1 + '40'
+    cCtx.lineWidth = 1.2
+    for (let i = 0; i < 48; i++) {
+      const a = (i / 48) * Math.PI * 2
+      const len = i % 6 === 0 ? R * 0.08 : R * 0.04
+      cCtx.beginPath()
+      cCtx.moveTo(Math.cos(a) * (R * 1.04), Math.sin(a) * (R * 1.04))
+      cCtx.lineTo(Math.cos(a) * (R * 1.04 - len), Math.sin(a) * (R * 1.04 - len))
+      cCtx.stroke()
+    }
+    cCtx.restore()
+
+    // 2) Counter-rotating subtle JARVIS segmented inner ring
+    cCtx.save()
+    cCtx.translate(cx, cy)
+    cCtx.rotate(-t * 0.42)
+    cCtx.strokeStyle = pal.c2 + '55'
+    cCtx.lineWidth = 1.8
+    cCtx.lineCap = 'round'
+    for (const [s, e] of [[0.2, 1.5], [2.4, 3.6], [4.5, 5.6]]) {
+      cCtx.beginPath()
+      cCtx.arc(0, 0, R * 0.82, s, e)
+      cCtx.stroke()
+    }
+    cCtx.restore()
+
+    // 3) Smooth Circular Loading Progress Ring + Orbiting Spark Head
+    cCtx.save()
+    cCtx.translate(cx, cy)
+    cCtx.strokeStyle = 'rgba(148,215,255,0.12)'
+    cCtx.lineWidth = 4.5
+    cCtx.beginPath()
+    cCtx.arc(0, 0, R * 0.91, 0, Math.PI * 2)
+    cCtx.stroke()
+
+    const startA = -Math.PI / 2
+    const endA = startA + Math.PI * 2 * smoothPct
+    cCtx.strokeStyle = pal.c1
+    cCtx.lineWidth = 5
+    cCtx.lineCap = 'round'
+    cCtx.shadowColor = pal.c1
+    cCtx.shadowBlur = 14
+    cCtx.beginPath()
+    cCtx.arc(0, 0, R * 0.91, startA, endA)
+    cCtx.stroke()
+
+    cCtx.fillStyle = '#ffffff'
+    cCtx.shadowBlur = 16
+    cCtx.beginPath()
+    cCtx.arc(Math.cos(endA) * R * 0.91, Math.sin(endA) * R * 0.91, 3.6, 0, Math.PI * 2)
+    cCtx.fill()
+    cCtx.restore()
+
+    // 4) Silky Liquid-Glass Sphere Core
+    cCtx.save()
+    cCtx.translate(cx, cy)
+    const sphereR = R * 0.72
+
+    cCtx.save()
+    cCtx.beginPath()
+    cCtx.arc(0, 0, sphereR, 0, Math.PI * 2)
+    cCtx.clip()
+
+    const base = cCtx.createRadialGradient(-sphereR * 0.25, -sphereR * 0.3, sphereR * 0.05, 0, 0, sphereR * 1.1)
+    base.addColorStop(0, '#0f2a52')
+    base.addColorStop(1, '#040917')
+    cCtx.fillStyle = base
+    cCtx.fillRect(-sphereR, -sphereR, sphereR * 2, sphereR * 2)
+
+    cCtx.globalCompositeOperation = 'screen'
+    const waves = [
+      { col: pal.c1, rx: 0.72, ry: 0.52, ox: Math.cos(t * 0.55) * 0.28, oy: Math.sin(t * 0.42) * 0.24, rot: t * 0.26 },
+      { col: pal.c3, rx: 0.78, ry: 0.46, ox: Math.sin(t * 0.48) * 0.30, oy: Math.cos(t * 0.58) * 0.26, rot: -t * 0.32 },
+      { col: pal.c2, rx: 0.68, ry: 0.56, ox: Math.cos(t * 0.40 + 2) * 0.22, oy: Math.sin(t * 0.62 + 1) * 0.22, rot: t * 0.22 },
+    ]
+    for (const w of waves) {
+      cCtx.save()
+      cCtx.translate(w.ox * sphereR, w.oy * sphereR)
+      cCtx.rotate(w.rot)
+      const g = cCtx.createRadialGradient(0, 0, 0, 0, 0, sphereR * w.rx)
+      g.addColorStop(0, w.col + 'cc')
+      g.addColorStop(0.55, w.col + '40')
+      g.addColorStop(1, 'transparent')
+      cCtx.fillStyle = g
+      cCtx.scale(1, w.ry / w.rx)
+      cCtx.beginPath()
+      cCtx.arc(0, 0, sphereR * w.rx, 0, Math.PI * 2)
+      cCtx.fill()
+      cCtx.restore()
+    }
+
+    // Dark centre halo so 1-word label is always razor-sharp
+    cCtx.globalCompositeOperation = 'source-over'
+    const vig = cCtx.createRadialGradient(0, 0, 0, 0, 0, sphereR * 0.68)
+    vig.addColorStop(0, 'rgba(3,9,24,0.74)')
+    vig.addColorStop(0.6, 'rgba(3,9,24,0.32)')
+    vig.addColorStop(1, 'transparent')
+    cCtx.fillStyle = vig
+    cCtx.beginPath()
+    cCtx.arc(0, 0, sphereR * 0.68, 0, Math.PI * 2)
+    cCtx.fill()
+
+    // Specular glass highlight
+    const spec = cCtx.createRadialGradient(-sphereR * 0.34, -sphereR * 0.38, 0, -sphereR * 0.34, -sphereR * 0.38, sphereR * 0.54)
+    spec.addColorStop(0, 'rgba(255,255,255,0.30)')
+    spec.addColorStop(0.5, 'rgba(255,255,255,0.05)')
+    spec.addColorStop(1, 'transparent')
+    cCtx.fillStyle = spec
+    cCtx.beginPath()
+    cCtx.arc(-sphereR * 0.34, -sphereR * 0.38, sphereR * 0.54, 0, Math.PI * 2)
+    cCtx.fill()
+    cCtx.restore()
+
+    // Crisp glass rim
+    cCtx.strokeStyle = pal.c1 + '88'
+    cCtx.lineWidth = 1.8
+    cCtx.shadowColor = pal.c1
+    cCtx.shadowBlur = 12
+    cCtx.beginPath()
+    cCtx.arc(0, 0, sphereR, 0, Math.PI * 2)
+    cCtx.stroke()
+    cCtx.restore()
+  }
+
+  let animT = 0
+  let smoothPct = 0.14
+  let lastFrame = performance.now()
+
+  function tick(now) {
+    const dt = Math.min(0.05, (now - lastFrame) / 1000)
+    lastFrame = now
     const ph = current?.phase || 'idle'
-    const speed = ph === 'coding' || ph === 'melting' ? 0.95 : ph === 'thinking' ? 0.72 : 0.36
+    const pal = PALETTES[ph] || PALETTES.idle
+    animT += dt * pal.speed
+
+    const taskPct = (current?.progress?.percent ?? 0) / 100
+    const targetPct = ph === 'idle' ? Math.max(0.14, taskPct) : Math.max(pal.pct, taskPct)
+    smoothPct += (targetPct - smoothPct) * 0.06
+    drawCore(animT, pal, smoothPct)
+
+    // Background plankton & burst sparks
+    bgCtx.clearRect(0, 0, W, H)
+    const speed = ph === 'coding' || ph === 'melting' ? 0.9 : ph === 'thinking' ? 0.68 : 0.34
     const c = coreCenter()
 
     for (let i = parts.length - 1; i >= 0; i--) {
       const p = parts[i]
       if (!p.burst && ph === 'thinking') {
-        // Gently swirl ambient sparks around the thinking core
         const dx = p.x - c.x, dy = p.y - c.y
         const dist = Math.hypot(dx, dy) || 1
-        p.x += (-dy / dist) * 0.22 + p.vx * 0.35
-        p.y += (dx / dist) * 0.22 + p.vy * 0.35
+        p.x += (-dy / dist) * 0.2 + p.vx * 0.32
+        p.y += (dx / dist) * 0.2 + p.vy * 0.32
       } else {
         p.x += p.vx * (p.burst ? 1 : speed)
         p.y += p.vy * (p.burst ? 1 : speed)
@@ -94,16 +263,16 @@
         if (p.y < 0) p.y = H
         if (p.y > H) p.y = 0
       }
-      ctx.beginPath()
-      ctx.globalAlpha = p.burst ? Math.min(1, p.life / 40) : 0.44
-      ctx.fillStyle = p.hue
-      ctx.shadowBlur = 12
-      ctx.shadowColor = p.hue
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
-      ctx.fill()
+      bgCtx.beginPath()
+      bgCtx.globalAlpha = p.burst ? Math.min(1, p.life / 40) : 0.4
+      bgCtx.fillStyle = p.hue
+      bgCtx.shadowBlur = 10
+      bgCtx.shadowColor = p.hue
+      bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
+      bgCtx.fill()
     }
-    ctx.globalAlpha = 1
-    ctx.shadowBlur = 0
+    bgCtx.globalAlpha = 1
+    bgCtx.shadowBlur = 0
     requestAnimationFrame(tick)
   }
   requestAnimationFrame(tick)
@@ -126,7 +295,6 @@
     const open = (tasks || []).filter((t) => t.status !== 'done')
     const done = (tasks || []).filter((t) => t.status === 'done')
 
-    // Completed tasks shrink into glowing emerald dots along the top edge
     doneStrip.textContent = ''
     for (const d of done) {
       const dot = el('span', 'done-dot')
@@ -134,7 +302,6 @@
       doneStrip.appendChild(dot)
     }
 
-    // Horizontal sliding strip of clean task pills
     list.textContent = ''
     let focusNode = null
     open.forEach((t) => {
@@ -179,7 +346,6 @@
       list.appendChild(row)
     })
 
-    // Vertical FLIP elastic glide on reorder / promotion
     for (const node of list.children) {
       const oldY = prevTop.get(node.dataset.id)
       if (oldY === undefined) continue
@@ -206,8 +372,6 @@
     }
     current = data
     document.body.dataset.phase = data.phase || 'idle'
-    const pct = data.progress?.percent ?? 0
-    $('ringprog').style.strokeDashoffset = String(RING_CIRC * (1 - pct / 100))
     $('demobtn').classList.toggle('on', Boolean(data.demo))
     $('thinkbtn').classList.toggle('on', data.phase === 'thinking')
 
@@ -229,14 +393,14 @@
         else if (data.phase === 'error') wrap.classList.add('shake')
       }
       if (ev.type === 'add') {
-        emitSparks(c.x, c.y - 30, 42, ['#22d3ee', '#34d399', '#a5f3fc', '#fde047'], 6.2)
+        emitSparks(c.x, c.y - 30, 40, ['#22d3ee', '#34d399', '#a5f3fc', '#fde047'], 5.8)
       } else if (ev.type === 'complete') {
-        emitSparks(c.x, c.y, 46, ['#34d399', '#fde047', '#22d3ee', '#6ee7b7'], 6.8)
-        emitSparks(W / 2, 24, 24, ['#34d399', '#fde047'], 4.2)
+        emitSparks(c.x, c.y, 44, ['#34d399', '#fde047', '#22d3ee', '#6ee7b7'], 6.2)
+        emitSparks(W / 2, 24, 22, ['#34d399', '#fde047'], 4.0)
       } else if (ev.type === 'delete') {
-        emitSparks(W / 2, H * 0.18, 28, ['#f472b6', '#c084fc', '#fb7185'], 4.2)
+        emitSparks(W / 2, H * 0.18, 26, ['#f472b6', '#c084fc', '#fb7185'], 4.0)
       } else if (ev.type === 'reorder' || ev.type === 'sub') {
-        emitSparks(c.x, c.y, 20, ['#c084fc', '#22d3ee'], 3.6)
+        emitSparks(c.x, c.y, 18, ['#c084fc', '#22d3ee'], 3.4)
       }
     }
 
@@ -244,7 +408,7 @@
       lastCelebrateId = data.celebrate.id
       $('celtitle').textContent = data.celebrate.title || 'Done'
       $('celbox').hidden = false
-      emitSparks(W / 2, H / 2, 72, ['#34d399', '#22d3ee', '#fde047', '#c084fc', '#f472b6'], 7.5)
+      emitSparks(W / 2, H / 2, 68, ['#34d399', '#22d3ee', '#fde047', '#c084fc', '#f472b6'], 7.2)
     } else if (!data.celebrate) {
       $('celbox').hidden = true
     }
@@ -263,7 +427,7 @@
     if (document.visibilityState === 'visible' && (!es || es.readyState === EventSource.CLOSED)) connectSSE()
   })
 
-  // ---- Whisper Icon Controls ----
+  // ---- Dock Controls ----
   $('demobtn').addEventListener('click', () => post('/api/mind/demo', {}).catch(() => {}))
   $('thinkbtn').addEventListener('click', () => {
     const next = current?.phase === 'thinking' ? 'idle' : 'thinking'
@@ -289,7 +453,7 @@
     document.body.dataset.phase = 'melting'
     $('moodlabel').textContent = 'UPDATING'
     const c = coreCenter()
-    emitSparks(c.x, c.y, 28, ['#22d3ee', '#34d399', '#f472b6'], 4.8)
+    emitSparks(c.x, c.y, 26, ['#22d3ee', '#34d399', '#f472b6'], 4.6)
     try {
       await post('/api/everything/start', {})
     } catch {

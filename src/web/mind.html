@@ -12,62 +12,26 @@
 <div class="grain" aria-hidden="true"></div>
 
 <div class="stage">
-  <!-- TOP EDGE: COMPLETED DOTS + COMPACT EDGE-COMPRESSED TODO STACK (ZERO SCROLL) -->
+  <!-- TOP EDGE: COMPLETED DOTS + VERTICAL SLIDING TASK LIST -->
   <section class="top-zone">
     <div class="done-strip" id="donestrip" aria-label="Completed tasks"></div>
     <div class="task-stack" id="tasklist" aria-live="polite"></div>
   </section>
 
-  <!-- CENTER: LIVING EMOTIONAL BIOLUMINESCENT CORE -->
+  <!-- CENTER: HYBRID LIQUID-GLASS ORB + JARVIS CIRCULAR LOADING RING -->
   <section class="mind-zone">
     <div class="core-wrap" id="corewrap">
-      <!-- Ambient atmospheric aura -->
       <div class="core-aura" aria-hidden="true"></div>
-      <!-- Thinking sonar ripples -->
       <div class="ripple r1" aria-hidden="true"></div>
       <div class="ripple r2" aria-hidden="true"></div>
-      <div class="ripple r3" aria-hidden="true"></div>
-
-      <!-- Progress aura ring -->
-      <svg class="ring-svg" viewBox="0 0 280 280" aria-hidden="true">
-        <circle class="ring-ticks" cx="140" cy="140" r="130"></circle>
-        <circle class="ring-track" cx="140" cy="140" r="116"></circle>
-        <circle class="ring-prog" id="ringprog" cx="140" cy="140" r="116"></circle>
-        <circle class="think-arc" cx="140" cy="140" r="124"></circle>
-      </svg>
-
-      <!-- Melting Gooey Metaball Core -->
-      <svg class="goo-svg" viewBox="0 0 280 280" aria-hidden="true">
-        <defs>
-          <filter id="bio-goo">
-            <feGaussianBlur in="SourceGraphic" stdDeviation="12" result="blur"></feGaussianBlur>
-            <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 28 -11" result="goo"></feColorMatrix>
-            <feBlend in="SourceGraphic" in2="goo"></feBlend>
-          </filter>
-          <radialGradient id="coreGrad" cx="42%" cy="38%" r="64%">
-            <stop offset="0%" stop-color="#cffafe"></stop>
-            <stop offset="46%" stop-color="#22d3ee"></stop>
-            <stop offset="100%" stop-color="#6d28d9"></stop>
-          </radialGradient>
-        </defs>
-        <g filter="url(#bio-goo)" id="blobs">
-          <circle class="blob main-blob" cx="140" cy="140" r="58" fill="url(#coreGrad)"></circle>
-          <circle class="blob b1" cx="140" cy="96" r="26" fill="#34d399"></circle>
-          <circle class="blob b2" cx="182" cy="144" r="24" fill="#22d3ee"></circle>
-          <circle class="blob b3" cx="100" cy="162" r="22" fill="#a78bfa"></circle>
-          <circle class="blob b4" cx="140" cy="188" r="19" fill="#2dd4bf"></circle>
-          <circle class="blob b5" cx="166" cy="98" r="16" fill="#c084fc"></circle>
-          <circle class="blob b6" cx="106" cy="112" r="15" fill="#67e8f9"></circle>
-        </g>
-      </svg>
-
+      <canvas id="corecanvas" class="core-canvas" aria-hidden="true"></canvas>
       <div class="core-center">
         <div class="mood" id="moodlabel">IDLE</div>
       </div>
     </div>
   </section>
 
-  <!-- BOTTOM WHISPER DOCK (ICON-ONLY, ZERO CLUTTER) -->
+  <!-- BOTTOM FLOATING GLASS DOCK -->
   <nav class="dock" aria-label="Mind controls">
     <span class="sync-dot" id="livedot" title="Live sync"></span>
     <button type="button" class="dock-btn" id="demobtn" title="Simulate AI Mind">✦</button>
@@ -79,7 +43,7 @@
   </nav>
 </div>
 
-<!-- HIDDEN QUICK-ADD SHEET (ONLY OPENS WHEN + IS TAPPED) -->
+<!-- HIDDEN QUICK-ADD SHEET -->
 <div class="sheet" id="addsheet" hidden>
   <form class="sheet-form" id="addform" autocomplete="off">
     <input id="addinput" type="text" maxlength="100" placeholder="New task...">
@@ -88,7 +52,7 @@
   </form>
 </div>
 
-<!-- MINIMAL CONGRATULATION COMPLETE BLOOM -->
+<!-- MINIMAL COMPLETE BLOOM -->
 <div class="cel" id="celbox" hidden>
   <div class="cel-core">
     <div class="cel-ring">✓</div>
