@@ -3,7 +3,7 @@
 // Reacts live (<50ms via SSE) to add, reorder, sub-task, delete, complete, thinking, and celebration events.
 ;(() => {
   const $ = (id) => document.getElementById(id)
-  const RING_CIRC = 2 * Math.PI * 118
+  const RING_CIRC = 2 * Math.PI * 116
   const KEY = new URLSearchParams(location.search).get('k') || ''
   if (KEY && $('hublink')) $('hublink').href = `/?k=${encodeURIComponent(KEY)}`
 
@@ -207,7 +207,6 @@
     current = data
     document.body.dataset.phase = data.phase || 'idle'
     const pct = data.progress?.percent ?? 0
-    $('pctnum').textContent = `${pct}%`
     $('ringprog').style.strokeDashoffset = String(RING_CIRC * (1 - pct / 100))
     $('demobtn').classList.toggle('on', Boolean(data.demo))
     $('thinkbtn').classList.toggle('on', data.phase === 'thinking')
@@ -243,8 +242,7 @@
 
     if (data.celebrate && data.celebrate.id !== lastCelebrateId) {
       lastCelebrateId = data.celebrate.id
-      $('celpct').textContent = `${data.celebrate.percent ?? pct}%`
-      $('celtitle').textContent = data.celebrate.title || 'Complete'
+      $('celtitle').textContent = data.celebrate.title || 'Done'
       $('celbox').hidden = false
       emitSparks(W / 2, H / 2, 72, ['#34d399', '#22d3ee', '#fde047', '#c084fc', '#f472b6'], 7.5)
     } else if (!data.celebrate) {
