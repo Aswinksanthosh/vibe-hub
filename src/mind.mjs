@@ -332,16 +332,16 @@ export function createMind({ file = '', todoFile = '' } = {}) {
     demoStep = 0
     const script = [
       () => setState({ phase: 'thinking', headline: 'Thinking...' }),
-      () => mutateTask('add', { title: 'Fluid micro-physics', priority: 8 }),
-      () => mutateTask('sub', { id: 'd3' }),
-      () => mutateTask('reorder', { id: 'd2', priority: 9 }),
+      () => mutateTask('add', { title: 'Fluid micro-physics', priority: 8, syncTodo: false }),
+      () => mutateTask('sub', { id: 'd3', syncTodo: false }),
+      () => mutateTask('reorder', { id: 'd2', priority: 9, syncTodo: false }),
       () => setState({ phase: 'coding', headline: 'Coding...' }),
-      () => mutateTask('delete', { id: 'd4' }),
-      () => mutateTask('complete', { id: 'd1' }),
+      () => mutateTask('delete', { id: 'd4', syncTodo: false }),
+      () => mutateTask('complete', { id: 'd1', syncTodo: false }),
       () => setState({ phase: 'testing', headline: 'Testing...' }),
-      () => mutateTask('complete', { id: 'd2' }),
-      () => mutateTask('complete'),
-      () => mutateTask('complete'),
+      () => mutateTask('complete', { id: 'd2', syncTodo: false }),
+      () => mutateTask('complete', { syncTodo: false }),
+      () => mutateTask('complete', { syncTodo: false }),
     ]
     script[0]()
     demoStep = 1

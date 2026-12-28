@@ -24,6 +24,13 @@ body[data-phase="error"]{--c1:#fb7185;--c2:#f43f5e;--glow:rgba(244,63,94,.66)}
 body[data-theme="crimson"]{background:radial-gradient(120% 85% at 50% 60%,#2c0a16 0%,#12040a 52%,#050205 100%)}
 body[data-theme="jarvis"]{background:radial-gradient(120% 85% at 50% 60%,#041c2c 0%,#020b14 52%,#010409 100%)}
 body[data-theme="liquid"]{background:radial-gradient(120% 85% at 50% 60%,#131033 0%,#060618 52%,#02030b 100%)}
+body[data-theme="tasks"]{background:radial-gradient(120% 85% at 50% 25%,#0a1e3a 0%,#040a18 55%,#02050d 100%)}
+body[data-theme="tasks"] .stage{grid-template-rows:1fr auto;padding-top:max(48px,env(safe-area-inset-top))}
+body[data-theme="tasks"] .mind-zone{display:none}
+body[data-theme="tasks"] .top-zone{height:100%;justify-content:center;gap:12px}
+body[data-theme="tasks"] .task-stack{max-height:74dvh;gap:10px;padding:16px 4px}
+body[data-theme="tasks"] .t-row{max-width:520px;padding:13px 18px}
+body[data-theme="tasks"] .t-row.is-active{padding:15px 20px}
 
 /* SIDE THEME DROPDOWN */
 .theme-corner{position:fixed;top:max(12px,env(safe-area-inset-top));right:14px;z-index:12}

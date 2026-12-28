@@ -16,7 +16,7 @@
     error:    { c1: '#fb7185', c2: '#f43f5e', c3: '#c084fc', pct: 0.50, speed: 0.60, ico: '!' },
   }
 
-  const THEMES = new Set(['hybrid', 'jarvis', 'liquid', 'crimson'])
+  const THEMES = new Set(['hybrid', 'jarvis', 'liquid', 'crimson', 'tasks'])
   let theme = 'hybrid'
   try {
     const saved = localStorage.getItem('mind_theme')
@@ -304,7 +304,7 @@
     const taskPct = (current?.progress?.percent ?? 0) / 100
     const targetPct = ph === 'idle' ? Math.max(0.14, taskPct) : Math.max(pal.pct, taskPct)
     smoothPct += (targetPct - smoothPct) * 0.06
-    drawCore(animT, pal, smoothPct)
+    if (theme !== 'tasks') drawCore(animT, pal, smoothPct)
 
     // Background plankton & burst sparks
     bgCtx.clearRect(0, 0, W, H)
