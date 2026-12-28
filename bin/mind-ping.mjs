@@ -9,11 +9,13 @@
 //   node bin/mind-ping.mjs complete [id]
 //   node bin/mind-ping.mjs delete <id>
 //   node bin/mind-ping.mjs celebrate [title]
-import { existsSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { createAuth } from '../src/auth.mjs'
 import { loadConfig } from '../src/config.mjs'
-import { localLink } from '../src/local.mjs'
 import { dataPaths } from '../src/paths.mjs'
+
+const PING_LABEL = 'AI Mind (local)'
 
 const [cmd, a1 = '', a2 = ''] = process.argv.slice(2)
 if (!cmd) {
@@ -24,8 +26,34 @@ if (!cmd) {
 const paths = dataPaths()
 const config = existsSync(paths.config) ? loadConfig(paths.config) : { port: 8800 }
 const port = config.port ?? 8800
-const url = new URL(localLink(createAuth({ file: paths.phones }), port))
-const key = url.searchParams.get('k') || ''
+const keyFile = join(paths.dir, 'mind-ping.key')
+
+function mintPingKey() {
+  const auth = createAuth({ file: paths.phones })
+  for (const phone of auth.list()) if (phone.label === PING_LABEL) auth.forget(phone.id)
+  const { key } = auth.add(PING_LABEL)
+  try {
+    mkdirSync(paths.dir, { recursive: true })
+    writeFileSync(keyFile, key, { mode: 0o600 })
+  } catch {
+    // best effort cache
+  }
+  return key
+}
+
+function getPingKey() {
+  try {
+    if (existsSync(keyFile)) {
+      const saved = readFileSync(keyFile, 'utf8').trim()
+      if (saved) return saved
+    }
+  } catch {
+    // fall through to mint
+  }
+  return mintPingKey()
+}
+
+let key = getPingKey()
 
 let path = '/api/mind/state'
 let body = {}
@@ -47,13 +75,21 @@ if (cmd === 'phase') {
   process.exit(2)
 }
 
-try {
-  const res = await fetch(`http://127.0.0.1:${port}${path}`, {
+async function send(authKey) {
+  return fetch(`http://127.0.0.1:${port}${path}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authKey}` },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(2500),
   })
+}
+
+try {
+  let res = await send(key)
+  if (res.status === 401) {
+    key = mintPingKey()
+    res = await send(key)
+  }
   if (!res.ok) process.exit(1)
 } catch {
   // Vibe Hub not running locally: exit quietly so coding never blocks.
