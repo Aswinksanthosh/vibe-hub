@@ -30,11 +30,11 @@ body[data-theme="tasks"] .core-wrap{display:none}
 body[data-theme="tasks"] .mind-zone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:100%}
 body[data-theme="tasks"] .live-thought{max-width:440px;width:100%;padding:16px 18px;border-radius:18px;font-size:1rem}
 
-/* SUMMONABLE STACKED-FILE TO-DO OVERLAY — HIDDEN BY DEFAULT, SLIDES IN & ENLARGES FROM SIDE */
+/* SUMMONABLE STACKED-FILE TO-DO OVERLAY — TRANSPARENT BACKGROUND, SLIDES IN FROM SIDE */
 .todo-stage{position:fixed;inset:0;z-index:22;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px 16px;
-  background:rgba(2,6,15,.68);backdrop-filter:blur(14px);
+  background:transparent;
   opacity:0;pointer-events:none;transform:translateX(-100%) scale(.76);
-  transition:transform .52s cubic-bezier(.18,1,.3,1),opacity .36s ease}
+  transition:transform .42s cubic-bezier(.18,1,.3,1),opacity .28s ease}
 .todo-stage.open{opacity:1;pointer-events:auto;transform:translateX(0) scale(1)}
 .task-stack{display:flex;flex-direction:column;flex-wrap:nowrap;gap:0;align-items:center;width:100%;max-height:70dvh;position:relative;
   overflow-x:hidden;overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:20px 6px 14px}
