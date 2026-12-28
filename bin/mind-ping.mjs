@@ -17,9 +17,12 @@ import { dataPaths } from '../src/paths.mjs'
 
 const PING_LABEL = 'AI Mind (local)'
 
-const [cmd, a1 = '', a2 = ''] = process.argv.slice(2)
+const rawArgs = process.argv.slice(2)
+const isHook = rawArgs.includes('--hook')
+const [cmd, a1 = '', a2 = ''] = rawArgs.filter((a) => a !== '--hook')
 if (!cmd) {
-  console.error('Usage: node bin/mind-ping.mjs <phase|add|sub|reorder|complete|delete|celebrate> [args...]')
+  if (isHook) { console.log('{}'); process.exit(0) }
+  console.error('Usage: node bin/mind-ping.mjs <phase|add|sub|reorder|complete|delete|celebrate|sync> [args...]')
   process.exit(2)
 }
 
@@ -90,8 +93,13 @@ try {
     key = mintPingKey()
     res = await send(key)
   }
+  if (isHook) {
+    console.log('{}')
+    process.exit(0)
+  }
   if (!res.ok) process.exit(1)
 } catch {
   // Vibe Hub not running locally: exit quietly so coding never blocks.
+  if (isHook) console.log('{}')
   process.exit(0)
 }
