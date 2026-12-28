@@ -5,6 +5,7 @@
   const $ = (id) => document.getElementById(id)
   const KEY = new URLSearchParams(location.search).get('k') || ''
   if (KEY && $('hublink')) $('hublink').href = `/?k=${encodeURIComponent(KEY)}`
+  if (KEY && $('mindmanifest')) $('mindmanifest').href = `/mind.webmanifest?k=${encodeURIComponent(KEY)}`
 
   const PALETTES = {
     idle:     { c1: '#22d3ee', c2: '#38bdf8', c3: '#818cf8', pct: 0.14, speed: 0.38, ico: '◎' },

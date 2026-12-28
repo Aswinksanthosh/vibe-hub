@@ -32,6 +32,7 @@ const FILES = {
   '/mind': ['mind.html', 'text/html; charset=utf-8'],
   '/mind.css': ['mind.css', 'text/css; charset=utf-8'],
   '/mind.js': ['mind.js', 'text/javascript; charset=utf-8'],
+  '/mind-icon.svg': ['mind-icon.svg', 'image/svg+xml'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/app.css': ['app.css', 'text/css; charset=utf-8'],
   '/tabs.js': ['tabs.js', 'text/javascript; charset=utf-8'],
@@ -163,6 +164,11 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
           const paired = /^[A-Za-z0-9_-]{20,64}$/.test(key) && auth.verify(ip, key).ok
           const t = theme()
           return send(res, 200, { name: `Vibe Hub · ${laptopName(config)}`, short_name: laptopName(config), display: 'standalone', background_color: t.bg, theme_color: t.bg, start_url: paired ? `/?k=${key}` : '/', icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] }, 'application/manifest+json')
+        }
+        if (url.pathname === '/mind.webmanifest') {
+          const key = url.searchParams.get('k') ?? ''
+          const paired = Boolean(key) && auth.verify(ip, key).ok
+          return send(res, 200, { name: 'AI Mind', short_name: 'Mind', display: 'standalone', background_color: '#030712', theme_color: '#030712', start_url: paired ? `/mind?k=${key}` : '/mind', icons: [{ src: '/mind-icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }] }, 'application/manifest+json')
         }
         if (url.pathname === '/api/mind/stream') {
           const key = url.searchParams.get('k') ?? ''

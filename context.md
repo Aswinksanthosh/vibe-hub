@@ -5,6 +5,7 @@ The phone page (over Tailscale) that pulls GitHub changes onto the laptops, cont
 Rules: `AGENTS.md`. Feature details: `docs/HUB-NOTES.md`. Playbook entry: `playbook/START.md`.
 
 ## Recent changes
+- Dedicated `/mind` Home Screen app icon & PWA manifest (2026-12-28, Antigravity): added `src/web/mind-icon.svg` (glowing dark liquid-glass orb + JARVIS ring icon) and `/mind.webmanifest` (`display: standalone`, `start_url: /mind?k=KEY`) in `server.mjs`, `mind.html`, and `mind.js`.
 - `/mind` bigger responsive mobile fonts + phase label above block (2026-12-28, Antigravity): moved the phase label (`✦ THINKING` / `</> CODING` / `⚡ TESTING` / `✓ READY`) above `#livethought` (`#ltphase`) and bumped the live text to `clamp(1.05rem, 4.4vw, 1.3rem)` with clean wrapping so it stays big and readable without overflowing on phone screens (`mind.html`, `mind.css`, `mind.js`).
 - `/mind` compact overlapping stacked files directly on screen (2026-12-28, Antigravity): removed the `☰ To-Do` drawer and placed the compact overlapping rectangular `.file-card` stack (`FILE 01`, `FILE 02`, `FILE 03`...) directly at the top of `/mind` above the central live AI thought/Ready pill in `mind.html`, `mind.css`, and `mind.js`.
 - `/mind` overlapping stacked-file To-Do drawer (2026-12-28, Antigravity): styled `#tododrawerlist` items as overlapping rectangular file-folder cards (`.file-card` with top-left `FILE 01..` tab notches, negative overlap margin, layered shadows, and smooth lift-on-hover/active) in `mind.css` and `mind.js`.
