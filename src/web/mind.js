@@ -604,4 +604,9 @@
     $('celbox').hidden = true
     post('/api/mind/state', { celebrate: false }).catch(() => {})
   })
+  document.addEventListener('dblclick', (e) => {
+    if (e.target.closest('button, input, select, a, .file-card')) return
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {})
+    else document.documentElement.requestFullscreen?.().catch(() => {})
+  })
 })()
