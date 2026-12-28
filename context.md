@@ -5,6 +5,7 @@ The phone page (over Tailscale) that pulls GitHub changes onto the laptops, cont
 Rules: `AGENTS.md`. Feature details: `docs/HUB-NOTES.md`. Playbook entry: `playbook/START.md`.
 
 ## Recent changes
+- `/mind` overlapping stacked-file To-Do drawer (2026-12-28, Antigravity): styled `#tododrawerlist` items as overlapping rectangular file-folder cards (`.file-card` with top-left `FILE 01..` tab notches, negative overlap margin, layered shadows, and smooth lift-on-hover/active) in `mind.css` and `mind.js`.
 - `/mind` Live AI Thought in center + side `☰ To-Do` drawer (2026-12-28, Antigravity): added a central `#livethought` card showing the AI's live thought/headline (`data.headline`) in real time and moved personal `todo-me.md` tasks into a clean slide-out `☰ To-Do` side drawer (`#tododrawer`) in `mind.html`, `mind.css`, and `mind.js`.
 - Set `Tasks Only` as default theme on `/mind` (2026-12-28, Antigravity): updated default `data-theme="tasks"` and dropdown order in `mind.html` and `mind.js`.
 - Compacted Vibe Hub header on Tasks tab + fixed orb centering in iframe (2026-12-28, Antigravity): hid `#subnav` (`Live Tasks` button), compacted `.top-bar` and `#eall` (icon-only pill) when on the `Tasks` tab (`app.css`), tightened `Tasks Only` top padding (`mind.css`), and added a `ResizeObserver` on `#corewrap` (`mind.js`) so the canvas orb stays dead-center when the hidden iframe tab becomes visible.

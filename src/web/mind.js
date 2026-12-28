@@ -520,23 +520,29 @@
 
   function renderTodoDrawer(tasks) {
     const box = $('tododrawerlist')
+    const open = (tasks || []).filter((t) => t.status !== 'done')
+    if ($('todobtn')) $('todobtn').textContent = open.length ? `☰ To-Do · ${open.length}` : '☰ To-Do'
     if (!box) return
     box.textContent = ''
-    const open = (tasks || []).filter((t) => t.status !== 'done')
     if (!open.length) {
       box.appendChild(el('div', 't-title', 'All caught up'))
       return
     }
-    for (const t of open) {
-      const row = el('div', `t-row is-${t.status}`)
+    open.forEach((t, i) => {
+      const row = el('div', `file-card is-${t.status}`)
+      row.dataset.tab = `FILE 0${i + 1}`
+      row.style.zIndex = String(i + 1)
       const orb = el('button', 't-orb')
       orb.type = 'button'
       orb.title = 'Complete'
-      orb.addEventListener('click', () => post('/api/mind/task', { op: 'complete', id: t.id }).catch(() => {}))
+      orb.addEventListener('click', (e) => {
+        e.stopPropagation()
+        post('/api/mind/task', { op: 'complete', id: t.id }).catch(() => {})
+      })
       row.appendChild(orb)
       row.appendChild(el('span', 't-title', t.title))
       box.appendChild(row)
-    }
+    })
   }
 
   $('todobtn')?.addEventListener('click', () => {

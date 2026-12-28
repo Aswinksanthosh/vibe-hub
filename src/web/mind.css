@@ -44,7 +44,19 @@ body[data-theme="tasks"] .live-thought{max-width:460px;width:100%;padding:18px 2
   display:flex;flex-direction:column;gap:12px;box-shadow:14px 0 40px rgba(0,0,0,.55);animation:fadeIn .2s ease}
 .todo-drawer[hidden]{display:none}
 .todo-head{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:.82rem;letter-spacing:.12em;text-transform:uppercase;color:var(--c1);padding:2px 4px}
-.todo-drawer-list{display:flex;flex-direction:column;gap:8px;overflow-y:auto;flex:1}
+.todo-drawer-list{display:flex;flex-direction:column;gap:0;overflow-y:auto;flex:1;padding:18px 2px 16px}
+.file-card{position:relative;display:flex;align-items:center;gap:10px;padding:16px 14px 14px;border-radius:0 12px 12px 12px;
+  background:linear-gradient(155deg,rgba(14,32,58,.96),rgba(7,16,32,.96));
+  border:1px solid rgba(148,215,255,.22);border-top-color:rgba(186,230,253,.35);
+  box-shadow:0 -6px 18px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.1);
+  transition:transform .25s cubic-bezier(.22,1,.36,1),border-color .25s,box-shadow .25s;cursor:pointer}
+.file-card + .file-card{margin-top:-14px}
+.file-card::before{content:attr(data-tab);position:absolute;top:-15px;left:-1px;height:16px;padding:0 10px;
+  display:grid;place-items:center;font-size:9px;font-weight:800;letter-spacing:.1em;color:var(--c1);
+  background:rgba(14,32,58,.98);border:1px solid rgba(148,215,255,.26);border-bottom:0;border-radius:7px 7px 0 0}
+.file-card:hover,.file-card.is-active{transform:translateY(-8px);border-color:var(--c1);
+  box-shadow:0 -10px 24px rgba(0,0,0,.65),0 0 18px color-mix(in srgb,var(--c1) 30%,transparent)}
+.file-card.is-active::before{border-color:var(--c1);color:#fff;background:color-mix(in srgb,var(--c1) 35%,#0a1e38)}
 
 /* LIVE AI THOUGHT CARD (CENTER) */
 .live-thought{display:flex;align-items:center;gap:12px;padding:12px 18px;border-radius:999px;max-width:440px;
