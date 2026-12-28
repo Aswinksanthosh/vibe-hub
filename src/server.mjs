@@ -171,6 +171,9 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
           return liveMind.subscribe(res)
         }
         const f = files[url.pathname]
+        if (url.pathname === '/mind' && f) {
+          res.hubCsp = cspFor(config.editPort).replace("frame-ancestors 'none'", "frame-ancestors 'self'")
+        }
         return f ? send(res, 200, f.body, f.type) : send(res, 404, { error: 'Not found.' })
       }
       if (req.method !== 'POST' || !url.pathname.startsWith('/api/')) return send(res, 404, { error: 'Not found.' })

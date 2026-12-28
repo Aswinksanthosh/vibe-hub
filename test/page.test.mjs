@@ -35,23 +35,26 @@ describe('the page', () => {
   })
   test('every element the scripts look up by id exists in the page (the PC controls\' own ids carry the pc- prefix)', () => {
     const ids = new Set([...html.matchAll(/\bid="([\w-]+)"/g)].map((m) => m[1]))
+    const mindHtml = readFileSync(join(WEB, 'mind.html'), 'utf8')
+    const mindIds = new Set([...mindHtml.matchAll(/\bid="([\w-]+)"/g)].map((m) => m[1]))
     const missing = []
     for (const f of jsFiles) {
       const src = readFileSync(join(WEB, f), 'utf8')
       const pcFile = f.startsWith('pc')
+      const pool = f === 'mind.js' ? mindIds : ids
       // dynamic elements the scripts create themselves are looked up by id too; those are listed here
       const MADE = new Set(['pc-app'])
       for (const m of src.matchAll(/\$\('([\w-]+)'\)/g)) {
         const id = pcFile ? `pc-${m[1]}` : m[1]
-        if (!ids.has(id) && !MADE.has(id)) missing.push(`${f}: ${id}`)
+        if (!pool.has(id) && !MADE.has(id)) missing.push(`${f}: ${id}`)
       }
     }
     assert.deepEqual(missing, [])
   })
-  test('the bottom bar has three tabs (Code, Gaming, Reference), each with its own row of small tabs, and every small tab has a panel', () => {
+  test('the bottom bar has three tabs (Code, Gaming, Tasks), each with its own row of small tabs, and every small tab has a panel', () => {
     assert.doesNotMatch(html, /data-app=/, 'there is no top program menu any more')
     assert.match(html, /<body class="with-bottom">/, 'the bottom bar is always shown')
-    for (const t of ['code', 'gaming', 'reference']) {
+    for (const t of ['code', 'gaming', 'tasks']) {
       assert.match(html, new RegExp(`data-tab="${t}"`))
       assert.match(html, new RegExp(`data-for="${t}"`))
     }
@@ -60,7 +63,7 @@ describe('the page', () => {
     const subs = {
       code: ['console', 'projects', 'services', 'setup'],
       gaming: ['record', 'power', 'away', 'nvidia', 'startup'],
-      reference: ['links', 'tasks', 'repos', 'try'],
+      tasks: ['live'],
     }
     for (const [tab, list] of Object.entries(subs)) {
       for (const sub of list) {

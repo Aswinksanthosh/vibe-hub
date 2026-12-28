@@ -10,6 +10,8 @@ if (key) {
   $('manifest').href = `manifest.webmanifest?k=${encodeURIComponent(key)}`
   const ml = $('mindlink')
   if (ml) ml.href = `/mind?k=${encodeURIComponent(key)}`
+  const mf = $('mindframe')
+  if (mf) mf.src = `/mind?k=${encodeURIComponent(key)}`
 }
 
 function setStatus(text, bad = false) {

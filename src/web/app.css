@@ -381,3 +381,7 @@ button.loading::after { content: ''; position: absolute; inset: -2px; border-rad
 .step-ok .step-ic{color:#22c55e}
 .step-no .step-ic{color:#ef4444}
 .setup-fix{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(245,158,11,.12);border-left:3px solid #f59e0b;font-size:.86rem;line-height:1.45}
+
+/* Embedded Live AI Mind inside the Tasks bottom tab */
+.view-mind{padding:0}
+.mind-frame{display:block;width:100%;height:calc(100dvh - 165px);min-height:460px;border:1px solid var(--line);border-radius:18px;background:#030712}
