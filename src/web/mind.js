@@ -291,7 +291,7 @@
     const c = coreCenter()
     emitSparks(c.x, c.y, 28, ['#22d3ee', '#34d399', '#f472b6'], 4.8)
     try {
-      await post('/api/update-all/start', {})
+      await post('/api/everything/start', {})
     } catch {
       $('moodlabel').textContent = 'DONE'
       setTimeout(() => b.classList.remove('spin'), 1200)
