@@ -25,19 +25,15 @@ body[data-theme="crimson"]{background:radial-gradient(120% 85% at 50% 60%,#2c0a1
 body[data-theme="jarvis"]{background:radial-gradient(120% 85% at 50% 60%,#041c2c 0%,#020b14 52%,#010409 100%)}
 body[data-theme="liquid"]{background:radial-gradient(120% 85% at 50% 60%,#131033 0%,#060618 52%,#02030b 100%)}
 body[data-theme="tasks"]{background:radial-gradient(120% 85% at 50% 25%,#0a1e3a 0%,#040a18 55%,#02050d 100%)}
-body[data-theme="tasks"] .stage{grid-template-rows:1fr auto;padding:max(42px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom))}
+body[data-theme="tasks"] .stage{grid-template-rows:auto 1fr;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
 body[data-theme="tasks"] .core-wrap{display:none}
 body[data-theme="tasks"] .mind-zone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:100%}
-body[data-theme="tasks"] .live-thought{max-width:440px;width:100%;padding:16px 18px;border-radius:18px;font-size:1rem}
+body[data-theme="tasks"] .live-thought{max-width:480px;width:100%;padding:20px 22px;border-radius:20px}
 
-/* SUMMONABLE STACKED-FILE TO-DO OVERLAY — TRANSPARENT BACKGROUND, SLIDES IN FROM SIDE */
-.todo-stage{position:fixed;inset:0;z-index:22;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px 16px;
-  background:transparent;
-  opacity:0;pointer-events:none;transform:translateX(-100%) scale(.76);
-  transition:transform .42s cubic-bezier(.18,1,.3,1),opacity .28s ease}
-.todo-stage.open{opacity:1;pointer-events:auto;transform:translateX(0) scale(1)}
-.task-stack{display:flex;flex-direction:column;flex-wrap:nowrap;gap:0;align-items:center;width:100%;max-height:70dvh;position:relative;
-  overflow-x:hidden;overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:20px 6px 14px}
+/* ALWAYS-VISIBLE STACKED-FILE TO-DO ABOVE THE LIVE BOX */
+.todo-stage{position:relative;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:4px 0 0;width:100%}
+.task-stack{display:flex;flex-direction:column;flex-wrap:nowrap;gap:0;align-items:center;width:100%;max-height:36dvh;position:relative;
+  overflow-x:hidden;overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:16px 4px 10px}
 .task-stack::-webkit-scrollbar{display:none}
 .file-card{position:relative;flex:0 0 auto;width:100%;max-width:360px;display:flex;flex-direction:column;gap:0;padding:14px 14px 12px;
   border-radius:0 12px 12px 12px;
