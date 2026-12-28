@@ -458,9 +458,6 @@
       mini.appendChild(delBtn)
       topRow.appendChild(orb)
       topRow.appendChild(title)
-      if (t.status === 'active' && isRunning && runLabels[ph]) {
-        topRow.appendChild(el('span', 't-badge', runLabels[ph]))
-      }
       topRow.appendChild(mini)
       row.appendChild(topRow)
       if (t.desc) row.appendChild(el('div', 'file-desc', t.desc))
