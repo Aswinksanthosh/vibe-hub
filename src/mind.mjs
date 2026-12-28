@@ -8,10 +8,13 @@ import { dirname } from 'node:path'
 const PHASES = new Set(['idle', 'thinking', 'coding', 'testing', 'melting', 'complete', 'error'])
 const STATUSES = new Set(['pending', 'active', 'done'])
 
-function shortTodoTitle(line) {
-  const bold = line.match(/\*\*(.+?)\*\*/)
-  const raw = bold ? bold[1] : line.replace(/^\s*(?:\d+\.|-\s*\[[ xX]\])\s*/, '').split(/\s+[—–-]\s+/)[0]
-  return raw.replace(/[`*_]/g, '').trim().slice(0, 64)
+function todoParts(line) {
+  const clean = line.replace(/^\s*(?:\d+\.|-\s*\[[ xX]\])\s*/, '')
+  const bold = clean.match(/\*\*(.+?)\*\*/)
+  const parts = clean.split(/\s+[—–]\s+/)
+  const title = (bold ? bold[1] : parts[0]).replace(/[`*_]/g, '').trim().slice(0, 64)
+  const desc = (parts.length > 1 ? parts.slice(1).join(' — ') : '').replace(/[`*_]/g, '').trim().slice(0, 220)
+  return { title, desc }
 }
 
 export function parseTodoMe(text) {
@@ -21,10 +24,10 @@ export function parseTodoMe(text) {
     const m = line.match(/^\s*(?:(\d+)\.|-\s*\[([ xX])\])\s+(.+)$/)
     if (!m) continue
     const done = m[2] ? m[2].toLowerCase() === 'x' : false
-    const title = shortTodoTitle(m[3])
+    const { title, desc } = todoParts(m[3])
     if (!title) continue
     idx += 1
-    out.push({ id: `todo_${idx}`, title, status: done ? 'done' : 'pending', priority: Math.max(1, 11 - idx), pinned: false, sub: false, tag: 'Todo' })
+    out.push({ id: `todo_${idx}`, title, desc, status: done ? 'done' : 'pending', priority: Math.max(1, 11 - idx), pinned: false, sub: false, tag: 'Todo' })
   }
   const firstOpen = out.find((t) => t.status === 'pending')
   if (firstOpen) firstOpen.status = 'active'
@@ -39,7 +42,7 @@ function updateTodoFile(todoFile, op, title) {
     const lines = raw.split(/\r?\n/)
     const needle = title.toLowerCase()
     if (op === 'add') {
-      const exists = lines.some((l) => shortTodoTitle(l).toLowerCase() === needle)
+      const exists = lines.some((l) => todoParts(l).title.toLowerCase() === needle)
       if (exists) return
       let lastNum = 0
       let insertAt = lines.length
@@ -56,7 +59,7 @@ function updateTodoFile(todoFile, op, title) {
       const next = []
       let removed = false
       for (const l of lines) {
-        if (!removed && /^\s*(?:\d+\.|-\s*\[\s\])\s+/.test(l) && shortTodoTitle(l).toLowerCase() === needle) {
+        if (!removed && /^\s*(?:\d+\.|-\s*\[\s\])\s+/.test(l) && todoParts(l).title.toLowerCase() === needle) {
           removed = true
           continue
         }
@@ -95,7 +98,8 @@ function cleanTask(raw, idx = 0) {
   const status = STATUSES.has(raw?.status) ? raw.status : 'pending'
   const priority = Math.max(1, Math.min(10, Math.round(Number(raw?.priority) || 5)))
   const tag = String(raw?.tag ?? '').trim().slice(0, 20)
-  return { id, title, status, priority, pinned: Boolean(raw?.pinned), sub: Boolean(raw?.sub), tag }
+  const desc = String(raw?.desc ?? '').trim().slice(0, 220)
+  return { id, title, desc, status, priority, pinned: Boolean(raw?.pinned), sub: Boolean(raw?.sub), tag }
 }
 
 export function sortMindTasks(tasks) {
@@ -121,6 +125,7 @@ export function createMind({ file = '', todoFile = '' } = {}) {
     detail: '',
     demo: false,
     showTodo: false,
+    focusedId: '',
     tasks: sortMindTasks(todoFile && existsSync(todoFile) ? parseTodoMe(readFileSync(todoFile, 'utf8')) : defaultTasks()),
     stats: { completedToday: 1, streak: 3, totalDone: 1, lastCompletedTitle: 'Sync live AI context & project memory' },
     celebrate: null,
@@ -195,7 +200,11 @@ export function createMind({ file = '', todoFile = '' } = {}) {
     }
     if (typeof patch.headline === 'string') state.headline = patch.headline.trim().slice(0, 140) || state.headline
     if (typeof patch.detail === 'string') state.detail = patch.detail.trim().slice(0, 240)
-    if (typeof patch.showTodo === 'boolean') state.showTodo = patch.showTodo
+    if (typeof patch.showTodo === 'boolean') {
+      state.showTodo = patch.showTodo
+      if (!patch.showTodo) state.focusedId = ''
+    }
+    if (typeof patch.focusedId === 'string') state.focusedId = patch.focusedId.slice(0, 32)
     if (Array.isArray(patch.tasks)) {
       const cleaned = patch.tasks.map(cleanTask).filter(Boolean).slice(0, 40)
       if (cleaned.length) state.tasks = sortMindTasks(cleaned)
@@ -238,6 +247,7 @@ export function createMind({ file = '', todoFile = '' } = {}) {
       if (active) {
         state.phase = 'coding'
         state.headline = active.title
+        state.focusedId = active.id
       }
       state.lastEvent = { type: 'reorder', id: String(payload.id || ''), at: Date.now() }
     } else if (op === 'complete') {

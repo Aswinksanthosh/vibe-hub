@@ -39,20 +39,28 @@ body[data-theme="tasks"] .live-thought{max-width:440px;width:100%;padding:16px 1
 .task-stack{display:flex;flex-direction:column;flex-wrap:nowrap;gap:0;align-items:center;width:100%;max-height:70dvh;position:relative;
   overflow-x:hidden;overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:20px 6px 14px}
 .task-stack::-webkit-scrollbar{display:none}
-.file-card{position:relative;flex:0 0 auto;width:100%;max-width:360px;display:flex;align-items:center;gap:10px;padding:14px 14px 12px;
+.file-card{position:relative;flex:0 0 auto;width:100%;max-width:360px;display:flex;flex-direction:column;gap:0;padding:14px 14px 12px;
   border-radius:0 12px 12px 12px;
   background:linear-gradient(155deg,rgba(14,32,58,.97),rgba(7,16,32,.97));
   border:1px solid rgba(148,215,255,.26);border-top-color:rgba(186,230,253,.4);
   box-shadow:0 -6px 18px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.12);
-  transition:transform .28s cubic-bezier(.22,1,.36,1),border-color .25s,box-shadow .25s;cursor:pointer}
+  transition:transform .42s cubic-bezier(.18,1,.3,1),opacity .32s,filter .32s,padding .35s,border-color .25s,box-shadow .35s;cursor:pointer}
+.file-row{display:flex;align-items:center;gap:10px;width:100%}
+.file-desc{max-height:0;opacity:0;overflow:hidden;font-size:.84rem;line-height:1.4;color:rgba(214,234,252,.86);
+  margin-top:0;transition:max-height .42s cubic-bezier(.18,1,.3,1),opacity .32s,margin-top .32s}
 .file-card + .file-card{margin-top:-12px}
 .file-card::before{content:attr(data-tab);position:absolute;top:-14px;left:-1px;height:14px;padding:0 9px;
   display:grid;place-items:center;font-size:8.5px;font-weight:800;letter-spacing:.1em;color:var(--c1);
   background:rgba(14,32,58,.98);border:1px solid rgba(148,215,255,.3);border-bottom:0;border-radius:6px 6px 0 0}
-.file-card:hover,.file-card.is-active{transform:translateY(-8px) scale(1.02);border-color:var(--c1);
+.file-card:hover,.file-card.is-active{transform:translateY(-6px);border-color:var(--c1);
   box-shadow:0 -10px 24px rgba(0,0,0,.7),0 0 20px color-mix(in srgb,var(--c1) 36%,transparent)}
-.file-card.is-active::before{border-color:var(--c1);color:#fff;background:color-mix(in srgb,var(--c1) 35%,#0a1e38)}
+.file-card.is-active::before,.file-card.is-focused::before{border-color:var(--c1);color:#fff;background:color-mix(in srgb,var(--c1) 35%,#0a1e38)}
+.task-stack.has-focus .file-card:not(.is-focused){opacity:.26;transform:scale(.92);filter:blur(.8px)}
+.file-card.is-focused{z-index:30 !important;transform:translateY(-4px) scale(1.06) !important;margin:10px 0 !important;padding:18px 16px 16px;
+  border-color:var(--c1);box-shadow:0 18px 46px rgba(0,0,0,.8),0 0 32px color-mix(in srgb,var(--c1) 48%,transparent)}
+.file-card.is-focused .file-desc{max-height:180px;opacity:1;margin-top:10px}
 .file-card .t-title{font-size:.94rem}
+.file-card.is-focused .t-title{font-size:1.06rem;white-space:normal}
 .file-card .t-orb{width:13px;height:13px}
 
 /* LIVE AI THOUGHT CARD (CENTER) — PHASE LABEL ABOVE BLOCK + BIG READABLE TEXT */

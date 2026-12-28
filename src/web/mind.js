@@ -395,11 +395,15 @@
     const ph = current?.phase || 'idle'
     const isRunning = ph !== 'idle' && ph !== 'complete'
     const runLabels = { thinking: '✦ Thinking', coding: '</> Coding', testing: '⚡ Testing', melting: '◈ Working', error: '! Error' }
+    const focusedId = current?.focusedId || ''
+    list.classList.toggle('has-focus', Boolean(focusedId && open.some((t) => t.id === focusedId)))
 
     list.textContent = ''
     let focusNode = null
     open.forEach((t, i) => {
+      const isFocused = focusedId === t.id
       const cls = ['file-card', `is-${t.status}`]
+      if (isFocused) cls.push('is-focused')
       if (t.status === 'active' && isRunning) cls.push('is-running')
       if (t.sub) cls.push('is-sub')
 
@@ -414,13 +418,22 @@
       row.dataset.id = t.id
       row.dataset.tab = `FILE 0${i + 1}`
       row.style.zIndex = String(i + 1)
-      if (ev && ev.at > lastEventAt && ev.id === t.id) focusNode = row
+      if (isFocused) focusNode = row
+      else if (ev && ev.at > lastEventAt && ev.id === t.id) focusNode = row
       else if (!focusNode && t.status === 'active') focusNode = row
 
+      row.addEventListener('click', () => {
+        post('/api/mind/state', { focusedId: isFocused ? '' : t.id }).catch(() => {})
+      })
+
+      const topRow = el('div', 'file-row')
       const orb = el('button', 't-orb')
       orb.type = 'button'
       orb.title = 'Complete'
-      orb.addEventListener('click', () => post('/api/mind/task', { op: 'complete', id: t.id }).catch(() => {}))
+      orb.addEventListener('click', (e) => {
+        e.stopPropagation()
+        post('/api/mind/task', { op: 'complete', id: t.id }).catch(() => {})
+      })
 
       const title = el('span', 't-title', t.title)
 
@@ -428,21 +441,29 @@
       const subBtn = el('button', 't-act', t.sub ? '↖' : '↳')
       subBtn.type = 'button'
       subBtn.title = 'Toggle sub-task'
-      subBtn.addEventListener('click', () => post('/api/mind/task', { op: 'sub', id: t.id }).catch(() => {}))
+      subBtn.addEventListener('click', (e) => {
+        e.stopPropagation()
+        post('/api/mind/task', { op: 'sub', id: t.id }).catch(() => {})
+      })
 
       const delBtn = el('button', 't-act', '×')
       delBtn.type = 'button'
       delBtn.title = 'Remove'
-      delBtn.addEventListener('click', () => post('/api/mind/task', { op: 'delete', id: t.id }).catch(() => {}))
+      delBtn.addEventListener('click', (e) => {
+        e.stopPropagation()
+        post('/api/mind/task', { op: 'delete', id: t.id }).catch(() => {})
+      })
 
       mini.appendChild(subBtn)
       mini.appendChild(delBtn)
-      row.appendChild(orb)
-      row.appendChild(title)
+      topRow.appendChild(orb)
+      topRow.appendChild(title)
       if (t.status === 'active' && isRunning && runLabels[ph]) {
-        row.appendChild(el('span', 't-badge', runLabels[ph]))
+        topRow.appendChild(el('span', 't-badge', runLabels[ph]))
       }
-      row.appendChild(mini)
+      topRow.appendChild(mini)
+      row.appendChild(topRow)
+      if (t.desc) row.appendChild(el('div', 'file-desc', t.desc))
       list.appendChild(row)
     })
 
