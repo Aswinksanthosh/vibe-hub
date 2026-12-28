@@ -189,13 +189,10 @@ body[data-phase="thinking"] .r2,body[data-phase="melting"] .r2{animation:sonar 4
   color:#031a12;background:linear-gradient(135deg,#34d399,#22d3ee,#fde047);box-shadow:0 0 65px rgba(52,211,153,.85)}
 .cel-title{font-size:1rem;font-weight:900;letter-spacing:.22em;text-transform:uppercase;color:#a7f3d0}
 
-/* Landscape laptop / desk phone: side-by-side zero-scroll */
+/* Landscape laptop / desk phone: clean centered zero-scroll */
 @media (min-width:760px) and (orientation:landscape){
-  .stage{grid-template-rows:1fr auto;grid-template-columns:1fr 1fr;align-items:center;gap:16px}
-  .top-zone{max-height:78dvh;justify-content:center}
-  .task-stack{max-height:68dvh}
-  .dock{grid-column:1 / -1}
-  .core-wrap{width:min(42vw,58dvh,360px)}
+  .stage{grid-template-rows:1fr;grid-template-columns:1fr;place-items:center;gap:12px}
+  .core-wrap{width:min(42vw,56dvh,320px)}
 }
 
 @keyframes aliveFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
