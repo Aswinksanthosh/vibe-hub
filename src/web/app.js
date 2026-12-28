@@ -6,7 +6,11 @@ const list = $('list')
 const statusEl = $('status')
 const cards = new Map() // project name -> its elements
 
-if (key) $('manifest').href = `manifest.webmanifest?k=${encodeURIComponent(key)}`
+if (key) {
+  $('manifest').href = `manifest.webmanifest?k=${encodeURIComponent(key)}`
+  const ml = $('mindlink')
+  if (ml) ml.href = `/mind?k=${encodeURIComponent(key)}`
+}
 
 function setStatus(text, bad = false) {
   statusEl.textContent = text

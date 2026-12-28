@@ -21,12 +21,17 @@ import { APP_ORDER } from './services.mjs'
 import { cleanName, laptopName } from './config.mjs'
 import { iconText, makeIcon } from './icon.mjs'
 import { THEMES, resolveTheme, themeCss } from './themes.mjs'
+import { homedir } from 'node:os'
 import { keyFromPaste } from './links.mjs'
 import { checkLaptopSetup } from './setupcheck.mjs'
+import { createMind } from './mind.mjs'
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), 'web')
 const FILES = {
   '/': ['index.html', 'text/html; charset=utf-8'],
+  '/mind': ['mind.html', 'text/html; charset=utf-8'],
+  '/mind.css': ['mind.css', 'text/css; charset=utf-8'],
+  '/mind.js': ['mind.js', 'text/javascript; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/app.css': ['app.css', 'text/css; charset=utf-8'],
   '/tabs.js': ['tabs.js', 'text/javascript; charset=utf-8'],
@@ -94,8 +99,9 @@ function readBody(req, limit = MAX_BODY) {
 }
 
 /** `selfDir`: the folder this program runs from. Pulling it restarts the program (the launcher starts it again). */
-export function createHub({ config, auth, editAuth = null, pc = null, pairing = null, links = null, trylist = null, saveSettings = () => {}, services = null, shell = null, referenceCommit = undefined, adminCall = null, boot = null, power = null, lpc = null, gaming = null, away = null, updateAll = null, serviceOf = () => null, log = () => {}, selfDir = '', exit = (code) => process.exit(code) }) {
+export function createHub({ config, auth, editAuth = null, pc = null, pairing = null, links = null, trylist = null, saveSettings = () => {}, services = null, shell = null, referenceCommit = undefined, adminCall = null, boot = null, power = null, lpc = null, gaming = null, away = null, updateAll = null, serviceOf = () => null, log = () => {}, selfDir = '', mind = null, exit = (code) => process.exit(code) }) {
   const busy = new Set()
+  const liveMind = mind || createMind({ file: join(homedir(), '.vibehub', 'mind.json') })
   const files = Object.fromEntries(Object.entries(FILES).map(([p, [f, type]]) => [p, { body: readFileSync(join(WEB, f)), type }]))
   const known = () => findProjects(config.root, config.hide)
   // the owner's diary app (in their private vault), served from where it already is on this laptop
@@ -156,6 +162,12 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
           const paired = /^[A-Za-z0-9_-]{20,64}$/.test(key) && auth.verify(ip, key).ok
           const t = theme()
           return send(res, 200, { name: `Vibe Hub · ${laptopName(config)}`, short_name: laptopName(config), display: 'standalone', background_color: t.bg, theme_color: t.bg, start_url: paired ? `/?k=${key}` : '/', icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] }, 'application/manifest+json')
+        }
+        if (url.pathname === '/api/mind/stream') {
+          const key = url.searchParams.get('k') ?? ''
+          const who = auth.verify(ip, key)
+          if (!who.ok) return send(res, who.status, { error: who.error })
+          return liveMind.subscribe(res)
         }
         const f = files[url.pathname]
         return f ? send(res, 200, f.body, f.type) : send(res, 404, { error: 'Not found.' })
@@ -450,6 +462,15 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
       }
       if (url.pathname === '/api/setup/check') {
         return send(res, 200, await checkLaptopSetup({ root: config.root }))
+      }
+      if (url.pathname === '/api/mind/state') {
+        return send(res, 200, Object.keys(body).length ? liveMind.setState(body) : liveMind.snapshot())
+      }
+      if (url.pathname === '/api/mind/task') {
+        return send(res, 200, liveMind.mutateTask(String(body.op ?? ''), body))
+      }
+      if (url.pathname === '/api/mind/demo') {
+        return send(res, 200, liveMind.toggleDemo(typeof body.on === 'boolean' ? body.on : undefined))
       }
       return send(res, 404, { error: 'Not found.' })
     } catch (err) {
