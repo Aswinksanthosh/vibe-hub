@@ -21,6 +21,20 @@ body[data-phase="testing"]{--c1:#fbbf24;--c2:#38bdf8;--glow:rgba(251,191,36,.48)
 body[data-phase="melting"]{--c1:#f472b6;--c2:#22d3ee;--glow:rgba(244,114,182,.54)}
 body[data-phase="complete"]{--c1:#34d399;--c2:#fde047;--glow:rgba(52,211,153,.66)}
 body[data-phase="error"]{--c1:#fb7185;--c2:#f43f5e;--glow:rgba(244,63,94,.66)}
+body[data-theme="crimson"]{background:radial-gradient(120% 85% at 50% 60%,#2c0a16 0%,#12040a 52%,#050205 100%)}
+body[data-theme="jarvis"]{background:radial-gradient(120% 85% at 50% 60%,#041c2c 0%,#020b14 52%,#010409 100%)}
+body[data-theme="liquid"]{background:radial-gradient(120% 85% at 50% 60%,#131033 0%,#060618 52%,#02030b 100%)}
+
+/* SIDE THEME DROPDOWN */
+.theme-corner{position:fixed;top:max(12px,env(safe-area-inset-top));right:14px;z-index:12}
+.theme-select{appearance:none;-webkit-appearance:none;cursor:pointer;
+  padding:6px 26px 6px 12px;border-radius:999px;font:700 11px/1 system-ui,-apple-system,sans-serif;
+  letter-spacing:.08em;text-transform:uppercase;color:rgba(235,246,255,.9);
+  background:rgba(8,18,36,.72) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238aa8c7' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center;
+  border:1px solid rgba(155,215,255,.18);backdrop-filter:blur(14px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 6px 18px rgba(0,0,0,.35);outline:none;transition:border-color .2s,box-shadow .2s}
+.theme-select:hover,.theme-select:focus{border-color:var(--c1);box-shadow:0 0 14px var(--glow)}
+.theme-select option{background:#071326;color:#f0f8ff}
 
 #biofield{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 .grain{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.04;
@@ -83,9 +97,11 @@ body[data-phase="complete"] .core-wrap{transform:scale(1.07)}
 body[data-phase="thinking"] .r1,body[data-phase="melting"] .r1{animation:sonar 4.8s ease-out infinite}
 body[data-phase="thinking"] .r2,body[data-phase="melting"] .r2{animation:sonar 4.8s ease-out 2.4s infinite}
 
-.core-center{position:relative;z-index:3;display:grid;place-items:center;pointer-events:none;
+.core-center{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;pointer-events:none;
   text-shadow:0 2px 18px rgba(0,0,0,.95)}
-.mood{font-size:clamp(1.1rem,4vw,1.48rem);font-weight:900;letter-spacing:.18em;color:#ffffff;line-height:1;text-transform:uppercase;text-indent:.18em}
+.mood-ico{font-size:clamp(1.25rem,4.4vw,1.65rem);font-weight:800;line-height:1;color:var(--c1);
+  filter:drop-shadow(0 0 10px var(--c1));transition:color .4s,transform .35s}
+.mood{font-size:clamp(.95rem,3.4vw,1.25rem);font-weight:900;letter-spacing:.2em;color:#ffffff;line-height:1;text-transform:uppercase;text-indent:.2em}
 
 /* FLOATING GLASS DOCK */
 .dock{display:flex;align-items:center;justify-content:center;gap:8px;padding:7px 14px;margin:0 auto;border-radius:999px;

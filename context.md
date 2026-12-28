@@ -5,6 +5,7 @@ The phone page (over Tailscale) that pulls GitHub changes onto the laptops, cont
 Rules: `AGENTS.md`. Feature details: `docs/HUB-NOTES.md`. Playbook entry: `playbook/START.md`.
 
 ## Recent changes
+- `/mind` minimal HUD glyphs + side Theme Dropdown (2026-12-28, Antigravity): added non-cartoonish glowing HUD icons (`◎`, `✦`, `</>`, `⚡`, `✓`, `!`) above the centre label and a top-right Theme Dropdown (`Hybrid`, `JARVIS`, `Liquid`, `Crimson`, persisted in `localStorage` as `mind_theme`) in `mind.html`, `mind.css`, and `mind.js`.
 - `/mind` Hybrid Liquid-Glass Orb + JARVIS Circular Loading Ring (2026-12-28, Antigravity): replaced the SVG blob core with a silky HiDPI `<canvas>` liquid-glass sphere (flowing iridescent plasma + glass specular rim + dark centre halo for bold 1-word status) framed by counter-rotating JARVIS calibration ticks and a smooth circular loading progress ring with an orbiting white spark head (no tether line, no `0%`, calm pacing) in `mind.html`, `mind.css`, and `mind.js`.
 - `/mind` calm, slow animation pacing (2026-12-28, Antigravity): slowed blob orbits (`10–14s`, `5.5–7.5s` active), sonar ripples (`4.8s`), rotating rings (`6.5s`/`90s`), aura pulse (`9s`), and ambient particle drift (`0.36–0.95`) so `/mind` feels calm and smooth (`mind.css`, `mind.js`).
 - Fixed `/mind` `↻` button route (2026-12-28, Antigravity): changed `POST /api/update-all/start` (404) to the real route `POST /api/everything/start` in `src/web/mind.js`.

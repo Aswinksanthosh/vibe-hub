@@ -7,13 +7,40 @@
   if (KEY && $('hublink')) $('hublink').href = `/?k=${encodeURIComponent(KEY)}`
 
   const PALETTES = {
-    idle:     { c1: '#22d3ee', c2: '#38bdf8', c3: '#818cf8', pct: 0.14, speed: 0.38 },
-    thinking: { c1: '#c084fc', c2: '#38bdf8', c3: '#f472b6', pct: 0.30, speed: 0.68 },
-    coding:   { c1: '#34d399', c2: '#22d3ee', c3: '#2dd4bf', pct: 0.62, speed: 0.65 },
-    testing:  { c1: '#fbbf24', c2: '#38bdf8', c3: '#fb923c', pct: 0.85, speed: 0.70 },
-    melting:  { c1: '#f472b6', c2: '#22d3ee', c3: '#c084fc', pct: 0.72, speed: 0.75 },
-    complete: { c1: '#34d399', c2: '#fde047', c3: '#22d3ee', pct: 1.00, speed: 0.50 },
-    error:    { c1: '#fb7185', c2: '#f43f5e', c3: '#c084fc', pct: 0.50, speed: 0.60 },
+    idle:     { c1: '#22d3ee', c2: '#38bdf8', c3: '#818cf8', pct: 0.14, speed: 0.38, ico: '◎' },
+    thinking: { c1: '#c084fc', c2: '#38bdf8', c3: '#f472b6', pct: 0.30, speed: 0.68, ico: '✦' },
+    coding:   { c1: '#34d399', c2: '#22d3ee', c3: '#2dd4bf', pct: 0.62, speed: 0.65, ico: '</>' },
+    testing:  { c1: '#fbbf24', c2: '#38bdf8', c3: '#fb923c', pct: 0.85, speed: 0.70, ico: '⚡' },
+    melting:  { c1: '#f472b6', c2: '#22d3ee', c3: '#c084fc', pct: 0.72, speed: 0.75, ico: '◈' },
+    complete: { c1: '#34d399', c2: '#fde047', c3: '#22d3ee', pct: 1.00, speed: 0.50, ico: '✓' },
+    error:    { c1: '#fb7185', c2: '#f43f5e', c3: '#c084fc', pct: 0.50, speed: 0.60, ico: '!' },
+  }
+
+  const THEMES = new Set(['hybrid', 'jarvis', 'liquid', 'crimson'])
+  let theme = 'hybrid'
+  try {
+    const saved = localStorage.getItem('mind_theme')
+    if (saved && THEMES.has(saved)) theme = saved
+  } catch {}
+
+  function applyTheme(next) {
+    theme = THEMES.has(next) ? next : 'hybrid'
+    document.body.dataset.theme = theme
+    if ($('themeselect')) $('themeselect').value = theme
+    try { localStorage.setItem('mind_theme', theme) } catch {}
+  }
+  applyTheme(theme)
+  $('themeselect')?.addEventListener('change', (e) => applyTheme(e.target.value))
+
+  function themedPalette(ph) {
+    const base = PALETTES[ph] || PALETTES.idle
+    if (theme === 'crimson') {
+      return { ...base, c1: ph === 'complete' ? '#fbbf24' : '#f43f5e', c2: '#fb923c', c3: '#fbbf24' }
+    }
+    if (theme === 'jarvis') {
+      return { ...base, c1: ph === 'testing' ? '#fbbf24' : ph === 'error' ? '#fb7185' : '#38bdf8', c2: '#22d3ee', c3: '#60a5fa' }
+    }
+    return base
   }
 
   let current = null
@@ -92,43 +119,45 @@
     const R = cSize * 0.44
     cCtx.clearRect(0, 0, cSize, cSize)
 
-    // 1) Outer JARVIS calibration ticks
-    cCtx.save()
-    cCtx.translate(cx, cy)
-    cCtx.rotate(t * 0.14)
-    cCtx.strokeStyle = pal.c1 + '40'
-    cCtx.lineWidth = 1.2
-    for (let i = 0; i < 48; i++) {
-      const a = (i / 48) * Math.PI * 2
-      const len = i % 6 === 0 ? R * 0.08 : R * 0.04
-      cCtx.beginPath()
-      cCtx.moveTo(Math.cos(a) * (R * 1.04), Math.sin(a) * (R * 1.04))
-      cCtx.lineTo(Math.cos(a) * (R * 1.04 - len), Math.sin(a) * (R * 1.04 - len))
-      cCtx.stroke()
-    }
-    cCtx.restore()
+    // 1) Outer JARVIS calibration ticks & counter-rotating rings (Hybrid, JARVIS, Crimson)
+    if (theme !== 'liquid') {
+      cCtx.save()
+      cCtx.translate(cx, cy)
+      cCtx.rotate(t * 0.14)
+      cCtx.strokeStyle = pal.c1 + '44'
+      cCtx.lineWidth = 1.2
+      for (let i = 0; i < 48; i++) {
+        const a = (i / 48) * Math.PI * 2
+        const len = i % 6 === 0 ? R * 0.09 : R * 0.04
+        cCtx.beginPath()
+        cCtx.moveTo(Math.cos(a) * (R * 1.04), Math.sin(a) * (R * 1.04))
+        cCtx.lineTo(Math.cos(a) * (R * 1.04 - len), Math.sin(a) * (R * 1.04 - len))
+        cCtx.stroke()
+      }
+      cCtx.restore()
 
-    // 2) Counter-rotating subtle JARVIS segmented inner ring
-    cCtx.save()
-    cCtx.translate(cx, cy)
-    cCtx.rotate(-t * 0.42)
-    cCtx.strokeStyle = pal.c2 + '55'
-    cCtx.lineWidth = 1.8
-    cCtx.lineCap = 'round'
-    for (const [s, e] of [[0.2, 1.5], [2.4, 3.6], [4.5, 5.6]]) {
-      cCtx.beginPath()
-      cCtx.arc(0, 0, R * 0.82, s, e)
-      cCtx.stroke()
+      cCtx.save()
+      cCtx.translate(cx, cy)
+      cCtx.rotate(-t * 0.42)
+      cCtx.strokeStyle = pal.c2 + '58'
+      cCtx.lineWidth = 1.8
+      cCtx.lineCap = 'round'
+      for (const [s, e] of [[0.2, 1.5], [2.4, 3.6], [4.5, 5.6]]) {
+        cCtx.beginPath()
+        cCtx.arc(0, 0, R * 0.82, s, e)
+        cCtx.stroke()
+      }
+      cCtx.restore()
     }
-    cCtx.restore()
 
-    // 3) Smooth Circular Loading Progress Ring + Orbiting Spark Head
+    // 2) Smooth Circular Loading Progress Ring + Orbiting Spark Head
     cCtx.save()
     cCtx.translate(cx, cy)
+    const ringR = theme === 'liquid' ? R * 0.88 : R * 0.91
     cCtx.strokeStyle = 'rgba(148,215,255,0.12)'
     cCtx.lineWidth = 4.5
     cCtx.beginPath()
-    cCtx.arc(0, 0, R * 0.91, 0, Math.PI * 2)
+    cCtx.arc(0, 0, ringR, 0, Math.PI * 2)
     cCtx.stroke()
 
     const startA = -Math.PI / 2
@@ -139,20 +168,61 @@
     cCtx.shadowColor = pal.c1
     cCtx.shadowBlur = 14
     cCtx.beginPath()
-    cCtx.arc(0, 0, R * 0.91, startA, endA)
+    cCtx.arc(0, 0, ringR, startA, endA)
     cCtx.stroke()
 
     cCtx.fillStyle = '#ffffff'
     cCtx.shadowBlur = 16
     cCtx.beginPath()
-    cCtx.arc(Math.cos(endA) * R * 0.91, Math.sin(endA) * R * 0.91, 3.6, 0, Math.PI * 2)
+    cCtx.arc(Math.cos(endA) * ringR, Math.sin(endA) * ringR, 3.6, 0, Math.PI * 2)
     cCtx.fill()
     cCtx.restore()
 
-    // 4) Silky Liquid-Glass Sphere Core
+    // 3) Theme Core: Pure JARVIS Radar + Equalizer OR Silky Liquid-Glass Sphere
+    if (theme === 'jarvis') {
+      cCtx.save()
+      cCtx.translate(cx, cy)
+      cCtx.save()
+      cCtx.rotate(t * 0.75)
+      const grad = cCtx.createConicGradient(0, 0, 0)
+      grad.addColorStop(0, pal.c1 + '44')
+      grad.addColorStop(0.2, pal.c1 + '00')
+      grad.addColorStop(1, pal.c1 + '00')
+      cCtx.fillStyle = grad
+      cCtx.beginPath()
+      cCtx.arc(0, 0, R * 0.76, 0, Math.PI * 2)
+      cCtx.fill()
+      cCtx.restore()
+
+      cCtx.strokeStyle = pal.c1
+      cCtx.lineWidth = 2.2
+      cCtx.shadowColor = pal.c1
+      cCtx.shadowBlur = 10
+      for (let i = 0; i < 36; i++) {
+        const a = (i / 36) * Math.PI * 2
+        const wave = 0.5 + 0.5 * Math.sin(t * 2.2 + i * 0.65)
+        const h = R * (0.04 + wave * 0.085)
+        cCtx.beginPath()
+        cCtx.moveTo(Math.cos(a) * (R * 0.48), Math.sin(a) * (R * 0.48))
+        cCtx.lineTo(Math.cos(a) * (R * 0.48 + h), Math.sin(a) * (R * 0.48 + h))
+        cCtx.stroke()
+      }
+
+      const core = cCtx.createRadialGradient(0, 0, R * 0.05, 0, 0, R * 0.48)
+      core.addColorStop(0, 'rgba(2,10,22,0.9)')
+      core.addColorStop(0.84, pal.c1 + '22')
+      core.addColorStop(1, 'transparent')
+      cCtx.fillStyle = core
+      cCtx.beginPath()
+      cCtx.arc(0, 0, R * 0.48, 0, Math.PI * 2)
+      cCtx.fill()
+      cCtx.restore()
+      return
+    }
+
     cCtx.save()
     cCtx.translate(cx, cy)
-    const sphereR = R * 0.72
+    const sphereR = theme === 'liquid' ? R * 0.77 : R * 0.72
 
     cCtx.save()
     cCtx.beginPath()
@@ -228,7 +298,7 @@
     const dt = Math.min(0.05, (now - lastFrame) / 1000)
     lastFrame = now
     const ph = current?.phase || 'idle'
-    const pal = PALETTES[ph] || PALETTES.idle
+    const pal = themedPalette(ph)
     animT += dt * pal.speed
 
     const taskPct = (current?.progress?.percent ?? 0) / 100
@@ -379,7 +449,9 @@
     const fresh = Boolean(ev && ev.at > lastEventAt)
     const phaseMap = { idle: 'IDLE', thinking: 'THINKING', coding: 'CODING', testing: 'TESTING', melting: 'FLOW', complete: 'DONE', error: 'ERROR' }
     const phaseText = fresh && ev.type === 'add' ? 'ADDED' : fresh && ev.type === 'complete' ? 'DONE' : fresh && ev.type === 'delete' ? 'REMOVED' : (phaseMap[data.phase] || 'IDLE')
+    const phaseIco = fresh && ev.type === 'add' ? '+' : fresh && ev.type === 'complete' ? '✓' : (PALETTES[data.phase]?.ico || '◎')
     $('moodlabel').textContent = phaseText
+    if ($('moodico')) $('moodico').textContent = phaseIco
     renderTasks(data.tasks, ev)
 
     if (fresh) {
