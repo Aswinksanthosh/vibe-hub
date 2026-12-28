@@ -482,11 +482,13 @@
     const isReady = data.phase === 'idle' || data.phase === 'complete'
     $('moodlabel').textContent = isReady ? 'READY' : phaseText
     if ($('moodico')) $('moodico').textContent = isReady ? '✓' : phaseIco
+    if ($('livewrap')) $('livewrap').classList.toggle('is-ready', isReady)
     if ($('livethought')) $('livethought').classList.toggle('is-ready', isReady)
+    if ($('ltphase')) $('ltphase').textContent = isReady ? '✓ READY' : `${phaseIco} ${phaseText}`
     if ($('livehead')) {
       $('livehead').textContent = isReady
-        ? '✓ Ready — Finished'
-        : `${phaseText} · ${data.headline && data.headline !== 'Listening' ? data.headline : 'Working...'}`
+        ? 'Finished — waiting for you'
+        : (data.headline && data.headline !== 'Listening' ? data.headline : 'Working...')
     }
     renderTasks(data.tasks, ev)
 
