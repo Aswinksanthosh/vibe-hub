@@ -9,7 +9,7 @@
   --line:rgba(148,215,255,.14);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100dvh;width:100vw;overflow:hidden;
+html,body{margin:0;min-height:100dvh;width:100vw;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:auto;
   background:radial-gradient(120% 85% at 50% 60%,#0a1e3a 0%,#040a18 52%,var(--bg) 100%);
   color:var(--text);font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none}
 
@@ -59,17 +59,30 @@ body[data-theme="tasks"] .live-thought{max-width:480px;width:100%;padding:20px 2
 .file-card.is-focused .t-title{font-size:1.06rem;white-space:normal}
 .file-card .t-orb{width:13px;height:13px}
 
-/* LIVE AI THOUGHT CARD (CENTER) — BIG, PURE, ZERO EXTRA LABELS */
-.live-wrap{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;max-width:480px}
+/* LIVE AI MIND BLOCK (CENTER) — BIGGER CARD WITH CIRCULAR SPINNER & NESTED SUB-BLOCKS */
+.live-wrap{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;max-width:500px}
 .lt-phase{display:none !important}
-.live-thought{display:flex;align-items:center;gap:14px;width:100%;padding:20px 22px;border-radius:20px;
-  background:rgba(9,20,38,.86);border:1.5px solid color-mix(in srgb,var(--c1) 55%,rgba(148,215,255,.2));
-  box-shadow:0 0 28px color-mix(in srgb,var(--c1) 30%,transparent);backdrop-filter:blur(16px);
-  font-size:clamp(1.35rem,6vw,1.85rem);line-height:1.28;font-weight:800;color:#fff;transition:border-color .35s,box-shadow .35s,background .35s}
-.live-thought.is-ready{border-color:#34d399;background:rgba(6,34,26,.88);box-shadow:0 0 28px rgba(52,211,153,.38)}
-.live-thought.is-ready .lt-dot{background:#34d399;box-shadow:0 0 12px #34d399;animation:none}
-.lt-dot{width:11px;height:11px;border-radius:50%;flex:0 0 auto;background:var(--c1);box-shadow:0 0 14px var(--c1);animation:orbPulse 1.6s ease-in-out infinite}
+.live-thought{display:flex;flex-direction:column;gap:12px;width:100%;padding:22px 22px;border-radius:22px;
+  background:rgba(9,20,38,.88);border:1.5px solid color-mix(in srgb,var(--c1) 55%,rgba(148,215,255,.2));
+  box-shadow:0 0 30px color-mix(in srgb,var(--c1) 30%,transparent);backdrop-filter:blur(18px);
+  transition:border-color .35s,box-shadow .35s,background .35s}
+.live-thought.is-ready{border-color:#34d399;background:rgba(6,34,26,.9);box-shadow:0 0 28px rgba(52,211,153,.38)}
+.lt-main{display:flex;align-items:center;gap:14px;font-size:clamp(1.3rem,5.6vw,1.75rem);line-height:1.25;font-weight:800;color:#fff}
+.lt-spin{width:22px;height:22px;border-radius:50%;flex:0 0 auto;border:3px solid rgba(148,215,255,.18);
+  border-top-color:var(--c1);border-right-color:var(--c2);animation:spinArc 1s linear infinite;
+  filter:drop-shadow(0 0 8px var(--c1))}
+.live-thought.is-ready .lt-spin{border-color:#34d399;background:#34d399;animation:none;filter:drop-shadow(0 0 10px #34d399)}
 .lt-text{min-width:0;white-space:normal;word-break:break-word}
+.sub-blocks{display:flex;flex-direction:column;gap:8px;width:100%;padding-top:4px;border-top:1px solid rgba(148,215,255,.12)}
+.sub-blocks[hidden]{display:none}
+.sub-block{display:flex;align-items:center;gap:10px;padding:10px 13px;border-radius:13px;
+  background:rgba(4,12,24,.72);border:1px solid rgba(148,215,255,.14);font-size:.94rem;font-weight:600;color:rgba(235,246,255,.92);
+  animation:bloomIn .45s cubic-bezier(.18,1,.3,1)}
+.sub-block.is-running{border-color:color-mix(in srgb,var(--c1) 65%,white 10%);background:rgba(12,32,58,.82)}
+.sub-block.is-done{border-color:rgba(52,211,153,.45);color:rgba(167,243,208,.9)}
+.sb-spin{width:14px;height:14px;border-radius:50%;flex:0 0 auto;border:2px solid rgba(148,215,255,.2)}
+.sub-block.is-running .sb-spin{border-top-color:var(--c1);border-right-color:var(--c2);animation:spinArc .9s linear infinite}
+.sub-block.is-done .sb-spin{border-color:#34d399;background:#34d399;box-shadow:0 0 8px #34d399}
 
 /* SIDE THEME DROPDOWN (HIDDEN FOR PURE MINIMAL VIEW) */
 .theme-corner{display:none !important}

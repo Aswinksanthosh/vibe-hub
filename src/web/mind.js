@@ -506,8 +506,20 @@
     if ($('ltphase')) $('ltphase').textContent = isReady ? '✓ READY' : `${phaseIco} ${phaseText}`
     if ($('livehead')) {
       $('livehead').textContent = isReady
-        ? 'Finished — waiting for you'
+        ? '✓ Ready — Finished'
         : (data.headline && data.headline !== 'Listening' ? data.headline : 'Working...')
+    }
+    const sb = $('subblocks')
+    if (sb) {
+      const steps = Array.isArray(data.steps) ? data.steps : []
+      sb.hidden = steps.length === 0
+      sb.textContent = ''
+      for (const st of steps) {
+        const card = el('div', `sub-block is-${st.status || 'pending'}`)
+        card.appendChild(el('span', 'sb-spin'))
+        card.appendChild(el('span', 'lt-text', st.text))
+        sb.appendChild(card)
+      }
     }
     if ($('todostage')) {
       $('todostage').classList.toggle('open', Boolean(data.showTodo))

@@ -126,6 +126,7 @@ export function createMind({ file = '', todoFile = '' } = {}) {
     demo: false,
     showTodo: false,
     focusedId: '',
+    steps: [],
     tasks: sortMindTasks(todoFile && existsSync(todoFile) ? parseTodoMe(readFileSync(todoFile, 'utf8')) : defaultTasks()),
     stats: { completedToday: 1, streak: 3, totalDone: 1, lastCompletedTitle: 'Sync live AI context & project memory' },
     celebrate: null,
@@ -205,6 +206,12 @@ export function createMind({ file = '', todoFile = '' } = {}) {
       if (!patch.showTodo) state.focusedId = ''
     }
     if (typeof patch.focusedId === 'string') state.focusedId = patch.focusedId.slice(0, 32)
+    if (Array.isArray(patch.steps)) {
+      state.steps = patch.steps
+        .filter((s) => s && typeof s.text === 'string' && s.text.trim())
+        .slice(0, 8)
+        .map((s) => ({ text: s.text.trim().slice(0, 80), status: s.status === 'done' || s.status === 'running' ? s.status : 'pending' }))
+    }
     if (Array.isArray(patch.tasks)) {
       const cleaned = patch.tasks.map(cleanTask).filter(Boolean).slice(0, 40)
       if (cleaned.length) state.tasks = sortMindTasks(cleaned)
