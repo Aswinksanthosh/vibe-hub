@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createMind, sortMindTasks } from '../src/mind.mjs'
+import { createMind, parseTodoMe, sortMindTasks } from '../src/mind.mjs'
 
 test('sortMindTasks orders active first, then pinned, then priority, then done', () => {
   const sorted = sortMindTasks([
@@ -56,5 +56,27 @@ test('createMind broadcasts split-second SSE updates, auto-promotes next task, a
   assert.equal(events.at(-1).progress.percent, 100)
   assert.ok(events.at(-1).celebrate?.title)
 
+  mind.close()
+})
+
+test('parseTodoMe and todo-me.md sync keep tasks short and in sync', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mind-todo-'))
+  const todoFile = join(dir, 'todo-me.md')
+  writeFileSync(todoFile, '# Top Tasks\n\n1. **Live Mind** — test live\n2. **OpenChatCut** — video editor\n')
+  const parsed = parseTodoMe(readFileSync(todoFile, 'utf8'))
+  assert.deepEqual(
+    parsed.map((t) => [t.title, t.status]),
+    [
+      ['Live Mind', 'active'],
+      ['OpenChatCut', 'pending'],
+    ],
+  )
+
+  const mind = createMind({ file: join(dir, 'mind.json'), todoFile })
+  assert.ok(mind.snapshot().bootId)
+  mind.mutateTask('add', { title: 'Homedroid' })
+  assert.match(readFileSync(todoFile, 'utf8'), /3\. \*\*Homedroid\*\*/)
+  mind.mutateTask('complete', { id: 'todo_1' })
+  assert.doesNotMatch(readFileSync(todoFile, 'utf8'), /Live Mind/)
   mind.close()
 })

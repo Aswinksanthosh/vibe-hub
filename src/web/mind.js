@@ -10,6 +10,8 @@
   let current = null
   let lastEventAt = 0
   let lastCelebrateId = 0
+  let serverBoot = ''
+  let es = null
 
   async function post(path, body = {}) {
     const headers = { 'Content-Type': 'application/json' }
@@ -196,18 +198,25 @@
   }
 
   function paint(data) {
+    if (data.bootId) {
+      if (!serverBoot) serverBoot = data.bootId
+      else if (serverBoot !== data.bootId) {
+        location.reload()
+        return
+      }
+    }
     current = data
     document.body.dataset.phase = data.phase || 'idle'
     const pct = data.progress?.percent ?? 0
     $('pctnum').textContent = `${pct}%`
-    $('moodlabel').textContent = (data.phase || 'idle').toUpperCase()
     $('ringprog').style.strokeDashoffset = String(RING_CIRC * (1 - pct / 100))
     $('demobtn').classList.toggle('on', Boolean(data.demo))
     $('thinkbtn').classList.toggle('on', data.phase === 'thinking')
 
     const ev = data.lastEvent
     const fresh = Boolean(ev && ev.at > lastEventAt)
-    const phaseText = fresh && ev.type === 'add' ? 'ADDED' : (data.phase === 'complete' ? 'DONE' : (data.phase || 'idle').toUpperCase())
+    const phaseMap = { idle: 'IDLE', thinking: 'THINKING', coding: 'CODING', testing: 'TESTING', melting: 'FLOW', complete: 'DONE', error: 'ERROR' }
+    const phaseText = fresh && ev.type === 'add' ? 'ADDED' : fresh && ev.type === 'complete' ? 'DONE' : fresh && ev.type === 'delete' ? 'REMOVED' : (phaseMap[data.phase] || 'IDLE')
     $('moodlabel').textContent = phaseText
     renderTasks(data.tasks, ev)
 
@@ -215,15 +224,22 @@
       lastEventAt = ev.at
       const c = coreCenter()
       const wrap = $('corewrap')
-      if (wrap && (ev.type === 'add' || ev.type === 'complete')) {
-        wrap.classList.remove('pop')
+      if (wrap) {
+        wrap.classList.remove('pop', 'shake')
         void wrap.offsetWidth
-        wrap.classList.add('pop')
+        if (ev.type === 'add' || ev.type === 'complete') wrap.classList.add('pop')
+        else if (data.phase === 'error') wrap.classList.add('shake')
       }
-      if (ev.type === 'add') emitSparks(c.x, c.y - 30, 38, ['#22d3ee', '#34d399', '#a5f3fc', '#fde047'], 5.8)
-      else if (ev.type === 'complete') emitSparks(c.x, c.y, 40, ['#34d399', '#fde047', '#22d3ee'], 6.2)
-      else if (ev.type === 'delete') emitSparks(W / 2, H * 0.2, 24, ['#f472b6', '#c084fc'], 3.5)
-      else if (ev.type === 'reorder' || ev.type === 'sub') emitSparks(c.x, c.y, 18, ['#c084fc', '#22d3ee'], 3.2)
+      if (ev.type === 'add') {
+        emitSparks(c.x, c.y - 30, 42, ['#22d3ee', '#34d399', '#a5f3fc', '#fde047'], 6.2)
+      } else if (ev.type === 'complete') {
+        emitSparks(c.x, c.y, 46, ['#34d399', '#fde047', '#22d3ee', '#6ee7b7'], 6.8)
+        emitSparks(W / 2, 24, 24, ['#34d399', '#fde047'], 4.2)
+      } else if (ev.type === 'delete') {
+        emitSparks(W / 2, H * 0.18, 28, ['#f472b6', '#c084fc', '#fb7185'], 4.2)
+      } else if (ev.type === 'reorder' || ev.type === 'sub') {
+        emitSparks(c.x, c.y, 20, ['#c084fc', '#22d3ee'], 3.6)
+      }
     }
 
     if (data.celebrate && data.celebrate.id !== lastCelebrateId) {
@@ -237,11 +253,18 @@
     }
   }
 
-  // ---- Split-Second Live SSE ----
-  const es = new EventSource(KEY ? `/api/mind/stream?k=${encodeURIComponent(KEY)}` : '/api/mind/stream')
-  es.onopen = () => $('livedot').classList.remove('off')
-  es.onmessage = (e) => { try { paint(JSON.parse(e.data)) } catch {} }
-  es.onerror = () => $('livedot').classList.add('off')
+  // ---- Split-Second Live SSE (auto-reconnects + auto-reloads on Hub restart) ----
+  function connectSSE() {
+    if (es) { try { es.close() } catch {} }
+    es = new EventSource(KEY ? `/api/mind/stream?k=${encodeURIComponent(KEY)}` : '/api/mind/stream')
+    es.onopen = () => $('livedot').classList.remove('off')
+    es.onmessage = (e) => { try { paint(JSON.parse(e.data)) } catch {} }
+    es.onerror = () => $('livedot').classList.add('off')
+  }
+  connectSSE()
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && (!es || es.readyState === EventSource.CLOSED)) connectSSE()
+  })
 
   // ---- Whisper Icon Controls ----
   $('demobtn').addEventListener('click', () => post('/api/mind/demo', {}).catch(() => {}))

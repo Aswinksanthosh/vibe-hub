@@ -64,7 +64,7 @@ if (cmd === 'phase') {
 } else if (cmd === 'add') {
   path = '/api/mind/task'
   body = { op: 'add', title: a1, ...(a2 ? { priority: Number(a2) } : {}) }
-} else if (cmd === 'sub' || cmd === 'complete' || cmd === 'delete' || cmd === 'pin' || cmd === 'activate') {
+} else if (cmd === 'sub' || cmd === 'complete' || cmd === 'delete' || cmd === 'pin' || cmd === 'activate' || cmd === 'sync') {
   path = '/api/mind/task'
   body = { op: cmd, ...(a1 ? { id: a1 } : {}) }
 } else if (cmd === 'reorder') {

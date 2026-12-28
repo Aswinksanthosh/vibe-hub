@@ -19,6 +19,7 @@ body[data-phase="coding"]{--c1:#34d399;--c2:#22d3ee;--glow:rgba(52,211,153,.52)}
 body[data-phase="testing"]{--c1:#fbbf24;--c2:#38bdf8;--glow:rgba(251,191,36,.48)}
 body[data-phase="melting"]{--c1:#f472b6;--c2:#22d3ee;--glow:rgba(244,114,182,.60)}
 body[data-phase="complete"]{--c1:#34d399;--c2:#fde047;--glow:rgba(52,211,153,.72)}
+body[data-phase="error"]{--c1:#fb7185;--c2:#f43f5e;--glow:rgba(244,63,94,.72)}
 
 #biofield{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 .grain{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.055;
@@ -120,8 +121,10 @@ body[data-phase="testing"] .b1,body[data-phase="testing"] .b5{fill:#fbbf24}
 .t-row.is-active{animation:aliveFloat 4.5s ease-in-out infinite}
 .t-row.anim-add{animation:bloomIn .85s cubic-bezier(.18,1,.3,1) !important}
 .core-wrap.pop{animation:corePop .65s cubic-bezier(.22,1,.36,1)}
+.core-wrap.shake{animation:coreShake .5s ease}
 @keyframes aliveFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
 @keyframes corePop{0%{transform:scale(1)}35%{transform:scale(1.16)}100%{transform:scale(1)}}
+@keyframes coreShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}50%{transform:translateX(8px)}80%{transform:translateX(-4px)}}
 
 /* QUICK-ADD SHEET */
 .sheet{position:fixed;inset:0;z-index:15;background:rgba(2,6,15,.65);backdrop-filter:blur(10px);display:grid;place-items:end center;padding:20px}

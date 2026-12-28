@@ -5,8 +5,78 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 
-const PHASES = new Set(['idle', 'thinking', 'coding', 'testing', 'melting', 'complete'])
+const PHASES = new Set(['idle', 'thinking', 'coding', 'testing', 'melting', 'complete', 'error'])
 const STATUSES = new Set(['pending', 'active', 'done'])
+
+function shortTodoTitle(line) {
+  const bold = line.match(/\*\*(.+?)\*\*/)
+  const raw = bold ? bold[1] : line.replace(/^\s*(?:\d+\.|-\s*\[[ xX]\])\s*/, '').split(/\s+[—–-]\s+/)[0]
+  return raw.replace(/[`*_]/g, '').trim().slice(0, 40)
+}
+
+export function parseTodoMe(text) {
+  const out = []
+  let idx = 0
+  for (const line of String(text || '').split(/\r?\n/)) {
+    const m = line.match(/^\s*(?:(\d+)\.|-\s*\[([ xX])\])\s+(.+)$/)
+    if (!m) continue
+    const done = m[2] ? m[2].toLowerCase() === 'x' : false
+    const title = shortTodoTitle(m[3])
+    if (!title) continue
+    idx += 1
+    out.push({ id: `todo_${idx}`, title, status: done ? 'done' : 'pending', priority: Math.max(1, 11 - idx), pinned: false, sub: false, tag: 'Todo' })
+  }
+  const firstOpen = out.find((t) => t.status === 'pending')
+  if (firstOpen) firstOpen.status = 'active'
+  return out
+}
+
+function updateTodoFile(todoFile, op, title) {
+  if (!todoFile || !existsSync(todoFile) || !title) return
+  try {
+    const raw = readFileSync(todoFile, 'utf8')
+    const eol = raw.includes('\r\n') ? '\r\n' : '\n'
+    const lines = raw.split(/\r?\n/)
+    const needle = title.toLowerCase()
+    if (op === 'add') {
+      const exists = lines.some((l) => shortTodoTitle(l).toLowerCase() === needle)
+      if (exists) return
+      let lastNum = 0
+      let insertAt = lines.length
+      lines.forEach((l, i) => {
+        const m = l.match(/^\s*(\d+)\.\s+/)
+        if (m) {
+          lastNum = Math.max(lastNum, Number(m[1]))
+          insertAt = i + 1
+        }
+      })
+      lines.splice(insertAt, 0, `${lastNum + 1}. **${title}**`)
+      writeFileSync(todoFile, lines.join(eol))
+    } else if (op === 'complete' || op === 'delete') {
+      const next = []
+      let removed = false
+      for (const l of lines) {
+        if (!removed && /^\s*(?:\d+\.|-\s*\[\s\])\s+/.test(l) && shortTodoTitle(l).toLowerCase() === needle) {
+          removed = true
+          continue
+        }
+        next.push(l)
+      }
+      if (removed) {
+        let n = 0
+        const renumbered = next.map((l) => {
+          const m = l.match(/^(\s*)\d+(\.\s+.+)$/)
+          if (!m) return l
+          n += 1
+          return `${m[1]}${n}${m[2]}`
+        })
+        writeFileSync(todoFile, renumbered.join(eol))
+      }
+    }
+  } catch {
+    // best effort sync
+  }
+}
 
 function defaultTasks() {
   return [
@@ -38,17 +108,19 @@ export function sortMindTasks(tasks) {
   })
 }
 
-export function createMind({ file = '' } = {}) {
+export function createMind({ file = '', todoFile = '' } = {}) {
+  const bootId = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
   const clients = new Set()
   let demoTimer = null
   let demoStep = 0
 
   let state = {
+    bootId,
     phase: 'idle',
     headline: 'Listening',
     detail: '',
     demo: false,
-    tasks: sortMindTasks(defaultTasks()),
+    tasks: sortMindTasks(todoFile && existsSync(todoFile) ? parseTodoMe(readFileSync(todoFile, 'utf8')) : defaultTasks()),
     stats: { completedToday: 1, streak: 3, totalDone: 1, lastCompletedTitle: 'Sync live AI context & project memory' },
     celebrate: null,
     lastEvent: { type: 'init', id: '', at: Date.now() },
@@ -89,7 +161,7 @@ export function createMind({ file = '' } = {}) {
     const total = state.tasks.length
     const done = state.tasks.filter((t) => t.status === 'done').length
     const percent = total ? Math.round((done / total) * 100) : 0
-    return { ...state, progress: { done, total, percent } }
+    return { ...state, bootId, progress: { done, total, percent } }
   }
 
   function broadcast() {
@@ -144,6 +216,7 @@ export function createMind({ file = '' } = {}) {
       state.detail = ''
       state.celebrate = null
       state.lastEvent = { type: 'add', id: t.id, at: Date.now() }
+      if (payload.syncTodo !== false) updateTodoFile(todoFile, 'add', t.title)
     } else if (op === 'pin') {
       state.tasks = sortMindTasks(state.tasks.map((t) => (t.id === payload.id ? { ...t, pinned: !t.pinned } : t)))
       state.lastEvent = { type: 'reorder', id: String(payload.id || ''), at: Date.now() }
@@ -178,6 +251,7 @@ export function createMind({ file = '' } = {}) {
         state.stats.completedToday = (state.stats.completedToday || 0) + 1
         state.stats.totalDone = (state.stats.totalDone || 0) + 1
         state.stats.lastCompletedTitle = finished.title
+        if (payload.syncTodo !== false) updateTodoFile(todoFile, 'complete', finished.title)
       }
       state.tasks = sortMindTasks(state.tasks)
       const next = state.tasks.find((t) => t.status === 'pending')
@@ -201,9 +275,19 @@ export function createMind({ file = '' } = {}) {
         state.lastEvent = { type: 'reorder', id: targetId, at: Date.now() }
       }
     } else if (op === 'delete') {
+      const target = state.tasks.find((t) => t.id === payload.id)
       state.tasks = sortMindTasks(state.tasks.filter((t) => t.id !== payload.id))
       state.phase = 'melting'
       state.lastEvent = { type: 'delete', id: String(payload.id || ''), at: Date.now() }
+      if (target && payload.syncTodo !== false) updateTodoFile(todoFile, 'delete', target.title)
+    } else if (op === 'sync') {
+      if (todoFile && existsSync(todoFile)) {
+        const parsed = parseTodoMe(readFileSync(todoFile, 'utf8'))
+        if (parsed.length) state.tasks = sortMindTasks(parsed)
+      }
+      state.celebrate = null
+      state.phase = 'idle'
+      state.lastEvent = { type: 'reorder', id: '', at: Date.now() }
     } else if (op === 'reset') {
       state.tasks = sortMindTasks(defaultTasks())
       state.phase = 'idle'

@@ -101,7 +101,8 @@ function readBody(req, limit = MAX_BODY) {
 /** `selfDir`: the folder this program runs from. Pulling it restarts the program (the launcher starts it again). */
 export function createHub({ config, auth, editAuth = null, pc = null, pairing = null, links = null, trylist = null, saveSettings = () => {}, services = null, shell = null, referenceCommit = undefined, adminCall = null, boot = null, power = null, lpc = null, gaming = null, away = null, updateAll = null, serviceOf = () => null, log = () => {}, selfDir = '', mind = null, exit = (code) => process.exit(code) }) {
   const busy = new Set()
-  const liveMind = mind || createMind({ file: join(homedir(), '.vibehub', 'mind.json') })
+  const vaultDir = config.vaultDir || (selfDir ? join(dirname(selfDir), 'vault-01') : '')
+  const liveMind = mind || createMind({ file: join(homedir(), '.vibehub', 'mind.json'), todoFile: vaultDir ? join(vaultDir, 'todo-me.md') : '' })
   const files = Object.fromEntries(Object.entries(FILES).map(([p, [f, type]]) => [p, { body: readFileSync(join(WEB, f)), type }]))
   const known = () => findProjects(config.root, config.hide)
   // the owner's diary app (in their private vault), served from where it already is on this laptop
