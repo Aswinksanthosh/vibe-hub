@@ -118,9 +118,9 @@
   function renderTasks(tasks, ev) {
     const list = $('tasklist')
     const doneStrip = $('donestrip')
-    const prevTop = new Map()
+    const prevLeft = new Map()
     for (const node of list.children) {
-      if (node.dataset.id) prevTop.set(node.dataset.id, node.getBoundingClientRect().top)
+      if (node.dataset.id) prevLeft.set(node.dataset.id, node.getBoundingClientRect().left)
     }
 
     const open = (tasks || []).filter((t) => t.status !== 'done')
@@ -134,16 +134,12 @@
       doneStrip.appendChild(dot)
     }
 
-    // Dynamic edge compression so the viewport NEVER scrolls
-    const maxFull = window.innerHeight < 700 ? 3 : 4
+    // Horizontal sliding strip of clean task pills
     list.textContent = ''
-    open.forEach((t, i) => {
+    let focusNode = null
+    open.forEach((t) => {
       const cls = ['t-row', `is-${t.status}`]
       if (t.sub) cls.push('is-sub')
-      if (i >= maxFull + 3) cls.push('edge-hide')
-      else if (i === maxFull + 2) cls.push('edge-3')
-      else if (i === maxFull + 1) cls.push('edge-2')
-      else if (i === maxFull) cls.push('edge-1')
 
       if (ev && ev.at > lastEventAt) {
         if (ev.type === 'add') cls.push(ev.id === t.id ? 'anim-add' : 'anim-nudge')
@@ -154,6 +150,8 @@
 
       const row = el('div', cls.join(' '))
       row.dataset.id = t.id
+      if (ev && ev.at > lastEventAt && ev.id === t.id) focusNode = row
+      else if (!focusNode && t.status === 'active') focusNode = row
 
       const orb = el('button', 't-orb')
       orb.type = 'button'
@@ -181,20 +179,21 @@
       list.appendChild(row)
     })
 
-    // FLIP smooth elastic glide on reorder / promotion
+    // Horizontal FLIP elastic glide on reorder / promotion
     for (const node of list.children) {
-      const oldY = prevTop.get(node.dataset.id)
-      if (oldY === undefined) continue
-      const dy = oldY - node.getBoundingClientRect().top
-      if (Math.abs(dy) > 2) {
+      const oldX = prevLeft.get(node.dataset.id)
+      if (oldX === undefined) continue
+      const dx = oldX - node.getBoundingClientRect().left
+      if (Math.abs(dx) > 2) {
         node.style.transition = 'none'
-        node.style.transform = `translateY(${dy}px)`
+        node.style.transform = `translateX(${dx}px)`
         requestAnimationFrame(() => {
           node.style.transition = 'transform .52s cubic-bezier(.22,1,.36,1)'
           node.style.transform = ''
         })
       }
     }
+    if (focusNode) focusNode.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
   }
 
   function paint(data) {
