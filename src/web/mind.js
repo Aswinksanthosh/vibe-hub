@@ -206,13 +206,22 @@
     $('thinkbtn').classList.toggle('on', data.phase === 'thinking')
 
     const ev = data.lastEvent
+    const fresh = Boolean(ev && ev.at > lastEventAt)
+    const phaseText = fresh && ev.type === 'add' ? 'ADDED' : (data.phase === 'complete' ? 'DONE' : (data.phase || 'idle').toUpperCase())
+    $('moodlabel').textContent = phaseText
     renderTasks(data.tasks, ev)
 
-    if (ev && ev.at > lastEventAt) {
+    if (fresh) {
       lastEventAt = ev.at
       const c = coreCenter()
-      if (ev.type === 'add') emitSparks(c.x, c.y - 40, 22, ['#22d3ee', '#34d399', '#a5f3fc'], 4.2)
-      else if (ev.type === 'complete') emitSparks(c.x, c.y, 34, ['#34d399', '#fde047', '#22d3ee'], 5.8)
+      const wrap = $('corewrap')
+      if (wrap && (ev.type === 'add' || ev.type === 'complete')) {
+        wrap.classList.remove('pop')
+        void wrap.offsetWidth
+        wrap.classList.add('pop')
+      }
+      if (ev.type === 'add') emitSparks(c.x, c.y - 30, 38, ['#22d3ee', '#34d399', '#a5f3fc', '#fde047'], 5.8)
+      else if (ev.type === 'complete') emitSparks(c.x, c.y, 40, ['#34d399', '#fde047', '#22d3ee'], 6.2)
       else if (ev.type === 'delete') emitSparks(W / 2, H * 0.2, 24, ['#f472b6', '#c084fc'], 3.5)
       else if (ev.type === 'reorder' || ev.type === 'sub') emitSparks(c.x, c.y, 18, ['#c084fc', '#22d3ee'], 3.2)
     }

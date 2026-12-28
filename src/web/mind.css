@@ -54,7 +54,7 @@ body[data-phase="complete"]{--c1:#34d399;--c2:#fde047;--glow:rgba(52,211,153,.72
 .t-title{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;letter-spacing:-.01em}
 .t-row.is-active .t-title{font-weight:700;color:#fff}
 .t-mini{opacity:0;display:flex;gap:4px;transition:opacity .2s}
-.t-row:hover .t-mini,.t-row.is-active .t-mini{opacity:.85}
+.t-row:hover .t-mini{opacity:.85}
 .t-act{width:22px;height:22px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:var(--muted);font-size:.72rem;cursor:pointer;padding:0;display:grid;place-items:center}
 .t-act:hover{color:#fff;background:rgba(255,255,255,.18)}
 
@@ -104,9 +104,9 @@ body[data-phase="melting"] .blob{animation-duration:1.4s}
 body[data-phase="melting"] .b2,body[data-phase="melting"] .b4{fill:#f472b6}
 body[data-phase="testing"] .b1,body[data-phase="testing"] .b5{fill:#fbbf24}
 
-.core-center{position:relative;z-index:3;text-align:center;pointer-events:none;text-shadow:0 2px 18px rgba(0,0,0,.85)}
-.pct{font-size:clamp(1.75rem,5vw,2.4rem);font-weight:900;letter-spacing:-.04em;line-height:1}
-.mood{font-size:.66rem;font-weight:800;letter-spacing:.18em;color:var(--c1);margin-top:4px;opacity:.92;text-transform:uppercase}
+.core-center{position:relative;z-index:3;text-align:center;pointer-events:none;text-shadow:0 2px 18px rgba(0,0,0,.9);padding:0 16px}
+.mood{font-size:clamp(1.1rem,3.8vw,1.5rem);font-weight:900;letter-spacing:.12em;color:#fff;line-height:1.1;text-transform:uppercase}
+.pct{font-size:.78rem;font-weight:800;letter-spacing:.06em;color:var(--c1);margin-top:5px;opacity:.85}
 
 /* WHISPER ICON DOCK */
 .dock{display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 14px;margin:0 auto;border-radius:999px;
@@ -118,7 +118,10 @@ body[data-phase="testing"] .b1,body[data-phase="testing"] .b5{fill:#fbbf24}
 .dock-btn:hover,.dock-btn.on{border-color:var(--c1);background:color-mix(in srgb,var(--c1) 20%,transparent);color:#fff;box-shadow:0 0 14px var(--glow)}
 .dock-btn.spin{animation:spinArc 1s linear infinite;border-color:var(--c1);color:var(--c1)}
 .t-row.is-active{animation:aliveFloat 4.5s ease-in-out infinite}
+.t-row.anim-add{animation:bloomIn .85s cubic-bezier(.18,1,.3,1) !important}
+.core-wrap.pop{animation:corePop .65s cubic-bezier(.22,1,.36,1)}
 @keyframes aliveFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
+@keyframes corePop{0%{transform:scale(1)}35%{transform:scale(1.16)}100%{transform:scale(1)}}
 
 /* QUICK-ADD SHEET */
 .sheet{position:fixed;inset:0;z-index:15;background:rgba(2,6,15,.65);backdrop-filter:blur(10px);display:grid;place-items:end center;padding:20px}
@@ -148,7 +151,11 @@ body[data-phase="testing"] .b1,body[data-phase="testing"] .b5{fill:#fbbf24}
 
 @keyframes orbPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.28)}}
 @keyframes dotPop{0%{transform:scale(0);opacity:0}70%{transform:scale(1.5)}100%{transform:scale(1);opacity:1}}
-@keyframes bloomIn{0%{opacity:0;transform:translateY(28px) scale(.72)}65%{opacity:1;transform:translateY(-3px) scale(1.03)}100%{transform:translateY(0) scale(1)}}
+@keyframes bloomIn{
+  0%{opacity:0;transform:translateY(110px) scale(.55);border-color:#22d3ee;box-shadow:0 0 44px rgba(34,211,238,.95),inset 0 0 24px rgba(52,211,153,.45);background:rgba(34,211,238,.32)}
+  55%{opacity:1;transform:translateY(-6px) scale(1.06);border-color:#34d399;box-shadow:0 0 34px rgba(52,211,153,.75)}
+  100%{opacity:1;transform:translateY(0) scale(1)}
+}
 @keyframes softNudge{0%,100%{transform:translateX(0)}40%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
 @keyframes subTuck{0%{transform:translateX(-22px) scale(1.03)}65%{transform:translateX(4px) scale(.98)}100%{transform:translateX(0) scale(1)}}
 @keyframes liquidSwap{0%{box-shadow:0 0 0 transparent}45%{box-shadow:0 0 28px var(--glow)}100%{box-shadow:0 0 0 transparent}}

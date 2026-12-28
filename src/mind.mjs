@@ -116,7 +116,10 @@ export function createMind({ file = '' } = {}) {
   }
 
   function setState(patch = {}) {
-    if (patch.phase && PHASES.has(patch.phase)) state.phase = patch.phase
+    if (patch.phase && PHASES.has(patch.phase)) {
+      state.phase = patch.phase
+      if (patch.phase !== 'complete' && patch.celebrate !== true) state.celebrate = null
+    }
     if (typeof patch.headline === 'string') state.headline = patch.headline.trim().slice(0, 140) || state.headline
     if (typeof patch.detail === 'string') state.detail = patch.detail.trim().slice(0, 240)
     if (Array.isArray(patch.tasks)) {
@@ -132,12 +135,14 @@ export function createMind({ file = '' } = {}) {
 
   function mutateTask(op, payload = {}) {
     if (op === 'add') {
-      const t = cleanTask({ title: payload.title, priority: payload.priority ?? 7, tag: payload.tag || '', sub: Boolean(payload.sub), status: 'pending' })
+      const hasActive = state.tasks.some((x) => x.status === 'active')
+      const t = cleanTask({ title: payload.title, priority: payload.priority ?? 7, tag: payload.tag || '', sub: Boolean(payload.sub), status: hasActive ? 'pending' : 'active' })
       if (!t) throw new Error('Task title is required.')
       state.tasks = sortMindTasks([...state.tasks, t])
       state.phase = 'melting'
       state.headline = t.title
       state.detail = ''
+      state.celebrate = null
       state.lastEvent = { type: 'add', id: t.id, at: Date.now() }
     } else if (op === 'pin') {
       state.tasks = sortMindTasks(state.tasks.map((t) => (t.id === payload.id ? { ...t, pinned: !t.pinned } : t)))
