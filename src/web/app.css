@@ -382,6 +382,14 @@ button.loading::after { content: ''; position: absolute; inset: -2px; border-rad
 .step-no .step-ic{color:#ef4444}
 .setup-fix{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(245,158,11,.12);border-left:3px solid #f59e0b;font-size:.86rem;line-height:1.45}
 
-/* Embedded Live AI Mind inside the Tasks bottom tab */
+/* Embedded Live AI Mind inside the Tasks bottom tab — reclaim full screen space */
+.subrow[data-for="tasks"]{display:none !important}
+body:has(.view-mind:not([hidden])) .page{padding:6px 8px 66px !important}
+body:has(.view-mind:not([hidden])) .top-bar{padding:2px 2px 4px !important;margin:0 !important;gap:6px !important;min-height:0 !important}
+body:has(.view-mind:not([hidden])) .top-bar h1{font-size:.98rem !important;margin:0 !important}
+body:has(.view-mind:not([hidden])) #eall{min-height:30px !important;padding:4px 10px !important;font-size:.75rem !important}
+body:has(.view-mind:not([hidden])) #eall span{display:none}
+body:has(.view-mind:not([hidden])) .hstat{margin:0 0 4px !important;font-size:.74rem !important}
+body:has(.view-mind:not([hidden])) #subnav{display:none !important}
 .view-mind{padding:0}
-.mind-frame{display:block;width:100%;height:calc(100dvh - 165px);min-height:460px;border:1px solid var(--line);border-radius:18px;background:#030712}
+.mind-frame{display:block;width:100%;height:calc(100dvh - 108px);min-height:480px;border:0;border-radius:14px;background:#030712}

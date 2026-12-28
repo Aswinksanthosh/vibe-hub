@@ -81,6 +81,9 @@
   }
   resize()
   window.addEventListener('resize', resize, { passive: true })
+  if (typeof ResizeObserver === 'function' && $('corewrap')) {
+    new ResizeObserver(resize).observe($('corewrap'))
+  }
 
   for (let i = 0; i < 42; i++) {
     parts.push({
