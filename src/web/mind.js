@@ -491,6 +491,10 @@
         ? 'Finished — waiting for you'
         : (data.headline && data.headline !== 'Listening' ? data.headline : 'Working...')
     }
+    if ($('todostage')) {
+      $('todostage').classList.toggle('open', Boolean(data.showTodo))
+      $('todostage').setAttribute('aria-hidden', data.showTodo ? 'false' : 'true')
+    }
     renderTasks(data.tasks, ev)
 
     if (fresh) {
@@ -571,6 +575,9 @@
       $('moodlabel').textContent = 'DONE'
       setTimeout(() => b.classList.remove('spin'), 1200)
     }
+  })
+  $('todostage')?.addEventListener('click', (e) => {
+    if (e.target === $('todostage')) post('/api/mind/state', { showTodo: false }).catch(() => {})
   })
   $('celbox').addEventListener('click', () => {
     $('celbox').hidden = true

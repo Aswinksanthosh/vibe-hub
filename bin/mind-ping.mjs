@@ -64,6 +64,8 @@ if (cmd === 'phase') {
   body = { phase: a1, ...(a2 ? { headline: a2 } : {}) }
 } else if (cmd === 'celebrate') {
   body = { celebrate: true, ...(a1 ? { celebrateTitle: a1 } : {}) }
+} else if (cmd === 'show-todo' || cmd === 'hide-todo') {
+  body = { showTodo: cmd === 'show-todo' }
 } else if (cmd === 'add') {
   path = '/api/mind/task'
   body = { op: 'add', title: a1, ...(a2 ? { priority: Number(a2) } : {}) }

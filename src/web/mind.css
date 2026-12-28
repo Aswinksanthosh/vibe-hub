@@ -25,31 +25,35 @@ body[data-theme="crimson"]{background:radial-gradient(120% 85% at 50% 60%,#2c0a1
 body[data-theme="jarvis"]{background:radial-gradient(120% 85% at 50% 60%,#041c2c 0%,#020b14 52%,#010409 100%)}
 body[data-theme="liquid"]{background:radial-gradient(120% 85% at 50% 60%,#131033 0%,#060618 52%,#02030b 100%)}
 body[data-theme="tasks"]{background:radial-gradient(120% 85% at 50% 25%,#0a1e3a 0%,#040a18 55%,#02050d 100%)}
-body[data-theme="tasks"] .stage{grid-template-rows:auto 1fr auto;padding:max(42px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom))}
-body[data-theme="tasks"] .top-zone{display:flex;align-items:center}
+body[data-theme="tasks"] .stage{grid-template-rows:1fr auto;padding:max(42px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom))}
 body[data-theme="tasks"] .core-wrap{display:none}
 body[data-theme="tasks"] .mind-zone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:100%}
 body[data-theme="tasks"] .live-thought{max-width:440px;width:100%;padding:16px 18px;border-radius:18px;font-size:1rem}
 
-/* COMPACT OVERLAPPING STACKED-FILE TO-DO CARDS DIRECTLY ON SCREEN */
-.task-stack{display:flex;flex-direction:column;flex-wrap:nowrap;gap:0;align-items:center;width:100%;max-height:28dvh;position:relative;
-  overflow-x:hidden;overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:16px 4px 10px}
+/* SUMMONABLE STACKED-FILE TO-DO OVERLAY — HIDDEN BY DEFAULT, SLIDES IN & ENLARGES FROM SIDE */
+.todo-stage{position:fixed;inset:0;z-index:22;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px 16px;
+  background:rgba(2,6,15,.68);backdrop-filter:blur(14px);
+  opacity:0;pointer-events:none;transform:translateX(-100%) scale(.76);
+  transition:transform .52s cubic-bezier(.18,1,.3,1),opacity .36s ease}
+.todo-stage.open{opacity:1;pointer-events:auto;transform:translateX(0) scale(1)}
+.task-stack{display:flex;flex-direction:column;flex-wrap:nowrap;gap:0;align-items:center;width:100%;max-height:70dvh;position:relative;
+  overflow-x:hidden;overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:20px 6px 14px}
 .task-stack::-webkit-scrollbar{display:none}
-.file-card{position:relative;flex:0 0 auto;width:100%;max-width:340px;display:flex;align-items:center;gap:9px;padding:10px 12px 9px;
-  border-radius:0 10px 10px 10px;
-  background:linear-gradient(155deg,rgba(14,32,58,.95),rgba(7,16,32,.95));
-  border:1px solid rgba(148,215,255,.22);border-top-color:rgba(186,230,253,.35);
-  box-shadow:0 -5px 14px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.1);
-  transition:transform .25s cubic-bezier(.22,1,.36,1),border-color .25s,box-shadow .25s;cursor:pointer}
+.file-card{position:relative;flex:0 0 auto;width:100%;max-width:360px;display:flex;align-items:center;gap:10px;padding:14px 14px 12px;
+  border-radius:0 12px 12px 12px;
+  background:linear-gradient(155deg,rgba(14,32,58,.97),rgba(7,16,32,.97));
+  border:1px solid rgba(148,215,255,.26);border-top-color:rgba(186,230,253,.4);
+  box-shadow:0 -6px 18px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.12);
+  transition:transform .28s cubic-bezier(.22,1,.36,1),border-color .25s,box-shadow .25s;cursor:pointer}
 .file-card + .file-card{margin-top:-12px}
-.file-card::before{content:attr(data-tab);position:absolute;top:-13px;left:-1px;height:13px;padding:0 8px;
-  display:grid;place-items:center;font-size:8px;font-weight:800;letter-spacing:.1em;color:var(--c1);
-  background:rgba(14,32,58,.98);border:1px solid rgba(148,215,255,.26);border-bottom:0;border-radius:6px 6px 0 0}
-.file-card:hover,.file-card.is-active{transform:translateY(-6px);border-color:var(--c1);
-  box-shadow:0 -8px 20px rgba(0,0,0,.65),0 0 16px color-mix(in srgb,var(--c1) 30%,transparent)}
+.file-card::before{content:attr(data-tab);position:absolute;top:-14px;left:-1px;height:14px;padding:0 9px;
+  display:grid;place-items:center;font-size:8.5px;font-weight:800;letter-spacing:.1em;color:var(--c1);
+  background:rgba(14,32,58,.98);border:1px solid rgba(148,215,255,.3);border-bottom:0;border-radius:6px 6px 0 0}
+.file-card:hover,.file-card.is-active{transform:translateY(-8px) scale(1.02);border-color:var(--c1);
+  box-shadow:0 -10px 24px rgba(0,0,0,.7),0 0 20px color-mix(in srgb,var(--c1) 36%,transparent)}
 .file-card.is-active::before{border-color:var(--c1);color:#fff;background:color-mix(in srgb,var(--c1) 35%,#0a1e38)}
-.file-card .t-title{font-size:.9rem}
-.file-card .t-orb{width:12px;height:12px}
+.file-card .t-title{font-size:.94rem}
+.file-card .t-orb{width:13px;height:13px}
 
 /* LIVE AI THOUGHT CARD (CENTER) — PHASE LABEL ABOVE BLOCK + BIG READABLE TEXT */
 .live-wrap{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;max-width:440px}

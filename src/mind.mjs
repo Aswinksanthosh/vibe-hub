@@ -120,6 +120,7 @@ export function createMind({ file = '', todoFile = '' } = {}) {
     headline: 'Listening',
     detail: '',
     demo: false,
+    showTodo: false,
     tasks: sortMindTasks(todoFile && existsSync(todoFile) ? parseTodoMe(readFileSync(todoFile, 'utf8')) : defaultTasks()),
     stats: { completedToday: 1, streak: 3, totalDone: 1, lastCompletedTitle: 'Sync live AI context & project memory' },
     celebrate: null,
@@ -194,6 +195,7 @@ export function createMind({ file = '', todoFile = '' } = {}) {
     }
     if (typeof patch.headline === 'string') state.headline = patch.headline.trim().slice(0, 140) || state.headline
     if (typeof patch.detail === 'string') state.detail = patch.detail.trim().slice(0, 240)
+    if (typeof patch.showTodo === 'boolean') state.showTodo = patch.showTodo
     if (Array.isArray(patch.tasks)) {
       const cleaned = patch.tasks.map(cleanTask).filter(Boolean).slice(0, 40)
       if (cleaned.length) state.tasks = sortMindTasks(cleaned)
