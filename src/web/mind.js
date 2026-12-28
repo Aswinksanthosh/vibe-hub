@@ -16,15 +16,15 @@
     error:    { c1: '#fb7185', c2: '#f43f5e', c3: '#c084fc', pct: 0.50, speed: 0.60, ico: '!' },
   }
 
-  const THEMES = new Set(['hybrid', 'jarvis', 'liquid', 'crimson', 'tasks'])
-  let theme = 'hybrid'
+  const THEMES = new Set(['tasks', 'hybrid', 'jarvis', 'liquid', 'crimson'])
+  let theme = 'tasks'
   try {
     const saved = localStorage.getItem('mind_theme')
     if (saved && THEMES.has(saved)) theme = saved
   } catch {}
 
   function applyTheme(next) {
-    theme = THEMES.has(next) ? next : 'hybrid'
+    theme = THEMES.has(next) ? next : 'tasks'
     document.body.dataset.theme = theme
     if ($('themeselect')) $('themeselect').value = theme
     try { localStorage.setItem('mind_theme', theme) } catch {}
