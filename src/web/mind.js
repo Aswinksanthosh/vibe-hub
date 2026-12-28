@@ -68,7 +68,7 @@
   function tick() {
     ctx.clearRect(0, 0, W, H)
     const ph = current?.phase || 'idle'
-    const speed = ph === 'coding' || ph === 'melting' ? 2.4 : ph === 'thinking' ? 1.6 : 0.9
+    const speed = ph === 'coding' || ph === 'melting' ? 0.95 : ph === 'thinking' ? 0.72 : 0.36
     const c = coreCenter()
 
     for (let i = parts.length - 1; i >= 0; i--) {
@@ -77,8 +77,8 @@
         // Gently swirl ambient sparks around the thinking core
         const dx = p.x - c.x, dy = p.y - c.y
         const dist = Math.hypot(dx, dy) || 1
-        p.x += (-dy / dist) * 0.55 + p.vx * 0.5
-        p.y += (dx / dist) * 0.55 + p.vy * 0.5
+        p.x += (-dy / dist) * 0.22 + p.vx * 0.35
+        p.y += (dx / dist) * 0.22 + p.vy * 0.35
       } else {
         p.x += p.vx * (p.burst ? 1 : speed)
         p.y += p.vy * (p.burst ? 1 : speed)

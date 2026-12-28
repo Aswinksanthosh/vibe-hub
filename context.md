@@ -5,6 +5,7 @@ The phone page (over Tailscale) that pulls GitHub changes onto the laptops, cont
 Rules: `AGENTS.md`. Feature details: `docs/HUB-NOTES.md`. Playbook entry: `playbook/START.md`.
 
 ## Recent changes
+- `/mind` calm, slow animation pacing (2026-12-28, Antigravity): slowed blob orbits (`10–14s`, `5.5–7.5s` active), sonar ripples (`4.8s`), rotating rings (`6.5s`/`90s`), aura pulse (`9s`), and ambient particle drift (`0.36–0.95`) so `/mind` feels calm and smooth (`mind.css`, `mind.js`).
 - Fixed `/mind` `↻` button route (2026-12-28, Antigravity): changed `POST /api/update-all/start` (404) to the real route `POST /api/everything/start` in `src/web/mind.js`.
 - `/mind` full UI polish & removed `0%` (2026-12-28, Antigravity): removed `#pctnum` (`0%`) from the ball centre and celebration overlay so only the bold 1-word status (`IDLE`/`THINKING`/`CODING`/`TESTING`/`ADDED`/`DONE`) shows inside a dark frosted centre halo; added pulsing atmospheric `.core-aura`, subtle rotating `.ring-ticks` HUD, frosted glass task cards (`16px` radius + specular top edge), and refined floating glass dock (`mind.html`, `mind.css`, `mind.js`).
 - `bin/mind-ping.mjs` `--hook` mode + automatic Antigravity Hooks (2026-12-28, Antigravity): added `--hook` flag to `bin/mind-ping.mjs` (prints `{}` to stdout and always exits 0 so Antigravity lifecycle hooks never block) and installed local `~/.gemini/config/hooks.json` (`PreInvocation` -> `thinking`, file edit tools -> `coding`, `run_command` -> `testing`, `Stop` -> `idle`).
