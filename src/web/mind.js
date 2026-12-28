@@ -1,31 +1,29 @@
 'use strict'
-// Living Bioluminescent AI Mind frontend (/mind).
-// Connects to GET /api/mind/stream via SSE for <50ms updates, animates bioluminescent particles + FLIP task reordering,
-// and shows the Congratulation Complete Profile overlay on milestones. Zero innerHTML.
+// Living Bioluminescent AI Mind (/mind) — zero-scroll, ultra-minimal, sensory micro-animations.
+// Reacts live (<50ms via SSE) to add, reorder, sub-task, delete, complete, thinking, and celebration events.
 ;(() => {
   const $ = (id) => document.getElementById(id)
-  const RING_CIRC = 2 * Math.PI * 112
-  let lastCelebrateId = 0
-  let current = null
-
-  // The pairing key lives in the address (?k=KEY), never stored in localStorage.
+  const RING_CIRC = 2 * Math.PI * 118
   const KEY = new URLSearchParams(location.search).get('k') || ''
-  const hubLink = document.querySelector('a.pill-btn[href="/"]')
-  if (KEY && hubLink) hubLink.href = `/?k=${encodeURIComponent(KEY)}`
+  if (KEY && $('hublink')) $('hublink').href = `/?k=${encodeURIComponent(KEY)}`
+
+  let current = null
+  let lastEventAt = 0
+  let lastCelebrateId = 0
 
   async function post(path, body = {}) {
     const headers = { 'Content-Type': 'application/json' }
     if (KEY) headers.Authorization = `Bearer ${KEY}`
     const r = await fetch(path, { method: 'POST', headers, body: JSON.stringify(body) })
     const d = await r.json().catch(() => ({}))
-    if (!r.ok) throw new Error(d.error || 'Request failed.')
+    if (!r.ok) throw new Error(d.error || 'Error')
     return d
   }
 
-  // ---- Bioluminescent 60fps Canvas Particle Field ----
+  // ---- Bioluminescent Canvas: Ambient Plankton + Thinking Synapses + Event Embers ----
   const canvas = $('biofield')
   const ctx = canvas.getContext('2d')
-  const particles = []
+  const parts = []
   let W = 0, H = 0
   function resize() {
     W = canvas.width = window.innerWidth
@@ -34,49 +32,60 @@
   resize()
   window.addEventListener('resize', resize, { passive: true })
 
-  for (let i = 0; i < 42; i++) {
-    particles.push({
-      x: Math.random() * W,
-      y: Math.random() * H,
-      vx: (Math.random() - 0.5) * 0.45,
-      vy: (Math.random() - 0.5) * 0.45,
-      r: 1.5 + Math.random() * 2.8,
-      hue: i % 3 === 0 ? '#22d3ee' : i % 3 === 1 ? '#34d399' : '#a78bfa',
-      life: 0,
-      burst: false,
+  for (let i = 0; i < 46; i++) {
+    parts.push({
+      x: Math.random() * W, y: Math.random() * H,
+      vx: (Math.random() - 0.5) * 0.4, vy: (Math.random() - 0.5) * 0.4,
+      r: 1.3 + Math.random() * 2.5,
+      hue: i % 3 === 0 ? '#22d3ee' : i % 3 === 1 ? '#34d399' : '#c084fc',
+      life: 0, burst: false,
     })
   }
 
-  function spawnBurst() {
-    const cx = W / 2, cy = H / 2
-    const colors = ['#34d399', '#22d3ee', '#fde047', '#a78bfa', '#e879f9']
-    for (let i = 0; i < 64; i++) {
-      const a = (Math.PI * 2 * i) / 64 + Math.random() * 0.2
-      const sp = 2.4 + Math.random() * 6.5
-      particles.push({
-        x: cx, y: cy,
+  function emitSparks(x, y, count, colors, speed = 4.5) {
+    for (let i = 0; i < count; i++) {
+      const a = (Math.PI * 2 * i) / count + Math.random() * 0.35
+      const sp = 1.4 + Math.random() * speed
+      parts.push({
+        x, y,
         vx: Math.cos(a) * sp,
         vy: Math.sin(a) * sp,
-        r: 2.2 + Math.random() * 3.5,
+        r: 1.8 + Math.random() * 3.2,
         hue: colors[i % colors.length],
-        life: 90 + Math.random() * 45,
+        life: 55 + Math.random() * 45,
         burst: true,
       })
     }
   }
 
+  function coreCenter() {
+    const r = $('corewrap')?.getBoundingClientRect()
+    return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: W / 2, y: H * 0.65 }
+  }
+
   function tick() {
     ctx.clearRect(0, 0, W, H)
-    const fast = current && ['coding', 'melting', 'testing'].includes(current.phase) ? 2.1 : 1
-    for (let i = particles.length - 1; i >= 0; i--) {
-      const p = particles[i]
-      p.x += p.vx * (p.burst ? 1 : fast)
-      p.y += p.vy * (p.burst ? 1 : fast)
+    const ph = current?.phase || 'idle'
+    const speed = ph === 'coding' || ph === 'melting' ? 2.4 : ph === 'thinking' ? 1.6 : 0.9
+    const c = coreCenter()
+
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i]
+      if (!p.burst && ph === 'thinking') {
+        // Gently swirl ambient sparks around the thinking core
+        const dx = p.x - c.x, dy = p.y - c.y
+        const dist = Math.hypot(dx, dy) || 1
+        p.x += (-dy / dist) * 0.55 + p.vx * 0.5
+        p.y += (dx / dist) * 0.55 + p.vy * 0.5
+      } else {
+        p.x += p.vx * (p.burst ? 1 : speed)
+        p.y += p.vy * (p.burst ? 1 : speed)
+      }
       if (p.burst) {
-        p.vx *= 0.97
-        p.vy *= 0.97
+        p.vx *= 0.96
+        p.vy *= 0.96
         p.life -= 1
-        if (p.life <= 0) { particles.splice(i, 1); continue }
+        if (p.life <= 0) { parts.splice(i, 1); continue }
       } else {
         if (p.x < 0) p.x = W
         if (p.x > W) p.x = 0
@@ -84,7 +93,7 @@
         if (p.y > H) p.y = 0
       }
       ctx.beginPath()
-      ctx.globalAlpha = p.burst ? Math.min(1, p.life / 45) : 0.42
+      ctx.globalAlpha = p.burst ? Math.min(1, p.life / 40) : 0.44
       ctx.fillStyle = p.hue
       ctx.shadowBlur = 12
       ctx.shadowColor = p.hue
@@ -97,7 +106,6 @@
   }
   requestAnimationFrame(tick)
 
-  // ---- FLIP Smooth Self-Reordering Task Queue ----
   function el(tag, cls, text) {
     const n = document.createElement(tag)
     if (cls) n.className = cls
@@ -105,61 +113,77 @@
     return n
   }
 
-  function renderTasks(tasks) {
+  function renderTasks(tasks, ev) {
     const list = $('tasklist')
-    const prevPos = new Map()
+    const doneStrip = $('donestrip')
+    const prevTop = new Map()
     for (const node of list.children) {
-      if (node.dataset.id) prevPos.set(node.dataset.id, node.getBoundingClientRect().top)
+      if (node.dataset.id) prevTop.set(node.dataset.id, node.getBoundingClientRect().top)
     }
 
+    const open = (tasks || []).filter((t) => t.status !== 'done')
+    const done = (tasks || []).filter((t) => t.status === 'done')
+
+    // Completed tasks shrink into glowing emerald dots along the top edge
+    doneStrip.textContent = ''
+    for (const d of done) {
+      const dot = el('span', 'done-dot')
+      dot.title = d.title
+      doneStrip.appendChild(dot)
+    }
+
+    // Dynamic edge compression so the viewport NEVER scrolls
+    const maxFull = window.innerHeight < 700 ? 3 : 4
     list.textContent = ''
-    for (const t of tasks || []) {
-      const card = el('div', `task-card is-${t.status}`)
-      card.dataset.id = t.id
+    open.forEach((t, i) => {
+      const cls = ['t-row', `is-${t.status}`]
+      if (t.sub) cls.push('is-sub')
+      if (i >= maxFull + 3) cls.push('edge-hide')
+      else if (i === maxFull + 2) cls.push('edge-3')
+      else if (i === maxFull + 1) cls.push('edge-2')
+      else if (i === maxFull) cls.push('edge-1')
 
-      const orb = el('button', 'task-orb', t.status === 'done' ? '✓' : t.status === 'active' ? '●' : '')
-      orb.type = 'button'
-      orb.title = t.status === 'done' ? 'Completed' : 'Mark complete'
-      orb.addEventListener('click', () => t.status !== 'done' && post('/api/mind/task', { op: 'complete', id: t.id }).catch(() => {}))
-
-      const body = el('div', 'task-body')
-      body.appendChild(el('div', 'task-title', t.title))
-      const meta = el('div', 'task-meta')
-      if (t.status === 'active') meta.appendChild(el('span', 'tag live', 'IN PROGRESS'))
-      if (t.pinned) meta.appendChild(el('span', 'tag pin', 'PINNED'))
-      if (t.tag) meta.appendChild(el('span', 'tag', t.tag))
-      meta.appendChild(el('span', '', `P${t.priority}`))
-      body.appendChild(meta)
-
-      const acts = el('div', 'task-actions')
-      if (t.status !== 'done') {
-        const pin = el('button', 'icon-btn', t.pinned ? '★' : '☆')
-        pin.type = 'button'
-        pin.title = 'Pin to top'
-        pin.addEventListener('click', () => post('/api/mind/task', { op: 'pin', id: t.id }).catch(() => {}))
-        acts.appendChild(pin)
-
-        if (t.status === 'pending') {
-          const go = el('button', 'icon-btn', '▶')
-          go.type = 'button'
-          go.title = 'Focus this task now'
-          go.addEventListener('click', () => post('/api/mind/task', { op: 'activate', id: t.id }).catch(() => {}))
-          acts.appendChild(go)
-        }
+      if (ev && ev.at > lastEventAt) {
+        if (ev.type === 'add') cls.push(ev.id === t.id ? 'anim-add' : 'anim-nudge')
+        else if (ev.type === 'sub' && ev.id === t.id) cls.push('anim-sub')
+        else if (ev.type === 'reorder') cls.push('anim-reorder')
+        else if (ev.type === 'delete' || ev.type === 'complete') cls.push('anim-nudge')
       }
 
-      card.appendChild(orb)
-      card.appendChild(body)
-      card.appendChild(acts)
-      list.appendChild(card)
-    }
+      const row = el('div', cls.join(' '))
+      row.dataset.id = t.id
 
-    // Apply FLIP transform for smooth gliding reorder
+      const orb = el('button', 't-orb')
+      orb.type = 'button'
+      orb.title = 'Complete'
+      orb.addEventListener('click', () => post('/api/mind/task', { op: 'complete', id: t.id }).catch(() => {}))
+
+      const title = el('span', 't-title', t.title)
+
+      const mini = el('div', 't-mini')
+      const subBtn = el('button', 't-act', t.sub ? '↖' : '↳')
+      subBtn.type = 'button'
+      subBtn.title = 'Toggle sub-task'
+      subBtn.addEventListener('click', () => post('/api/mind/task', { op: 'sub', id: t.id }).catch(() => {}))
+
+      const delBtn = el('button', 't-act', '×')
+      delBtn.type = 'button'
+      delBtn.title = 'Remove'
+      delBtn.addEventListener('click', () => post('/api/mind/task', { op: 'delete', id: t.id }).catch(() => {}))
+
+      mini.appendChild(subBtn)
+      mini.appendChild(delBtn)
+      row.appendChild(orb)
+      row.appendChild(title)
+      row.appendChild(mini)
+      list.appendChild(row)
+    })
+
+    // FLIP smooth elastic glide on reorder / promotion
     for (const node of list.children) {
-      const oldTop = prevPos.get(node.dataset.id)
-      if (oldTop === undefined) continue
-      const newTop = node.getBoundingClientRect().top
-      const dy = oldTop - newTop
+      const oldY = prevTop.get(node.dataset.id)
+      if (oldY === undefined) continue
+      const dy = oldY - node.getBoundingClientRect().top
       if (Math.abs(dy) > 2) {
         node.style.transition = 'none'
         node.style.transform = `translateY(${dy}px)`
@@ -174,73 +198,78 @@
   function paint(data) {
     current = data
     document.body.dataset.phase = data.phase || 'idle'
-    $('phasepill').textContent = (data.phase || 'idle').toUpperCase()
-    $('headline').textContent = data.headline || 'Standing by'
-    $('detail').textContent = data.detail || ''
-
     const pct = data.progress?.percent ?? 0
     $('pctnum').textContent = `${pct}%`
-    $('pctsub').textContent = `${data.progress?.done ?? 0} / ${data.progress?.total ?? 0} tasks`
+    $('moodlabel').textContent = (data.phase || 'idle').toUpperCase()
     $('ringprog').style.strokeDashoffset = String(RING_CIRC * (1 - pct / 100))
+    $('demobtn').classList.toggle('on', Boolean(data.demo))
+    $('thinkbtn').classList.toggle('on', data.phase === 'thinking')
 
-    $('statdone').textContent = String(data.stats?.completedToday ?? 0)
-    $('statstreak').textContent = String(data.stats?.streak ?? 0)
-    $('demobtn').textContent = data.demo ? 'Stop Simulation' : 'Simulate AI Mind'
+    const ev = data.lastEvent
+    renderTasks(data.tasks, ev)
 
-    renderTasks(data.tasks)
+    if (ev && ev.at > lastEventAt) {
+      lastEventAt = ev.at
+      const c = coreCenter()
+      if (ev.type === 'add') emitSparks(c.x, c.y - 40, 22, ['#22d3ee', '#34d399', '#a5f3fc'], 4.2)
+      else if (ev.type === 'complete') emitSparks(c.x, c.y, 34, ['#34d399', '#fde047', '#22d3ee'], 5.8)
+      else if (ev.type === 'delete') emitSparks(W / 2, H * 0.2, 24, ['#f472b6', '#c084fc'], 3.5)
+      else if (ev.type === 'reorder' || ev.type === 'sub') emitSparks(c.x, c.y, 18, ['#c084fc', '#22d3ee'], 3.2)
+    }
 
     if (data.celebrate && data.celebrate.id !== lastCelebrateId) {
       lastCelebrateId = data.celebrate.id
-      $('celtitle').textContent = data.celebrate.title || 'All Tasks Complete!'
-      $('celsub').textContent = data.celebrate.subtitle || ''
       $('celpct').textContent = `${data.celebrate.percent ?? pct}%`
-      $('celdone').textContent = String(data.stats?.completedToday ?? 0)
-      $('celstreak').textContent = String(data.stats?.streak ?? 0)
+      $('celtitle').textContent = data.celebrate.title || 'Complete'
       $('celbox').hidden = false
-      spawnBurst()
+      emitSparks(W / 2, H / 2, 72, ['#34d399', '#22d3ee', '#fde047', '#c084fc', '#f472b6'], 7.5)
     } else if (!data.celebrate) {
       $('celbox').hidden = true
     }
   }
 
-  // ---- Split-Second Live SSE Connection ----
-  function connect() {
-    const url = KEY ? `/api/mind/stream?k=${encodeURIComponent(KEY)}` : '/api/mind/stream'
-    const es = new EventSource(url)
-    es.onopen = () => {
-      $('livedot').classList.remove('off')
-      $('statsync').textContent = 'LIVE'
-    }
-    es.onmessage = (ev) => {
-      try { paint(JSON.parse(ev.data)) } catch {}
-    }
-    es.onerror = () => {
-      $('livedot').classList.add('off')
-      $('statsync').textContent = 'RETRY'
-    }
-  }
-  connect()
+  // ---- Split-Second Live SSE ----
+  const es = new EventSource(KEY ? `/api/mind/stream?k=${encodeURIComponent(KEY)}` : '/api/mind/stream')
+  es.onopen = () => $('livedot').classList.remove('off')
+  es.onmessage = (e) => { try { paint(JSON.parse(e.data)) } catch {} }
+  es.onerror = () => $('livedot').classList.add('off')
 
-  // ---- User 20% Controls ----
+  // ---- Whisper Icon Controls ----
   $('demobtn').addEventListener('click', () => post('/api/mind/demo', {}).catch(() => {}))
-  $('celebratebtn').addEventListener('click', () => post('/api/mind/state', { celebrate: true, celebrateTitle: 'Awesome Progress!' }).catch(() => {}))
-  $('celclose').addEventListener('click', () => {
-    $('celbox').hidden = true
-    post('/api/mind/state', { celebrate: false }).catch(() => {})
+  $('thinkbtn').addEventListener('click', () => {
+    const next = current?.phase === 'thinking' ? 'idle' : 'thinking'
+    post('/api/mind/state', { phase: next }).catch(() => {})
   })
   $('nextdonebtn').addEventListener('click', () => post('/api/mind/task', { op: 'complete' }).catch(() => {}))
-  $('reorderbtn').addEventListener('click', () => {
-    const pending = (current?.tasks || []).filter((t) => t.status === 'pending')
-    if (!pending.length) return
-    const pick = pending[pending.length - 1]
-    post('/api/mind/task', { op: 'reorder', id: pick.id, priority: 10 }).catch(() => {})
+  $('addtoggle').addEventListener('click', () => {
+    $('addsheet').hidden = false
+    $('addinput').focus()
   })
+  $('addclose').addEventListener('click', () => ($('addsheet').hidden = true))
   $('addform').addEventListener('submit', (e) => {
     e.preventDefault()
-    const input = $('addinput')
-    const title = input.value.trim()
-    if (!title) return
-    input.value = ''
-    post('/api/mind/task', { op: 'add', title }).catch(() => {})
+    const v = $('addinput').value.trim()
+    if (!v) return
+    $('addinput').value = ''
+    $('addsheet').hidden = true
+    post('/api/mind/task', { op: 'add', title: v }).catch(() => {})
+  })
+  $('updateallbtn').addEventListener('click', async () => {
+    const b = $('updateallbtn')
+    b.classList.add('spin')
+    document.body.dataset.phase = 'melting'
+    $('moodlabel').textContent = 'UPDATING'
+    const c = coreCenter()
+    emitSparks(c.x, c.y, 28, ['#22d3ee', '#34d399', '#f472b6'], 4.8)
+    try {
+      await post('/api/update-all/start', {})
+    } catch {
+      $('moodlabel').textContent = 'DONE'
+      setTimeout(() => b.classList.remove('spin'), 1200)
+    }
+  })
+  $('celbox').addEventListener('click', () => {
+    $('celbox').hidden = true
+    post('/api/mind/state', { celebrate: false }).catch(() => {})
   })
 })()

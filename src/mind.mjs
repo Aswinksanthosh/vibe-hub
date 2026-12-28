@@ -25,7 +25,7 @@ function cleanTask(raw, idx = 0) {
   const status = STATUSES.has(raw?.status) ? raw.status : 'pending'
   const priority = Math.max(1, Math.min(10, Math.round(Number(raw?.priority) || 5)))
   const tag = String(raw?.tag ?? '').trim().slice(0, 20)
-  return { id, title, status, priority, pinned: Boolean(raw?.pinned), tag }
+  return { id, title, status, priority, pinned: Boolean(raw?.pinned), sub: Boolean(raw?.sub), tag }
 }
 
 export function sortMindTasks(tasks) {
@@ -45,12 +45,13 @@ export function createMind({ file = '' } = {}) {
 
   let state = {
     phase: 'idle',
-    headline: 'Standing by for Antigravity',
-    detail: 'Ready to stream live coding steps, auto-reorder tasks, and celebrate wins.',
+    headline: 'Listening',
+    detail: '',
     demo: false,
     tasks: sortMindTasks(defaultTasks()),
     stats: { completedToday: 1, streak: 3, totalDone: 1, lastCompletedTitle: 'Sync live AI context & project memory' },
     celebrate: null,
+    lastEvent: { type: 'init', id: '', at: Date.now() },
     updatedAt: Date.now(),
   }
 
@@ -131,14 +132,20 @@ export function createMind({ file = '' } = {}) {
 
   function mutateTask(op, payload = {}) {
     if (op === 'add') {
-      const t = cleanTask({ title: payload.title, priority: payload.priority ?? 7, tag: payload.tag || 'Task', status: 'pending' })
+      const t = cleanTask({ title: payload.title, priority: payload.priority ?? 7, tag: payload.tag || '', sub: Boolean(payload.sub), status: 'pending' })
       if (!t) throw new Error('Task title is required.')
       state.tasks = sortMindTasks([...state.tasks, t])
       state.phase = 'melting'
-      state.headline = 'Re-evaluating queue...'
-      state.detail = `Added "${t.title}" and rebalanced priorities.`
+      state.headline = t.title
+      state.detail = ''
+      state.lastEvent = { type: 'add', id: t.id, at: Date.now() }
     } else if (op === 'pin') {
       state.tasks = sortMindTasks(state.tasks.map((t) => (t.id === payload.id ? { ...t, pinned: !t.pinned } : t)))
+      state.lastEvent = { type: 'reorder', id: String(payload.id || ''), at: Date.now() }
+    } else if (op === 'sub') {
+      state.tasks = sortMindTasks(state.tasks.map((t) => (t.id === payload.id ? { ...t, sub: !t.sub } : t)))
+      state.phase = 'melting'
+      state.lastEvent = { type: 'sub', id: String(payload.id || ''), at: Date.now() }
     } else if (op === 'activate') {
       state.tasks = sortMindTasks(
         state.tasks.map((t) => {
@@ -151,8 +158,8 @@ export function createMind({ file = '' } = {}) {
       if (active) {
         state.phase = 'coding'
         state.headline = active.title
-        state.detail = 'Antigravity focused on this task.'
       }
+      state.lastEvent = { type: 'reorder', id: String(payload.id || ''), at: Date.now() }
     } else if (op === 'complete') {
       let finished = null
       state.tasks = state.tasks.map((t) => {
@@ -167,40 +174,38 @@ export function createMind({ file = '' } = {}) {
         state.stats.totalDone = (state.stats.totalDone || 0) + 1
         state.stats.lastCompletedTitle = finished.title
       }
-      // Auto-promote the highest-priority pending task to active
       state.tasks = sortMindTasks(state.tasks)
       const next = state.tasks.find((t) => t.status === 'pending')
       if (next) {
         next.status = 'active'
-        state.phase = 'melting'
-        state.headline = `Completed: ${finished?.title || 'Task'}`
-        state.detail = `Auto-promoting next priority -> ${next.title}`
+        state.phase = 'coding'
+        state.headline = next.title
       } else {
         state.phase = 'complete'
-        state.headline = 'All tasks complete!'
-        state.detail = 'Every task in this session is verified and finished.'
-        triggerCelebrate('All Tasks Complete!', `${state.stats.completedToday} completed today · Streak ${state.stats.streak}`)
+        state.headline = 'Complete'
+        triggerCelebrate('Complete', `${state.stats.completedToday} done`)
       }
+      state.lastEvent = { type: 'complete', id: finished?.id || '', at: Date.now() }
       state.tasks = sortMindTasks(state.tasks)
     } else if (op === 'reorder') {
-      // Autonomous priority shift (boosts a pending task or accepts explicit priority)
       const targetId = payload.id || state.tasks.find((t) => t.status === 'pending')?.id
       if (targetId) {
         const boost = Math.max(1, Math.min(10, Number(payload.priority) || 10))
         state.tasks = sortMindTasks(state.tasks.map((t) => (t.id === targetId ? { ...t, priority: boost } : t)))
-        const moved = state.tasks.find((t) => t.id === targetId)
         state.phase = 'melting'
-        state.headline = 'Autonomous queue reorder'
-        state.detail = moved ? `Prioritized "${moved.title}" next.` : 'Rebalanced task queue.'
+        state.lastEvent = { type: 'reorder', id: targetId, at: Date.now() }
       }
     } else if (op === 'delete') {
       state.tasks = sortMindTasks(state.tasks.filter((t) => t.id !== payload.id))
+      state.phase = 'melting'
+      state.lastEvent = { type: 'delete', id: String(payload.id || ''), at: Date.now() }
     } else if (op === 'reset') {
       state.tasks = sortMindTasks(defaultTasks())
       state.phase = 'idle'
-      state.headline = 'Standing by for Antigravity'
-      state.detail = 'Queue reset and ready.'
+      state.headline = 'Listening'
+      state.detail = ''
       state.celebrate = null
+      state.lastEvent = { type: 'reset', id: '', at: Date.now() }
     } else {
       throw new Error('Unknown task action.')
     }
@@ -230,24 +235,24 @@ export function createMind({ file = '' } = {}) {
     state.demo = true
     state.celebrate = null
     state.tasks = sortMindTasks([
-      { id: 'd1', title: 'Map architecture & live SSE stream', status: 'active', priority: 10, pinned: false, tag: 'Core' },
-      { id: 'd2', title: 'Morph bioluminescent gooey shaders', status: 'pending', priority: 7, pinned: false, tag: 'Visuals' },
-      { id: 'd3', title: 'Wire FLIP self-reordering physics', status: 'pending', priority: 6, pinned: false, tag: 'Motion' },
-      { id: 'd4', title: 'Verify CSP & zero-leak safety tests', status: 'pending', priority: 5, pinned: false, tag: 'Safety' },
+      { id: 'd1', title: 'Live SSE core', status: 'active', priority: 10, pinned: false, sub: false, tag: '' },
+      { id: 'd2', title: 'Melting plasma', status: 'pending', priority: 7, pinned: false, sub: false, tag: '' },
+      { id: 'd3', title: 'Edge compression', status: 'pending', priority: 6, pinned: false, sub: false, tag: '' },
+      { id: 'd4', title: 'Temp scratch', status: 'pending', priority: 4, pinned: false, sub: false, tag: '' },
     ])
     demoStep = 0
     const script = [
-      () => setState({ phase: 'thinking', headline: 'Scanning workspace & dependencies...', detail: 'Planning minimal zero-dependency real-time stream.' }),
-      () => setState({ phase: 'coding', headline: 'Writing live SSE broadcaster', detail: 'Streaming state deltas in < 50 ms over Tailscale.' }),
-      () => mutateTask('reorder', { id: 'd4', priority: 9 }),
-      () => setState({ phase: 'testing', headline: 'Running unit & CSP checks...', detail: 'Checking strict policy and zero personal data.' }),
+      () => setState({ phase: 'thinking', headline: 'Thinking...' }),
+      () => mutateTask('add', { title: 'Fluid micro-physics', priority: 8 }),
+      () => mutateTask('sub', { id: 'd3' }),
+      () => mutateTask('reorder', { id: 'd2', priority: 9 }),
+      () => setState({ phase: 'coding', headline: 'Coding...' }),
+      () => mutateTask('delete', { id: 'd4' }),
       () => mutateTask('complete', { id: 'd1' }),
-      () => setState({ phase: 'coding', headline: 'Verifying safety & CSP tests', detail: 'All assertions green.' }),
-      () => mutateTask('complete', { id: 'd4' }),
-      () => setState({ phase: 'melting', headline: 'Reshaping bioluminescent plasma core', detail: 'Tuning 60fps metaball viscosity & glow.' }),
+      () => setState({ phase: 'testing', headline: 'Testing...' }),
       () => mutateTask('complete', { id: 'd2' }),
-      () => setState({ phase: 'testing', headline: 'Final FLIP glide check...', detail: 'Confirming smooth 60fps card swaps on phone.' }),
-      () => mutateTask('complete', { id: 'd3' }),
+      () => mutateTask('complete'),
+      () => mutateTask('complete'),
     ]
     script[0]()
     demoStep = 1
@@ -259,7 +264,8 @@ export function createMind({ file = '' } = {}) {
       } else {
         stopDemo()
       }
-    }, 2200)
+    }, 1850)
+    demoTimer.unref?.()
     broadcast()
     return snapshot()
   }

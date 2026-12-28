@@ -4,113 +4,94 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<title>Antigravity Mind · Live</title>
+<title>Mind</title>
 <link rel="stylesheet" href="/mind.css">
 </head>
 <body data-phase="idle">
 <canvas id="biofield" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
 
-<div class="shell">
-  <header class="topbar">
-    <div class="brand">
-      <span class="live-dot" id="livedot"></span>
-      <span class="brand-title">ANTIGRAVITY MIND</span>
-      <span class="phase-pill" id="phasepill">IDLE</span>
+<div class="stage">
+  <!-- TOP EDGE: COMPLETED DOTS + COMPACT EDGE-COMPRESSED TODO STACK (ZERO SCROLL) -->
+  <section class="top-zone">
+    <div class="done-strip" id="donestrip" aria-label="Completed tasks"></div>
+    <div class="task-stack" id="tasklist" aria-live="polite"></div>
+  </section>
+
+  <!-- CENTER: LIVING EMOTIONAL BIOLUMINESCENT CORE -->
+  <section class="mind-zone">
+    <div class="core-wrap" id="corewrap">
+      <!-- Thinking sonar ripples -->
+      <div class="ripple r1" aria-hidden="true"></div>
+      <div class="ripple r2" aria-hidden="true"></div>
+      <div class="ripple r3" aria-hidden="true"></div>
+
+      <!-- Progress aura ring -->
+      <svg class="ring-svg" viewBox="0 0 280 280" aria-hidden="true">
+        <circle class="ring-track" cx="140" cy="140" r="118"></circle>
+        <circle class="ring-prog" id="ringprog" cx="140" cy="140" r="118"></circle>
+        <circle class="think-arc" cx="140" cy="140" r="126"></circle>
+      </svg>
+
+      <!-- Melting Gooey Metaball Core -->
+      <svg class="goo-svg" viewBox="0 0 280 280" aria-hidden="true">
+        <defs>
+          <filter id="bio-goo">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="12" result="blur"></feGaussianBlur>
+            <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 28 -11" result="goo"></feColorMatrix>
+            <feBlend in="SourceGraphic" in2="goo"></feBlend>
+          </filter>
+          <radialGradient id="coreGrad" cx="42%" cy="38%" r="64%">
+            <stop offset="0%" stop-color="#cffafe"></stop>
+            <stop offset="46%" stop-color="#22d3ee"></stop>
+            <stop offset="100%" stop-color="#6d28d9"></stop>
+          </radialGradient>
+        </defs>
+        <g filter="url(#bio-goo)" id="blobs">
+          <circle class="blob main-blob" cx="140" cy="140" r="58" fill="url(#coreGrad)"></circle>
+          <circle class="blob b1" cx="140" cy="96" r="26" fill="#34d399"></circle>
+          <circle class="blob b2" cx="182" cy="144" r="24" fill="#22d3ee"></circle>
+          <circle class="blob b3" cx="100" cy="162" r="22" fill="#a78bfa"></circle>
+          <circle class="blob b4" cx="140" cy="188" r="19" fill="#2dd4bf"></circle>
+          <circle class="blob b5" cx="166" cy="98" r="16" fill="#c084fc"></circle>
+          <circle class="blob b6" cx="106" cy="112" r="15" fill="#67e8f9"></circle>
+        </g>
+      </svg>
+
+      <div class="core-center">
+        <div class="pct" id="pctnum">0%</div>
+        <div class="mood" id="moodlabel">IDLE</div>
+      </div>
     </div>
-    <div class="top-actions">
-      <button type="button" class="pill-btn primary" id="demobtn">Simulate AI Mind</button>
-      <button type="button" class="pill-btn" id="celebratebtn">Celebrate</button>
-      <a class="pill-btn ghost" href="/">Hub</a>
-    </div>
-  </header>
+  </section>
 
-  <main class="grid">
-    <!-- LEFT: LIVING MELTING BIOLUMINESCENT CORE -->
-    <section class="core-panel">
-      <div class="core-stage">
-        <svg class="ring-svg" viewBox="0 0 260 260" aria-hidden="true">
-          <circle class="ring-track" cx="130" cy="130" r="112"></circle>
-          <circle class="ring-prog" id="ringprog" cx="130" cy="130" r="112"></circle>
-        </svg>
-
-        <svg class="goo-svg" viewBox="0 0 260 260" aria-hidden="true">
-          <defs>
-            <filter id="bio-goo">
-              <feGaussianBlur in="SourceGraphic" stdDeviation="11" result="blur"></feGaussianBlur>
-              <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 26 -10" result="goo"></feColorMatrix>
-              <feBlend in="SourceGraphic" in2="goo"></feBlend>
-            </filter>
-            <radialGradient id="coreGrad" cx="45%" cy="40%" r="60%">
-              <stop offset="0%" stop-color="#a5f3fc"></stop>
-              <stop offset="45%" stop-color="#22d3ee"></stop>
-              <stop offset="100%" stop-color="#6d28d9"></stop>
-            </radialGradient>
-          </defs>
-          <g filter="url(#bio-goo)" id="blobs">
-            <circle class="blob main-blob" cx="130" cy="130" r="52" fill="url(#coreGrad)"></circle>
-            <circle class="blob b1" cx="130" cy="95" r="24" fill="#34d399"></circle>
-            <circle class="blob b2" cx="165" cy="135" r="22" fill="#22d3ee"></circle>
-            <circle class="blob b3" cx="98" cy="150" r="20" fill="#a78bfa"></circle>
-            <circle class="blob b4" cx="130" cy="172" r="17" fill="#2dd4bf"></circle>
-            <circle class="blob b5" cx="152" cy="96" r="15" fill="#818cf8"></circle>
-            <circle class="blob b6" cx="102" cy="108" r="14" fill="#67e8f9"></circle>
-          </g>
-        </svg>
-
-        <div class="core-readout">
-          <div class="pct-num" id="pctnum">0%</div>
-          <div class="pct-sub" id="pctsub">0 / 0 tasks</div>
-        </div>
-      </div>
-
-      <div class="status-card">
-        <div class="status-label">LIVE THOUGHT STREAM</div>
-        <h1 class="headline" id="headline">Connecting to Antigravity...</h1>
-        <p class="detail" id="detail">Waiting for live stream over Tailscale.</p>
-        <div class="stats-row">
-          <div class="stat"><span class="stat-k">TODAY</span><strong class="stat-v" id="statdone">0</strong></div>
-          <div class="stat"><span class="stat-k">STREAK</span><strong class="stat-v" id="statstreak">0</strong></div>
-          <div class="stat"><span class="stat-k">SYNC</span><strong class="stat-v" id="statsync">LIVE</strong></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- RIGHT: SELF-REORDERING TASK QUEUE -->
-    <section class="queue-panel">
-      <div class="queue-head">
-        <div>
-          <h2>Autonomous Queue</h2>
-          <p class="queue-sub">80% AI-driven · auto-reorders as priorities shift</p>
-        </div>
-        <div class="queue-btns">
-          <button type="button" class="mini-btn ok" id="nextdonebtn">Complete Active ✓</button>
-          <button type="button" class="mini-btn" id="reorderbtn">Shuffle Priority</button>
-        </div>
-      </div>
-
-      <form class="quick-add" id="addform" autocomplete="off">
-        <input id="addinput" type="text" maxlength="140" placeholder="Drop a quick task into the mind...">
-        <button type="submit" class="mini-btn primary">Add</button>
-      </form>
-
-      <div class="task-list" id="tasklist" aria-live="polite"></div>
-    </section>
-  </main>
+  <!-- BOTTOM WHISPER DOCK (ICON-ONLY, ZERO CLUTTER) -->
+  <nav class="dock" aria-label="Mind controls">
+    <span class="sync-dot" id="livedot" title="Live sync"></span>
+    <button type="button" class="dock-btn" id="demobtn" title="Simulate AI Mind">✦</button>
+    <button type="button" class="dock-btn" id="thinkbtn" title="Thinking pulse">◎</button>
+    <button type="button" class="dock-btn" id="nextdonebtn" title="Complete active">✓</button>
+    <button type="button" class="dock-btn" id="addtoggle" title="Add task">+</button>
+    <button type="button" class="dock-btn" id="updateallbtn" title="Update & restart everything">↻</button>
+    <a class="dock-btn" id="hublink" href="/" title="Back to Hub">⌂</a>
+  </nav>
 </div>
 
-<!-- CONGRATULATION COMPLETE PROFILE OVERLAY -->
-<div class="cel-backdrop" id="celbox" hidden>
-  <div class="cel-card">
-    <div class="cel-orb">✓</div>
-    <div class="cel-kicker">SESSION PROFILE COMPLETE</div>
-    <h2 class="cel-title" id="celtitle">All Tasks Complete!</h2>
-    <p class="cel-sub" id="celsub">Every step verified and shipped.</p>
-    <div class="cel-metrics">
-      <div class="cel-m"><span class="cel-mk">COMPLETION</span><strong class="cel-mv" id="celpct">100%</strong></div>
-      <div class="cel-m"><span class="cel-mk">DONE TODAY</span><strong class="cel-mv" id="celdone">0</strong></div>
-      <div class="cel-m"><span class="cel-mk">STREAK</span><strong class="cel-mv" id="celstreak">0</strong></div>
-    </div>
-    <button type="button" class="pill-btn primary wide" id="celclose">Keep Coding</button>
+<!-- HIDDEN QUICK-ADD SHEET (ONLY OPENS WHEN + IS TAPPED) -->
+<div class="sheet" id="addsheet" hidden>
+  <form class="sheet-form" id="addform" autocomplete="off">
+    <input id="addinput" type="text" maxlength="100" placeholder="New task...">
+    <button type="submit" class="sheet-go">+</button>
+    <button type="button" class="sheet-x" id="addclose">×</button>
+  </form>
+</div>
+
+<!-- MINIMAL CONGRATULATION COMPLETE BLOOM -->
+<div class="cel" id="celbox" hidden>
+  <div class="cel-core">
+    <div class="cel-ring">✓</div>
+    <div class="cel-pct" id="celpct">100%</div>
+    <div class="cel-title" id="celtitle">Complete</div>
   </div>
 </div>
 
