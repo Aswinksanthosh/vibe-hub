@@ -156,11 +156,8 @@ body[data-phase="thinking"] .r2,body[data-phase="melting"] .r2{animation:sonar 4
   filter:drop-shadow(0 0 10px var(--c1));transition:color .4s,transform .35s}
 .mood{font-size:clamp(.95rem,3.4vw,1.25rem);font-weight:900;letter-spacing:.2em;color:#ffffff;line-height:1;text-transform:uppercase;text-indent:.2em}
 
-/* FLOATING GLASS DOCK */
-.dock{display:flex;align-items:center;justify-content:center;gap:8px;padding:7px 14px;margin:0 auto;border-radius:999px;
-  background:rgba(8,18,36,.72);border:1px solid rgba(155,215,255,.16);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 10px 30px rgba(0,0,0,.45);
-  backdrop-filter:blur(18px)}
+/* BOTTOM DOCK HIDDEN FOR ULTRA-MINIMAL VIEW */
+.dock{display:none !important}
 .sync-dot{width:8px;height:8px;border-radius:50%;background:var(--c2);box-shadow:0 0 12px var(--c2);margin:0 4px 0 2px;transition:all .3s}
 .sync-dot.off{background:#ef4444;box-shadow:0 0 12px #ef4444}
 .dock-btn{width:38px;height:38px;border-radius:50%;border:1px solid transparent;background:rgba(255,255,255,.05);color:rgba(235,246,255,.88);
