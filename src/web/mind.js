@@ -461,9 +461,17 @@
     const phaseMap = { idle: 'IDLE', thinking: 'THINKING', coding: 'CODING', testing: 'TESTING', melting: 'FLOW', complete: 'DONE', error: 'ERROR' }
     const phaseText = fresh && ev.type === 'add' ? 'ADDED' : fresh && ev.type === 'complete' ? 'DONE' : fresh && ev.type === 'delete' ? 'REMOVED' : (phaseMap[data.phase] || 'IDLE')
     const phaseIco = fresh && ev.type === 'add' ? '+' : fresh && ev.type === 'complete' ? '✓' : (PALETTES[data.phase]?.ico || '◎')
-    $('moodlabel').textContent = phaseText
-    if ($('moodico')) $('moodico').textContent = phaseIco
+    const isReady = data.phase === 'idle' || data.phase === 'complete'
+    $('moodlabel').textContent = isReady ? 'READY' : phaseText
+    if ($('moodico')) $('moodico').textContent = isReady ? '✓' : phaseIco
+    if ($('livethought')) $('livethought').classList.toggle('is-ready', isReady)
+    if ($('livehead')) {
+      $('livehead').textContent = isReady
+        ? '✓ Ready — Finished'
+        : `${phaseText} · ${data.headline && data.headline !== 'Listening' ? data.headline : 'Working...'}`
+    }
     renderTasks(data.tasks, ev)
+    renderTodoDrawer(data.tasks)
 
     if (fresh) {
       lastEventAt = ev.at
@@ -508,6 +516,34 @@
   connectSSE()
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && (!es || es.readyState === EventSource.CLOSED)) connectSSE()
+  })
+
+  function renderTodoDrawer(tasks) {
+    const box = $('tododrawerlist')
+    if (!box) return
+    box.textContent = ''
+    const open = (tasks || []).filter((t) => t.status !== 'done')
+    if (!open.length) {
+      box.appendChild(el('div', 't-title', 'All caught up'))
+      return
+    }
+    for (const t of open) {
+      const row = el('div', `t-row is-${t.status}`)
+      const orb = el('button', 't-orb')
+      orb.type = 'button'
+      orb.title = 'Complete'
+      orb.addEventListener('click', () => post('/api/mind/task', { op: 'complete', id: t.id }).catch(() => {}))
+      row.appendChild(orb)
+      row.appendChild(el('span', 't-title', t.title))
+      box.appendChild(row)
+    }
+  }
+
+  $('todobtn')?.addEventListener('click', () => {
+    if ($('tododrawer')) $('tododrawer').hidden = !$('tododrawer').hidden
+  })
+  $('todoclose')?.addEventListener('click', () => {
+    if ($('tododrawer')) $('tododrawer').hidden = true
   })
 
   // ---- Dock Controls ----

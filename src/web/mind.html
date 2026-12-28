@@ -11,7 +11,8 @@
 <canvas id="biofield" aria-hidden="true"></canvas>
 <div class="grain" aria-hidden="true"></div>
 
-<!-- SIDE THEME DROPDOWN -->
+<!-- TOP-LEFT TO-DO DRAWER BUTTON + TOP-RIGHT THEME DROPDOWN -->
+<button type="button" id="todobtn" class="todo-corner" aria-label="My To-Do List" title="My To-Do List">☰ To-Do</button>
 <div class="theme-corner">
   <select id="themeselect" class="theme-select" aria-label="Theme">
     <option value="tasks" selected>Tasks Only</option>
@@ -22,6 +23,15 @@
   </select>
 </div>
 
+<!-- SLIDE-OUT PERSONAL TO-DO DRAWER -->
+<aside id="tododrawer" class="todo-drawer" hidden>
+  <div class="todo-head">
+    <span>My To-Do</span>
+    <button type="button" id="todoclose" class="t-act" aria-label="Close">×</button>
+  </div>
+  <div id="tododrawerlist" class="todo-drawer-list"></div>
+</aside>
+
 <div class="stage">
   <!-- TOP EDGE: COMPLETED DOTS + VERTICAL SLIDING TASK LIST -->
   <section class="top-zone">
@@ -29,7 +39,7 @@
     <div class="task-stack" id="tasklist" aria-live="polite"></div>
   </section>
 
-  <!-- CENTER: HYBRID LIQUID-GLASS ORB + JARVIS CIRCULAR LOADING RING -->
+  <!-- CENTER: LIVE AI THOUGHT + HYBRID ORB -->
   <section class="mind-zone">
     <div class="core-wrap" id="corewrap">
       <div class="core-aura" aria-hidden="true"></div>
@@ -40,6 +50,10 @@
         <div class="mood-ico" id="moodico" aria-hidden="true">◎</div>
         <div class="mood" id="moodlabel">IDLE</div>
       </div>
+    </div>
+    <div class="live-thought" id="livethought" aria-live="polite">
+      <span class="lt-dot"></span>
+      <span class="lt-text" id="livehead">Listening</span>
     </div>
   </section>
 

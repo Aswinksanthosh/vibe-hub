@@ -5,6 +5,7 @@ The phone page (over Tailscale) that pulls GitHub changes onto the laptops, cont
 Rules: `AGENTS.md`. Feature details: `docs/HUB-NOTES.md`. Playbook entry: `playbook/START.md`.
 
 ## Recent changes
+- `/mind` Live AI Thought in center + side `☰ To-Do` drawer (2026-12-28, Antigravity): added a central `#livethought` card showing the AI's live thought/headline (`data.headline`) in real time and moved personal `todo-me.md` tasks into a clean slide-out `☰ To-Do` side drawer (`#tododrawer`) in `mind.html`, `mind.css`, and `mind.js`.
 - Set `Tasks Only` as default theme on `/mind` (2026-12-28, Antigravity): updated default `data-theme="tasks"` and dropdown order in `mind.html` and `mind.js`.
 - Compacted Vibe Hub header on Tasks tab + fixed orb centering in iframe (2026-12-28, Antigravity): hid `#subnav` (`Live Tasks` button), compacted `.top-bar` and `#eall` (icon-only pill) when on the `Tasks` tab (`app.css`), tightened `Tasks Only` top padding (`mind.css`), and added a `ResizeObserver` on `#corewrap` (`mind.js`) so the canvas orb stays dead-center when the hidden iframe tab becomes visible.
 - Replaced Reference bottom tab with live Tasks tab (2026-12-28, Antigravity): replaced the `Reference` bottom tab in `index.html`/`tabs.js`/`app.js`/`app.css` with a `Tasks` tab embedding `/mind?k=KEY` (allowed `frame-ancestors 'self'` on `/mind` in `server.mjs` only; `/` keeps `frame-ancestors 'none'`). All Reference backend routes (`/api/reference*`, `/api/trylist*`) and vault data remain completely untouched. Updated `test/page.test.mjs`.
