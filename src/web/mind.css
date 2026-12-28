@@ -101,9 +101,11 @@ body[data-phase="melting"] .blob{animation-duration:1.4s}
 body[data-phase="melting"] .b2,body[data-phase="melting"] .b4{fill:#f472b6}
 body[data-phase="testing"] .b1,body[data-phase="testing"] .b5{fill:#fbbf24}
 
-.core-center{position:relative;z-index:3;text-align:center;pointer-events:none;text-shadow:0 2px 18px rgba(0,0,0,.9);padding:0 16px}
-.mood{font-size:clamp(1.1rem,3.8vw,1.5rem);font-weight:900;letter-spacing:.12em;color:#fff;line-height:1.1;text-transform:uppercase}
-.pct{font-size:.78rem;font-weight:800;letter-spacing:.06em;color:var(--c1);margin-top:5px;opacity:.85}
+.core-center{position:relative;z-index:3;text-align:center;pointer-events:none;padding:18px 24px;border-radius:50%;
+  background:radial-gradient(circle,rgba(2,8,22,.72) 0%,rgba(2,8,22,.32) 56%,transparent 78%);
+  text-shadow:0 2px 14px rgba(0,0,0,.95)}
+.mood{font-size:clamp(1.15rem,4vw,1.55rem);font-weight:900;letter-spacing:.14em;color:#ffffff;line-height:1.1;text-transform:uppercase}
+.pct{font-size:.82rem;font-weight:800;letter-spacing:.08em;color:#a5f3fc;margin-top:5px;opacity:.92}
 
 /* WHISPER ICON DOCK */
 .dock{display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 14px;margin:0 auto;border-radius:999px;
@@ -160,11 +162,11 @@ body[data-phase="testing"] .b1,body[data-phase="testing"] .b5{fill:#fbbf24}
 @keyframes liquidSwap{0%{box-shadow:0 0 0 transparent}45%{box-shadow:0 0 28px var(--glow)}100%{box-shadow:0 0 0 transparent}}
 @keyframes spinArc{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 @keyframes sonar{0%{transform:scale(.75);opacity:.72}100%{transform:scale(1.62);opacity:0}}
-@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.13,.91)}}
-@keyframes orbit1{0%,100%{transform:translate(0,0) scale(1)}35%{transform:translate(38px,26px) scale(.84)}70%{transform:translate(-28px,46px) scale(1.14)}}
-@keyframes orbit2{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-52px,-24px) scale(.76)}}
-@keyframes orbit3{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(46px,-38px) scale(1.16)}}
-@keyframes drip{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(36px) scale(.7,1.28)}}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.09,.94)}}
+@keyframes orbit1{0%,100%{transform:translate(0,0) scale(1)}35%{transform:translate(24px,16px) scale(.88)}70%{transform:translate(-18px,24px) scale(1.08)}}
+@keyframes orbit2{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-30px,-16px) scale(.82)}}
+@keyframes orbit3{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(26px,-22px) scale(1.1)}}
+@keyframes drip{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(12px) scale(.9,1.12)}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes popIn{from{opacity:0;transform:scale(.78)}to{opacity:1;transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.blob,.ripple,.think-arc{animation:none!important}}

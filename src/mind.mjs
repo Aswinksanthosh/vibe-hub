@@ -11,7 +11,7 @@ const STATUSES = new Set(['pending', 'active', 'done'])
 function shortTodoTitle(line) {
   const bold = line.match(/\*\*(.+?)\*\*/)
   const raw = bold ? bold[1] : line.replace(/^\s*(?:\d+\.|-\s*\[[ xX]\])\s*/, '').split(/\s+[—–-]\s+/)[0]
-  return raw.replace(/[`*_]/g, '').trim().slice(0, 40)
+  return raw.replace(/[`*_]/g, '').trim().slice(0, 64)
 }
 
 export function parseTodoMe(text) {
