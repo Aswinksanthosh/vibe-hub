@@ -25,38 +25,31 @@ body[data-theme="crimson"]{background:radial-gradient(120% 85% at 50% 60%,#2c0a1
 body[data-theme="jarvis"]{background:radial-gradient(120% 85% at 50% 60%,#041c2c 0%,#020b14 52%,#010409 100%)}
 body[data-theme="liquid"]{background:radial-gradient(120% 85% at 50% 60%,#131033 0%,#060618 52%,#02030b 100%)}
 body[data-theme="tasks"]{background:radial-gradient(120% 85% at 50% 25%,#0a1e3a 0%,#040a18 55%,#02050d 100%)}
-body[data-theme="tasks"] .stage{grid-template-rows:1fr auto;padding:max(46px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
-body[data-theme="tasks"] .top-zone{display:none}
+body[data-theme="tasks"] .stage{grid-template-rows:auto 1fr auto;padding:max(42px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom))}
+body[data-theme="tasks"] .top-zone{display:flex;align-items:center}
 body[data-theme="tasks"] .core-wrap{display:none}
 body[data-theme="tasks"] .mind-zone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:100%}
-body[data-theme="tasks"] .live-thought{max-width:460px;width:100%;padding:18px 20px;border-radius:20px;font-size:1.05rem}
+body[data-theme="tasks"] .live-thought{max-width:440px;width:100%;padding:16px 18px;border-radius:18px;font-size:1rem}
 
-/* TOP-LEFT TO-DO DRAWER BUTTON + SLIDE-OUT DRAWER */
-.todo-corner{position:fixed;top:max(12px,env(safe-area-inset-top));left:14px;z-index:12;cursor:pointer;
-  padding:6px 12px;border-radius:999px;font:700 11px/1 system-ui,-apple-system,sans-serif;
-  letter-spacing:.08em;text-transform:uppercase;color:rgba(235,246,255,.9);
-  background:rgba(8,18,36,.72);border:1px solid rgba(155,215,255,.18);backdrop-filter:blur(14px);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 6px 18px rgba(0,0,0,.35);transition:border-color .2s,box-shadow .2s}
-.todo-corner:hover{border-color:var(--c1);box-shadow:0 0 14px var(--glow)}
-.todo-drawer{position:fixed;top:0;left:0;bottom:0;width:min(84vw,320px);z-index:25;
-  background:rgba(5,13,26,.94);border-right:1px solid rgba(155,215,255,.18);backdrop-filter:blur(22px);
-  padding:max(16px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom));
-  display:flex;flex-direction:column;gap:12px;box-shadow:14px 0 40px rgba(0,0,0,.55);animation:fadeIn .2s ease}
-.todo-drawer[hidden]{display:none}
-.todo-head{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:.82rem;letter-spacing:.12em;text-transform:uppercase;color:var(--c1);padding:2px 4px}
-.todo-drawer-list{display:flex;flex-direction:column;gap:0;overflow-y:auto;flex:1;padding:18px 2px 16px}
-.file-card{position:relative;display:flex;align-items:center;gap:10px;padding:16px 14px 14px;border-radius:0 12px 12px 12px;
-  background:linear-gradient(155deg,rgba(14,32,58,.96),rgba(7,16,32,.96));
+/* COMPACT OVERLAPPING STACKED-FILE TO-DO CARDS DIRECTLY ON SCREEN */
+.task-stack{display:flex;flex-direction:column;flex-wrap:nowrap;gap:0;align-items:center;width:100%;max-height:28dvh;position:relative;
+  overflow-x:hidden;overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:16px 4px 10px}
+.task-stack::-webkit-scrollbar{display:none}
+.file-card{position:relative;flex:0 0 auto;width:100%;max-width:340px;display:flex;align-items:center;gap:9px;padding:10px 12px 9px;
+  border-radius:0 10px 10px 10px;
+  background:linear-gradient(155deg,rgba(14,32,58,.95),rgba(7,16,32,.95));
   border:1px solid rgba(148,215,255,.22);border-top-color:rgba(186,230,253,.35);
-  box-shadow:0 -6px 18px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.1);
+  box-shadow:0 -5px 14px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.1);
   transition:transform .25s cubic-bezier(.22,1,.36,1),border-color .25s,box-shadow .25s;cursor:pointer}
-.file-card + .file-card{margin-top:-14px}
-.file-card::before{content:attr(data-tab);position:absolute;top:-15px;left:-1px;height:16px;padding:0 10px;
-  display:grid;place-items:center;font-size:9px;font-weight:800;letter-spacing:.1em;color:var(--c1);
-  background:rgba(14,32,58,.98);border:1px solid rgba(148,215,255,.26);border-bottom:0;border-radius:7px 7px 0 0}
-.file-card:hover,.file-card.is-active{transform:translateY(-8px);border-color:var(--c1);
-  box-shadow:0 -10px 24px rgba(0,0,0,.65),0 0 18px color-mix(in srgb,var(--c1) 30%,transparent)}
+.file-card + .file-card{margin-top:-12px}
+.file-card::before{content:attr(data-tab);position:absolute;top:-13px;left:-1px;height:13px;padding:0 8px;
+  display:grid;place-items:center;font-size:8px;font-weight:800;letter-spacing:.1em;color:var(--c1);
+  background:rgba(14,32,58,.98);border:1px solid rgba(148,215,255,.26);border-bottom:0;border-radius:6px 6px 0 0}
+.file-card:hover,.file-card.is-active{transform:translateY(-6px);border-color:var(--c1);
+  box-shadow:0 -8px 20px rgba(0,0,0,.65),0 0 16px color-mix(in srgb,var(--c1) 30%,transparent)}
 .file-card.is-active::before{border-color:var(--c1);color:#fff;background:color-mix(in srgb,var(--c1) 35%,#0a1e38)}
+.file-card .t-title{font-size:.82rem}
+.file-card .t-orb{width:11px;height:11px}
 
 /* LIVE AI THOUGHT CARD (CENTER) */
 .live-thought{display:flex;align-items:center;gap:12px;padding:12px 18px;border-radius:999px;max-width:440px;

@@ -17,20 +17,36 @@
   }
 
   const THEMES = new Set(['tasks', 'hybrid', 'jarvis', 'liquid', 'crimson'])
-  let theme = 'tasks'
-  try {
-    const saved = localStorage.getItem('mind_theme')
-    if (saved && THEMES.has(saved)) theme = saved
-  } catch {}
+  const landMQ = window.matchMedia('(orientation: landscape)')
+  const isLand = () => landMQ.matches
 
-  function applyTheme(next) {
-    theme = THEMES.has(next) ? next : 'tasks'
-    document.body.dataset.theme = theme
-    if ($('themeselect')) $('themeselect').value = theme
-    try { localStorage.setItem('mind_theme', theme) } catch {}
+  function loadThemeFor(land) {
+    const keyName = land ? 'mind_theme_land' : 'mind_theme'
+    const fallback = land ? 'hybrid' : 'tasks'
+    try {
+      const saved = localStorage.getItem(keyName)
+      if (saved && THEMES.has(saved)) return saved
+    } catch {}
+    return fallback
   }
-  applyTheme(theme)
-  $('themeselect')?.addEventListener('change', (e) => applyTheme(e.target.value))
+
+  let theme = loadThemeFor(isLand())
+
+  function applyTheme(next, save = true) {
+    const land = isLand()
+    theme = THEMES.has(next) ? next : (land ? 'hybrid' : 'tasks')
+    document.body.dataset.theme = theme
+    if ($('themeselect')) {
+      $('themeselect').value = theme
+      $('themeselect').title = land ? 'Landscape theme' : 'Portrait theme'
+    }
+    if (save) {
+      try { localStorage.setItem(land ? 'mind_theme_land' : 'mind_theme', theme) } catch {}
+    }
+  }
+  applyTheme(theme, false)
+  $('themeselect')?.addEventListener('change', (e) => applyTheme(e.target.value, true))
+  landMQ.addEventListener?.('change', () => applyTheme(loadThemeFor(isLand()), false))
 
   function themedPalette(ph) {
     const base = PALETTES[ph] || PALETTES.idle
@@ -381,8 +397,8 @@
 
     list.textContent = ''
     let focusNode = null
-    open.forEach((t) => {
-      const cls = ['t-row', `is-${t.status}`]
+    open.forEach((t, i) => {
+      const cls = ['file-card', `is-${t.status}`]
       if (t.status === 'active' && isRunning) cls.push('is-running')
       if (t.sub) cls.push('is-sub')
 
@@ -395,6 +411,8 @@
 
       const row = el('div', cls.join(' '))
       row.dataset.id = t.id
+      row.dataset.tab = `FILE 0${i + 1}`
+      row.style.zIndex = String(i + 1)
       if (ev && ev.at > lastEventAt && ev.id === t.id) focusNode = row
       else if (!focusNode && t.status === 'active') focusNode = row
 
@@ -471,7 +489,6 @@
         : `${phaseText} · ${data.headline && data.headline !== 'Listening' ? data.headline : 'Working...'}`
     }
     renderTasks(data.tasks, ev)
-    renderTodoDrawer(data.tasks)
 
     if (fresh) {
       lastEventAt = ev.at
@@ -516,40 +533,6 @@
   connectSSE()
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && (!es || es.readyState === EventSource.CLOSED)) connectSSE()
-  })
-
-  function renderTodoDrawer(tasks) {
-    const box = $('tododrawerlist')
-    const open = (tasks || []).filter((t) => t.status !== 'done')
-    if ($('todobtn')) $('todobtn').textContent = open.length ? `☰ To-Do · ${open.length}` : '☰ To-Do'
-    if (!box) return
-    box.textContent = ''
-    if (!open.length) {
-      box.appendChild(el('div', 't-title', 'All caught up'))
-      return
-    }
-    open.forEach((t, i) => {
-      const row = el('div', `file-card is-${t.status}`)
-      row.dataset.tab = `FILE 0${i + 1}`
-      row.style.zIndex = String(i + 1)
-      const orb = el('button', 't-orb')
-      orb.type = 'button'
-      orb.title = 'Complete'
-      orb.addEventListener('click', (e) => {
-        e.stopPropagation()
-        post('/api/mind/task', { op: 'complete', id: t.id }).catch(() => {})
-      })
-      row.appendChild(orb)
-      row.appendChild(el('span', 't-title', t.title))
-      box.appendChild(row)
-    })
-  }
-
-  $('todobtn')?.addEventListener('click', () => {
-    if ($('tododrawer')) $('tododrawer').hidden = !$('tododrawer').hidden
-  })
-  $('todoclose')?.addEventListener('click', () => {
-    if ($('tododrawer')) $('tododrawer').hidden = true
   })
 
   // ---- Dock Controls ----
