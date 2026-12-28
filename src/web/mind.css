@@ -66,10 +66,19 @@ body[data-theme="tasks"] .t-row.is-active{padding:15px 20px}
   backdrop-filter:blur(16px);
   transition:transform .5s cubic-bezier(.22,1,.36,1),opacity .35s,border-color .35s,background .35s,box-shadow .35s;
   will-change:transform,opacity}
-.t-row.is-active{border-color:color-mix(in srgb,var(--c1) 75%,white 15%);
+.t-row.is-active{position:relative;overflow:hidden;border-color:color-mix(in srgb,var(--c1) 75%,white 15%);
   background:linear-gradient(120deg,rgba(12,38,66,.88),rgba(20,18,52,.84));
   box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 0 26px color-mix(in srgb,var(--c1) 34%,transparent),0 10px 24px rgba(0,0,0,.35);
   padding:12px 17px}
+.t-row.is-active.is-running{border-color:var(--c1);
+  background:linear-gradient(120deg,color-mix(in srgb,var(--c1) 24%,#091c34),color-mix(in srgb,var(--c2) 16%,#101632));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 0 34px color-mix(in srgb,var(--c1) 58%,transparent),0 10px 28px rgba(0,0,0,.4)}
+.t-row.is-active.is-running::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(105deg,transparent 25%,color-mix(in srgb,var(--c1) 28%,white 12%) 50%,transparent 75%);
+  transform:translateX(-100%);animation:runSweep 2.8s ease-in-out infinite}
+.t-badge{flex:0 0 auto;padding:3px 9px;border-radius:999px;font-size:.66rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+  color:#fff;background:color-mix(in srgb,var(--c1) 28%,rgba(4,12,24,.8));border:1px solid color-mix(in srgb,var(--c1) 75%,white 15%);
+  box-shadow:0 0 12px color-mix(in srgb,var(--c1) 45%,transparent);white-space:nowrap}
 .t-row.is-sub{width:calc(100% - 24px);max-width:416px;margin-left:24px;border-left:2px solid var(--c1);
   border-radius:10px 16px 16px 10px;padding:8px 13px;font-size:.86rem;opacity:.88}
 
@@ -173,4 +182,5 @@ body[data-phase="thinking"] .r2,body[data-phase="melting"] .r2{animation:sonar 4
 @keyframes sonar{0%{transform:scale(.78);opacity:.62}100%{transform:scale(1.58);opacity:0}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes popIn{from{opacity:0;transform:scale(.78)}to{opacity:1;transform:scale(1)}}
-@media (prefers-reduced-motion:reduce){.ripple,.core-aura{animation:none!important}}
+@keyframes runSweep{0%{transform:translateX(-100%)}65%,100%{transform:translateX(120%)}}
+@media (prefers-reduced-motion:reduce){.ripple,.core-aura,.t-row.is-active.is-running::after{animation:none!important}}

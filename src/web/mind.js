@@ -372,10 +372,15 @@
       doneStrip.appendChild(dot)
     }
 
+    const ph = current?.phase || 'idle'
+    const isRunning = ph !== 'idle' && ph !== 'complete'
+    const runLabels = { thinking: '✦ Thinking', coding: '</> Coding', testing: '⚡ Testing', melting: '◈ Working', error: '! Error' }
+
     list.textContent = ''
     let focusNode = null
     open.forEach((t) => {
       const cls = ['t-row', `is-${t.status}`]
+      if (t.status === 'active' && isRunning) cls.push('is-running')
       if (t.sub) cls.push('is-sub')
 
       if (ev && ev.at > lastEventAt) {
@@ -412,6 +417,9 @@
       mini.appendChild(delBtn)
       row.appendChild(orb)
       row.appendChild(title)
+      if (t.status === 'active' && isRunning && runLabels[ph]) {
+        row.appendChild(el('span', 't-badge', runLabels[ph]))
+      }
       row.appendChild(mini)
       list.appendChild(row)
     })
