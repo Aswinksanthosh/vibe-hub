@@ -10,7 +10,7 @@
 //   node bin/mind-ping.mjs delete <id>
 //   node bin/mind-ping.mjs celebrate [title]
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { createAuth } from '../src/auth.mjs'
 import { loadConfig } from '../src/config.mjs'
 import { dataPaths } from '../src/paths.mjs'
@@ -19,7 +19,46 @@ const PING_LABEL = 'AI Mind (local)'
 
 const rawArgs = process.argv.slice(2)
 const isHook = rawArgs.includes('--hook')
-const [cmd, a1 = '', a2 = ''] = rawArgs.filter((a) => a !== '--hook')
+let [cmd, a1 = '', a2 = ''] = rawArgs.filter((a) => a !== '--hook')
+
+if (isHook) {
+  try {
+    const raw = readFileSync(0, 'utf8').trim()
+    if (raw) {
+      const ev = JSON.parse(raw)
+      const tool = ev.tool_name || ev.toolName || ''
+      const inp = ev.tool_input || ev.toolInput || ev.input || {}
+      if (tool) {
+        const p = inp.Path || inp.path || inp.TargetFile || inp.AbsolutePath || ''
+        const file = p ? basename(String(p)) : ''
+        if (/edit|write|replace/i.test(tool)) {
+          a1 = 'coding'
+          a2 = file ? `Editing ${file}` : `Editing code (${tool})`
+        } else if (/run_command|bash|shell/i.test(tool)) {
+          a1 = 'testing'
+          const sum = inp.toolSummary || (inp.CommandLine ? String(inp.CommandLine).slice(0, 48) : '')
+          a2 = sum ? `Running: ${sum}` : 'Running command'
+        } else if (/read_file|view_file/i.test(tool)) {
+          a1 = 'thinking'
+          a2 = file ? `Reading ${file}` : 'Reading files'
+        } else if (/search_web/i.test(tool)) {
+          a1 = 'thinking'
+          a2 = inp.query ? `Searching: ${String(inp.query).slice(0, 44)}` : 'Searching web'
+        } else {
+          a1 = 'thinking'
+          a2 = `Using ${tool}`
+        }
+      } else if (a1 === 'thinking') {
+        const msg = ev.prompt || ev.user_message || ev.message || ''
+        if (msg) a2 = `Thinking: ${String(msg).replace(/\s+/g, ' ').trim().slice(0, 52)}`
+      } else if (a1 === 'idle') {
+        a2 = 'Finished — ready'
+      }
+    }
+  } catch {
+    // ignore malformed stdin
+  }
+}
 if (!cmd) {
   if (isHook) { console.log('{}'); process.exit(0) }
   console.error('Usage: node bin/mind-ping.mjs <phase|add|sub|reorder|complete|delete|celebrate|sync> [args...]')
