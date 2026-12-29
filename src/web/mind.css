@@ -331,7 +331,10 @@ body[data-theme="tasks"] .mind-zone { display: none !important; }
   background: linear-gradient(to top, rgba(56,189,248,.15), #38bdf8 55%, #34d399); z-index: 0; }
 .mc-car { position: relative; z-index: 1; padding: 14px 16px 14px 40px; border-radius: 16px;
   background: rgba(15,23,42,.9); border: 1.5px solid rgba(255,255,255,.15); color: #e2e8f0;
-  font-size: 1.18rem; font-weight: 800; animation: mcTrainUp .38s cubic-bezier(.22,1,.36,1) both; }
+  font-size: 1.18rem; font-weight: 800; animation: mcTrainUp .78s cubic-bezier(.16,1,.3,1) both; transition: transform .55s cubic-bezier(.16,1,.3,1), opacity .55s ease, border-color .4s; }
+.mc-car:nth-child(2) { animation-delay: .12s; }
+.mc-car:nth-child(3) { animation-delay: .24s; }
+.mc-car:nth-child(4) { animation-delay: .36s; }
 .mc-car::before { content: ''; position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
   width: 14px; height: 14px; border-radius: 50%; background: #475569; border: 2px solid #0f172a; }
 .mc-car.is-active { border-color: #38bdf8; color: #fff; background: rgba(14,165,233,.18);
