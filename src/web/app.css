@@ -430,3 +430,11 @@ body:has(.view-mind:not([hidden])) #subnav{display:none !important}
   box-shadow: 0 0 18px rgba(56,189,248,.45), inset 0 0 12px rgba(56,189,248,.12) !important;
   transition: box-shadow .3s, border-color .3s;
 }
+
+/* Live Mind sub-section inside Tasks */
+.livemind-box { margin-bottom: 12px !important; padding: 12px 14px !important; border-radius: 16px !important;
+  background: rgba(15,23,42,.72) !important; border: 1px solid rgba(56,189,248,.28) !important; }
+.lm-hdr { display: flex; justify-content: space-between; align-items: center; font-size: .78rem; font-weight: 800;
+  letter-spacing: .08em; text-transform: uppercase; color: #38bdf8; margin-bottom: 6px; }
+.lm-ph { padding: 2px 8px; border-radius: 999px; background: rgba(56,189,248,.16); font-size: .7rem; }
+.lm-txt { font-size: .95rem; font-weight: 600; color: #f8fafc; }

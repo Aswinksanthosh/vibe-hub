@@ -178,6 +178,23 @@ else setStatus('Open the pairing link from your laptop (run Pair-Phone.cmd and s
     if (em) em.textContent = EMOJIS[ph] || '✨'
     if (tx) tx.textContent = (s.thought || s.detail || (ph === 'idle' ? 'Ready' : ph)).slice(0, 60)
 
+    // Render Live Mind per-chat sub-section inside Tasks (separate from personal To-Do list)
+    const lm = $('livemindbox')
+    if (lm) {
+      const thought = (s.thought || s.detail || '').trim()
+      if (thought && ph !== 'idle') {
+        lm.hidden = false
+        lm.className = 'refbox livemind-box task-live-glow'
+        lm.innerHTML = `<div class="lm-hdr"><span>${EMOJIS[ph] || '✨'} Live Mind (This Chat)</span><span class="lm-ph">${ph}</span></div><div class="lm-txt"></div>`
+        lm.querySelector('.lm-txt').textContent = thought
+      } else if (thought) {
+        lm.hidden = false
+        lm.className = 'refbox livemind-box'
+        lm.innerHTML = `<div class="lm-hdr"><span>✅ Live Mind (Last Chat)</span><span class="lm-ph">done</span></div><div class="lm-txt"></div>`
+        lm.querySelector('.lm-txt').textContent = thought
+      }
+    }
+
     // Highlight & auto-open active task inside Reference -> Tasks
     const active = (s.tasks || []).find((t) => t.status === 'active')
     const box = $('reftasks')
