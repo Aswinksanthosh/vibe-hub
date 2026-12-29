@@ -651,8 +651,12 @@
   const mw = document.getElementById('mindwhatsnext')
   if (!mc || !mw) return
   const key = new URLSearchParams(location.search).get('k') || ''
+  let lastCanvasSig = ''
   const renderCanvas = (s) => {
     const c = s && s.canvas
+    const sig = c && c.title ? JSON.stringify(c) : `idle:${s?.phase || ''}:${s?.headline || ''}`
+    if (sig === lastCanvasSig) return
+    lastCanvasSig = sig
     if (!c || !c.title) {
       mw.hidden = true
       const head = String(s?.headline || s?.detail || 'Ready — waiting for next chat').trim()
@@ -734,8 +738,16 @@
       mw.hidden = true
     }
   }
-  try {
-    const es = new EventSource(key ? `/api/mind/stream?k=${encodeURIComponent(key)}` : '/api/mind/stream')
-    es.onmessage = (ev) => { try { renderCanvas(JSON.parse(ev.data)) } catch {} }
-  } catch {}
+  let cEs = null
+  const connectCanvas = () => {
+    try {
+      if (cEs) cEs.close()
+      cEs = new EventSource(key ? `/api/mind/stream?k=${encodeURIComponent(key)}` : '/api/mind/stream')
+      cEs.onmessage = (ev) => { try { renderCanvas(JSON.parse(ev.data)) } catch {} }
+    } catch {}
+  }
+  connectCanvas()
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && (!cEs || cEs.readyState === EventSource.CLOSED)) connectCanvas()
+  })
 })()
