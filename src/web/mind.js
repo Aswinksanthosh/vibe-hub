@@ -654,8 +654,19 @@
   const renderCanvas = (s) => {
     const c = s && s.canvas
     if (!c || !c.title) {
-      mc.hidden = true
       mw.hidden = true
+      const head = String(s?.headline || s?.detail || 'Ready — waiting for next chat').trim()
+      const ph = s?.phase || 'idle'
+      mc.hidden = false
+      mc.className = 'mind-canvas' + (ph !== 'idle' && ph !== 'complete' ? ' active' : '')
+      mc.innerHTML = ''
+      const hdr = document.createElement('div')
+      hdr.style.cssText = 'text-align:center;font-size:.9rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#38bdf8;margin-bottom:14px;'
+      hdr.textContent = `✨ Live Mind · ${ph}`
+      const big = document.createElement('div')
+      big.style.cssText = 'text-align:center;font-size:clamp(1.75rem,7vw,2.5rem);font-weight:800;line-height:1.25;color:#fff;padding:18px 6px;'
+      big.textContent = head
+      mc.append(hdr, big)
       return
     }
     mc.hidden = false

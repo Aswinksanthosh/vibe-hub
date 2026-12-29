@@ -146,6 +146,7 @@ export function createMind({ file = '', todoFile = '' } = {}) {
           headline: String(saved.headline || state.headline).slice(0, 140),
           detail: String(saved.detail || state.detail).slice(0, 240),
           tasks: sortMindTasks(saved.tasks.map(cleanTask).filter(Boolean)),
+          canvas: saved.canvas || null,
           stats: { ...state.stats, ...(saved.stats || {}) },
           demo: false,
           celebrate: null,
