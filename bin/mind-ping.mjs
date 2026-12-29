@@ -55,8 +55,11 @@ if (isHook) {
         a2 = 'Finished — ready'
       } else {
         a1 = 'thinking'
-        const msg = ev.lastUserInput || ev.prompt || ev.user_message || ev.message || ''
-        a2 = msg ? `Thinking: ${String(msg).replace(/\s+/g, ' ').trim().slice(0, 52)}` : 'Thinking...'
+        let msg = String(ev.lastUserInput || ev.prompt || ev.user_message || ev.message || '')
+        const voiceMatches = [...msg.matchAll(/user:\s*"([^"]+)"/g)]
+        if (voiceMatches.length) msg = voiceMatches[voiceMatches.length - 1][1]
+        msg = msg.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+        a2 = msg ? `Thinking: ${msg.slice(0, 52)}` : 'Thinking...'
       }
     }
   } catch {
