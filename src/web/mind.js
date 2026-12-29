@@ -644,3 +644,76 @@
   if (lh) new MutationObserver(syncSlime).observe(lh, { childList: true, characterData: true, subtree: true })
   syncSlime()
 })()
+
+// Standalone /mind: render side-by-side Live Mind canvas + What's Next suggestions from SSE
+;(() => {
+  const mc = document.getElementById('mindcanvas')
+  const mw = document.getElementById('mindwhatsnext')
+  if (!mc || !mw) return
+  const key = new URLSearchParams(location.search).get('k') || ''
+  const renderCanvas = (s) => {
+    const c = s && s.canvas
+    if (!c || !c.title) {
+      mc.hidden = true
+      mw.hidden = true
+      return
+    }
+    mc.hidden = false
+    mc.className = 'mind-canvas' + (c.status === 'active' ? ' active' : '')
+    mc.innerHTML = ''
+    const top = document.createElement('div')
+    top.className = 'mc-top'
+    top.textContent = c.title
+    mc.appendChild(top)
+    if (Array.isArray(c.columns) && c.columns.length) {
+      const arr = document.createElement('div')
+      arr.className = 'mc-arrow'
+      arr.textContent = '↓'
+      mc.appendChild(arr)
+      const cols = document.createElement('div')
+      cols.className = 'mc-cols'
+      for (const col of c.columns) {
+        const box = document.createElement('div')
+        box.className = 'mc-col'
+        const h = document.createElement('h4')
+        h.textContent = col.heading || ''
+        box.appendChild(h)
+        const ul = document.createElement('ul')
+        for (const it of (col.items || [])) {
+          const li = document.createElement('li')
+          li.textContent = it
+          ul.appendChild(li)
+        }
+        box.appendChild(ul)
+        cols.appendChild(box)
+      }
+      mc.appendChild(cols)
+    }
+    if (c.status === 'done') {
+      const d = document.createElement('div')
+      d.className = 'mc-done'
+      d.textContent = '✓ Done'
+      mc.appendChild(d)
+    }
+    const items = Array.isArray(c.next) ? c.next : []
+    if (items.length) {
+      mw.hidden = false
+      mw.innerHTML = '<div class="mw-hdr">👉 What\'s Next</div>'
+      const list = document.createElement('div')
+      list.className = 'mw-list'
+      for (const it of items) {
+        const row = document.createElement('div')
+        row.className = 'mw-item'
+        row.textContent = it
+        list.appendChild(row)
+      }
+      mw.appendChild(list)
+    } else {
+      mw.hidden = true
+    }
+  }
+  try {
+    const es = new EventSource(key ? `/api/mind/stream?k=${encodeURIComponent(key)}` : '/api/mind/stream')
+    es.onmessage = (ev) => { try { renderCanvas(JSON.parse(ev.data)) } catch {} }
+  } catch {}
+})()
