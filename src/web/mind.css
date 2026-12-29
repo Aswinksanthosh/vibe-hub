@@ -343,3 +343,6 @@ body[data-theme="tasks"] .mind-zone { display: none !important; }
 .mc-car.is-done { border-color: rgba(52,211,153,.5); color: #a7f3d0; background: rgba(16,185,129,.12); }
 .mc-car.is-done::before { background: #34d399; }
 .mc-car.is-pending { opacity: .72; }
+.mc-car.is-stay { animation: none !important; }
+.mc-car.is-leaving { animation: mcTrainOut .46s cubic-bezier(.4,0,.2,1) forwards !important; pointer-events: none; }
+@keyframes mcTrainOut { 0% { opacity: 1; transform: translateY(0) scale(1); max-height: 80px; } 100% { opacity: 0; transform: translateY(-28px) scale(.92); max-height: 0; margin: 0; padding-top: 0; padding-bottom: 0; border-width: 0; } }

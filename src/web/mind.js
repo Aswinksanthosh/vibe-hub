@@ -675,51 +675,88 @@
     }
     mc.hidden = false
     mc.className = 'mind-canvas' + (c.status === 'active' ? ' active' : '')
-    mc.innerHTML = ''
-    const top = document.createElement('div')
-    top.className = 'mc-top'
-    top.textContent = c.title
-    mc.appendChild(top)
     if (Array.isArray(c.train) && c.train.length) {
-      const track = document.createElement('div')
-      track.className = 'mc-train'
-      for (const car of c.train) {
-        const el = document.createElement('div')
-        el.className = `mc-car is-${car.status}`
-        const ico = car.status === 'done' ? '✅' : car.status === 'active' ? '⚡' : '⬜'
-        el.textContent = `${ico} ${car.text}`
-        track.appendChild(el)
+      let top = mc.querySelector(':scope > .mc-top')
+      let track = mc.querySelector(':scope > .mc-train')
+      if (!top || !track) {
+        mc.innerHTML = ''
+        top = document.createElement('div')
+        top.className = 'mc-top'
+        track = document.createElement('div')
+        track.className = 'mc-train'
+        mc.append(top, track)
       }
-      mc.appendChild(track)
-    } else if (Array.isArray(c.columns) && c.columns.length) {
-      const arr = document.createElement('div')
-      arr.className = 'mc-arrow'
-      arr.textContent = '↓'
-      mc.appendChild(arr)
-      const cols = document.createElement('div')
-      cols.className = 'mc-cols'
-      for (const col of c.columns) {
-        const box = document.createElement('div')
-        box.className = 'mc-col'
-        const h = document.createElement('h4')
-        h.textContent = col.heading || ''
-        box.appendChild(h)
-        const ul = document.createElement('ul')
-        for (const it of (col.items || [])) {
-          const li = document.createElement('li')
-          li.textContent = it
-          ul.appendChild(li)
+      top.textContent = c.title
+      const existing = new Map()
+      for (const el of track.querySelectorAll('.mc-car:not(.is-leaving)')) existing.set(el.dataset.key, el)
+      const nextKeys = new Set(c.train.map((t) => t.text))
+      for (const [k, el] of existing) {
+        if (!nextKeys.has(k)) {
+          el.classList.add('is-leaving')
+          setTimeout(() => el.remove(), 480)
         }
-        box.appendChild(ul)
-        cols.appendChild(box)
       }
-      mc.appendChild(cols)
-    }
-    if (c.status === 'done') {
-      const d = document.createElement('div')
-      d.className = 'mc-done'
-      d.textContent = '✓ Done'
-      mc.appendChild(d)
+      for (const car of c.train) {
+        const ico = car.status === 'done' ? '✅' : car.status === 'active' ? '⚡' : '⬜'
+        let el = existing.get(car.text)
+        if (el) {
+          el.className = `mc-car is-${car.status} is-stay`
+          el.textContent = `${ico} ${car.text}`
+        } else {
+          el = document.createElement('div')
+          el.dataset.key = car.text
+          el.className = `mc-car is-${car.status}`
+          el.textContent = `${ico} ${car.text}`
+          track.appendChild(el)
+        }
+      }
+      let doneEl = mc.querySelector(':scope > .mc-done')
+      if (c.status === 'done') {
+        if (!doneEl) {
+          doneEl = document.createElement('div')
+          doneEl.className = 'mc-done'
+          doneEl.textContent = '✓ Done'
+          mc.appendChild(doneEl)
+        }
+      } else if (doneEl) {
+        doneEl.remove()
+      }
+    } else {
+      mc.innerHTML = ''
+      const top = document.createElement('div')
+      top.className = 'mc-top'
+      top.textContent = c.title
+      mc.appendChild(top)
+      if (Array.isArray(c.columns) && c.columns.length) {
+        const arr = document.createElement('div')
+        arr.className = 'mc-arrow'
+        arr.textContent = '↓'
+        mc.appendChild(arr)
+        const cols = document.createElement('div')
+        cols.className = 'mc-cols'
+        for (const col of c.columns) {
+          const box = document.createElement('div')
+          box.className = 'mc-col'
+          const h = document.createElement('h4')
+          h.textContent = col.heading || ''
+          box.appendChild(h)
+          const ul = document.createElement('ul')
+          for (const it of (col.items || [])) {
+            const li = document.createElement('li')
+            li.textContent = it
+            ul.appendChild(li)
+          }
+          box.appendChild(ul)
+          cols.appendChild(box)
+        }
+        mc.appendChild(cols)
+      }
+      if (c.status === 'done') {
+        const d = document.createElement('div')
+        d.className = 'mc-done'
+        d.textContent = '✓ Done'
+        mc.appendChild(d)
+      }
     }
     const items = Array.isArray(c.next) ? c.next : []
     if (items.length) {
