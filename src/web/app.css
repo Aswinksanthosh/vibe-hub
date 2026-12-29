@@ -462,3 +462,11 @@ body:has(.view-mind:not([hidden])) #subnav{display:none !important}
   background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.14); color: #e2e8f0; cursor: pointer;
   transition: background .2s, border-color .2s; }
 .vnav-btn.active { background: rgba(255,79,163,.18); border-color: #ff4fa3; color: #fff; }
+
+/* Per-repo Update & restart toggle switch */
+.sync-tgl { position: relative; display: inline-flex; align-items: center; cursor: pointer; margin-left: auto; margin-right: 8px; flex-shrink: 0; }
+.sync-tgl input { opacity: 0; width: 0; height: 0; position: absolute; }
+.sync-tgl span { width: 36px; height: 20px; border-radius: 999px; background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.22); transition: background .2s, border-color .2s; position: relative; }
+.sync-tgl span::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #cbd5e1; transition: transform .2s, background .2s; }
+.sync-tgl input:checked + span { background: rgba(255,79,163,.35); border-color: #ff4fa3; }
+.sync-tgl input:checked + span::after { transform: translateX(16px); background: #ff4fa3; }

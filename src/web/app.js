@@ -64,6 +64,24 @@ function paint(p) {
     resultBody.className = 'log-body'
     result.append(resultSum, resultBody)
     el.append(top, meta, btn)
+    // Toggle switch to include/skip this repo in "Update & restart"
+    const tgl = document.createElement('label')
+    tgl.className = 'sync-tgl'
+    tgl.title = 'Include in Update & restart'
+    const chk = document.createElement('input')
+    chk.type = 'checkbox'
+    const loadSkip = () => { try { return new Set(JSON.parse(localStorage.getItem('vh_sync_skip') || '[]')) } catch { return new Set() } }
+    chk.checked = !loadSkip().has(p.name)
+    chk.addEventListener('change', () => {
+      const s = loadSkip()
+      if (chk.checked) s.delete(p.name)
+      else s.add(p.name)
+      try { localStorage.setItem('vh_sync_skip', JSON.stringify([...s])) } catch {}
+    })
+    const knob = document.createElement('span')
+    tgl.append(chk, knob)
+    top.append(tgl)
+    window.vhSkippedRepos = () => [...loadSkip()]
     if (p.service) {
       // A project that runs as a background program also gets Restart and Update & restart (shown in the progress card at the top).
       const row = document.createElement('div')

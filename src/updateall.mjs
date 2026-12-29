@@ -104,7 +104,12 @@ export function createUpdateAll({ names, pull, selfPull = null, run = runNode, s
     const svc = only ? serviceOf(only) : null // the program this project runs as, if any
 
     if (doPull) {
+      const skipSet = new Set(Array.isArray(opts.skip) ? opts.skip.map(String) : [])
       for (const name of only ? names().filter((n) => n === only) : names()) {
+        if (!only && skipSet.has(name)) {
+          step(`Pull ${name}`)('skipped', 'Deselected on phone.')
+          continue
+        }
         const done = step(`Pull ${name}`)
         let r
         try {

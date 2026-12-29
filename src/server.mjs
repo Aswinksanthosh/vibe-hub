@@ -302,7 +302,8 @@ export function createHub({ config, auth, editAuth = null, pc = null, pairing = 
         const op = url.pathname.slice('/api/everything/'.length)
         if (op === 'start') {
           const only = body.only === undefined ? '' : String(body.only)
-          const r = updateAll.start({ only, pull: body.pull !== false })
+          const skip = Array.isArray(body.skip) ? body.skip.map(String).slice(0, 100) : []
+          const r = updateAll.start({ only, pull: body.pull !== false, skip })
           log(r.error ? `restart refused: ${r.error}\n` : `restart started${only ? ` for ${only}` : ' for everything'}${body.pull === false ? ' (no pull)' : ''}\n`)
           return send(res, r.error ? 409 : 200, r)
         }
