@@ -168,7 +168,22 @@ else setStatus('Open the pairing link from your laptop (run Pair-Phone.cmd and s
   const em = $('slimechipem')
   const tx = $('slimechiptxt')
   if (!chip) return
-  chip.addEventListener('click', () => { if (typeof showTab === 'function') showTab('reference/tasks') })
+  chip.addEventListener('click', () => { if (typeof showTab === 'function') showTab('reference/mind') })
+
+  // Vertical navigation buttons inside Links tab (Quick Links vs Repos)
+  const vnav = $('linksvnav')
+  if (vnav) {
+    vnav.addEventListener('click', (e) => {
+      const btn = e.target.closest('.vnav-btn')
+      if (!btn) return
+      const target = btn.dataset.vpanel
+      vnav.querySelectorAll('.vnav-btn').forEach((b) => b.classList.toggle('active', b === btn))
+      for (const id of ['reflinks', 'refrepos']) {
+        const p = $(id)
+        if (p) p.hidden = id !== target
+      }
+    })
+  }
 
   let lastAutoTab = ''
   const applyMind = (s) => {

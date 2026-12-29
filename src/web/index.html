@@ -39,8 +39,8 @@
   </div>
   <div class="subrow" data-for="reference" hidden>
     <button type="button" role="tab" data-sub="reference/tasks" aria-selected="false">Tasks</button>
+    <button type="button" role="tab" data-sub="reference/mind" aria-selected="false">Live Mind</button>
     <button type="button" role="tab" data-sub="reference/links" aria-selected="false">Links</button>
-    <button type="button" role="tab" data-sub="reference/repos" aria-selected="false">Repos</button>
   </div>
 </nav>
 <div class="view" data-view="code/console" hidden>
@@ -275,9 +275,16 @@
     <p id="hstartnote" class="hint small-hint"></p>
   </details>
 </div>
-<div class="view" data-view="reference/tasks" hidden><div id="livemindbox" class="refbox livemind-box" hidden></div><div id="reftasks" class="refbox">Loading...</div></div>
-<div class="view" data-view="reference/links" hidden><div id="reflinks" class="refbox">Loading...</div></div>
-<div class="view" data-view="reference/repos" hidden><div id="refrepos" class="refbox">Loading...</div></div>
+<div class="view" data-view="reference/tasks" hidden><div id="reftasks" class="refbox">Loading...</div></div>
+<div class="view" data-view="reference/mind" hidden><div id="livemindbox" class="refbox livemind-box"><div class="lm-hdr"><span>✨ Live Mind</span><span class="lm-ph">ready</span></div><div class="lm-txt">Waiting for next chat...</div></div></div>
+<div class="view" data-view="reference/links" hidden>
+  <div class="vnav-list" id="linksvnav" role="tablist" aria-label="Links sections">
+    <button type="button" class="vnav-btn active" data-vpanel="reflinks">🔗 Quick Links</button>
+    <button type="button" class="vnav-btn" data-vpanel="refrepos">📦 Repos</button>
+  </div>
+  <div id="reflinks" class="refbox">Loading...</div>
+  <div id="refrepos" class="refbox" hidden>Loading...</div>
+</div>
 <div hidden><div id="trybox"></div><iframe id="mindframe" title="Live Mind"></iframe></div>
   </details>
 </div>
