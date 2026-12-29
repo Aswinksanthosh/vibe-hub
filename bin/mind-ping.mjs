@@ -105,6 +105,11 @@ if (cmd === 'phase') {
   body = { celebrate: true, ...(a1 ? { celebrateTitle: a1 } : {}) }
 } else if (cmd === 'show-todo' || cmd === 'hide-todo') {
   body = { showTodo: cmd === 'show-todo' }
+} else if (cmd === 'canvas') {
+  const parsed = a1 ? JSON.parse(a1) : null
+  body = { canvas: parsed, ...(parsed?.status === 'done' ? { phase: 'complete', headline: 'Done' } : { phase: 'thinking', headline: parsed?.title || 'Thinking...', tab: 'reference/tasks' }) }
+} else if (cmd === 'canvas-clear') {
+  body = { canvas: null, phase: 'idle', headline: 'Ready' }
 } else if (cmd === 'add') {
   path = '/api/mind/task'
   body = { op: 'add', title: a1, ...(a2 ? { priority: Number(a2) } : {}) }

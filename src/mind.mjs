@@ -127,6 +127,8 @@ export function createMind({ file = '', todoFile = '' } = {}) {
     showTodo: false,
     focusedId: '',
     steps: [],
+    canvas: null,
+    tab: '',
     tasks: sortMindTasks(todoFile && existsSync(todoFile) ? parseTodoMe(readFileSync(todoFile, 'utf8')) : defaultTasks()),
     stats: { completedToday: 1, streak: 3, totalDone: 1, lastCompletedTitle: 'Sync live AI context & project memory' },
     celebrate: null,
@@ -215,6 +217,23 @@ export function createMind({ file = '', todoFile = '' } = {}) {
     if (Array.isArray(patch.tasks)) {
       const cleaned = patch.tasks.map(cleanTask).filter(Boolean).slice(0, 40)
       if (cleaned.length) state.tasks = sortMindTasks(cleaned)
+    }
+    if (typeof patch.tab === 'string') state.tab = patch.tab.slice(0, 40)
+    if (patch.canvas === null) {
+      state.canvas = null
+    } else if (patch.canvas && typeof patch.canvas === 'object') {
+      const cols = Array.isArray(patch.canvas.columns)
+        ? patch.canvas.columns.slice(0, 3).map((c) => ({
+            heading: String(c?.heading || '').trim().slice(0, 60),
+            items: Array.isArray(c?.items) ? c.items.map((x) => String(x || '').trim().slice(0, 90)).filter(Boolean).slice(0, 6) : [],
+          }))
+        : []
+      state.canvas = {
+        id: String(patch.canvas.id || Date.now().toString(36)),
+        title: String(patch.canvas.title || '').trim().slice(0, 120),
+        columns: cols,
+        status: patch.canvas.status === 'done' ? 'done' : 'active',
+      }
     }
     if (patch.celebrate === true) triggerCelebrate(patch.celebrateTitle || 'Session Complete!', state.headline)
     if (patch.celebrate === false) state.celebrate = null

@@ -179,10 +179,59 @@ else setStatus('Open the pairing link from your laptop (run Pair-Phone.cmd and s
     const head = (s.headline || s.thought || s.detail || '').trim()
     if (tx) tx.textContent = (head || (ph === 'idle' ? 'Ready' : ph)).slice(0, 60)
 
-    // Render Live Mind per-chat sub-section inside Tasks (separate from personal To-Do list)
+    // Render Live Mind visual canvas (comparison / flowchart) OR per-chat status inside Tasks
     const lm = $('livemindbox')
     if (lm) {
-      if (head && ph !== 'idle') {
+      if (s.canvas && s.canvas.title) {
+        lm.hidden = false
+        lm.className = 'refbox livemind-box lm-canvas' + (s.canvas.status === 'active' ? ' task-live-glow' : '')
+        lm.innerHTML = ''
+        const top = document.createElement('div')
+        top.className = 'lm-canvas-top'
+        top.textContent = s.canvas.title
+        lm.appendChild(top)
+        if (Array.isArray(s.canvas.columns) && s.canvas.columns.length) {
+          const arr = document.createElement('div')
+          arr.className = 'lm-arrow'
+          arr.textContent = '↓'
+          lm.appendChild(arr)
+          const cols = document.createElement('div')
+          cols.className = 'lm-cols'
+          for (const c of s.canvas.columns) {
+            const box = document.createElement('div')
+            box.className = 'lm-col'
+            const h = document.createElement('h4')
+            h.textContent = c.heading || ''
+            box.appendChild(h)
+            const ul = document.createElement('ul')
+            for (const it of (c.items || [])) {
+              const li = document.createElement('li')
+              li.textContent = it
+              ul.appendChild(li)
+            }
+            box.appendChild(ul)
+            cols.appendChild(box)
+          }
+          lm.appendChild(cols)
+        }
+        if (s.canvas.status === 'done') {
+          const done = document.createElement('div')
+          done.className = 'lm-done-badge'
+          done.textContent = '✓ Done'
+          lm.appendChild(done)
+          const cid = s.canvas.id
+          clearTimeout(lm._hideTimer)
+          lm._hideTimer = setTimeout(() => {
+            if (lm.dataset.cid === cid) {
+              lm.classList.add('lm-contract')
+              setTimeout(() => { if (lm.dataset.cid === cid) lm.hidden = true }, 440)
+            }
+          }, 1400)
+        } else {
+          clearTimeout(lm._hideTimer)
+        }
+        lm.dataset.cid = s.canvas.id || ''
+      } else if (head && ph !== 'idle') {
         lm.hidden = false
         lm.className = 'refbox livemind-box task-live-glow'
         lm.innerHTML = `<div class="lm-hdr"><span>${EMOJIS[ph] || '✨'} Live Mind (This Chat)</span><span class="lm-ph">${ph}</span></div><div class="lm-txt"></div>`
