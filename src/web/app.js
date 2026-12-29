@@ -223,7 +223,18 @@ else setStatus('Open the pairing link from your laptop (run Pair-Phone.cmd and s
         top.className = 'lm-canvas-top'
         top.textContent = s.canvas.title
         lm.appendChild(top)
-        if (Array.isArray(s.canvas.columns) && s.canvas.columns.length) {
+        if (Array.isArray(s.canvas.train) && s.canvas.train.length) {
+          const track = document.createElement('div')
+          track.className = 'lm-train'
+          for (const car of s.canvas.train) {
+            const el = document.createElement('div')
+            el.className = `lm-car is-${car.status}`
+            const ico = car.status === 'done' ? '✅' : car.status === 'active' ? '⚡' : '⬜'
+            el.textContent = `${ico} ${car.text}`
+            track.appendChild(el)
+          }
+          lm.appendChild(track)
+        } else if (Array.isArray(s.canvas.columns) && s.canvas.columns.length) {
           const arr = document.createElement('div')
           arr.className = 'lm-arrow'
           arr.textContent = '↓'

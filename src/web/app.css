@@ -525,3 +525,21 @@ body:has(.view-mind:not([hidden])) #subnav{display:none !important}
 .lm-col li:nth-child(4) { animation-delay: .18s; }
 .lm-canvas.lm-contract { animation: trainExitTop .4s cubic-bezier(.4,0,.2,1) forwards !important; }
 .lm-col ul { -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, rgba(0,0,0,.45) 100%); mask-image: linear-gradient(to bottom, #000 0%, #000 72%, rgba(0,0,0,.45) 100%); }
+
+/* ===== Single-Column Vertical Task Train (Bottom-to-Top, Faded Bottom) ===== */
+.lm-train { position: relative; width: 100%; display: flex; flex-direction: column; gap: 10px; padding: 6px 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 68%, rgba(0,0,0,.32) 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 68%, rgba(0,0,0,.32) 100%); }
+.lm-train::before { content: ''; position: absolute; left: 20px; top: 8px; bottom: 8px; width: 2px;
+  background: linear-gradient(to top, rgba(56,189,248,.15), #38bdf8 55%, #34d399); z-index: 0; }
+.lm-car { position: relative; z-index: 1; padding: 12px 14px 12px 36px; border-radius: 14px;
+  background: rgba(15,23,42,.88); border: 1.5px solid rgba(255,255,255,.14); color: #e2e8f0;
+  font-size: 1rem; font-weight: 700; animation: trainEnterUp .38s cubic-bezier(.22,1,.36,1) both; }
+.lm-car::before { content: ''; position: absolute; left: 15px; top: 50%; transform: translateY(-50%);
+  width: 12px; height: 12px; border-radius: 50%; background: #475569; border: 2px solid #0f172a; }
+.lm-car.is-active { border-color: #38bdf8; color: #fff; background: rgba(14,165,233,.16);
+  box-shadow: 0 0 20px rgba(56,189,248,.35); }
+.lm-car.is-active::before { background: #38bdf8; box-shadow: 0 0 12px #38bdf8; }
+.lm-car.is-done { border-color: rgba(52,211,153,.45); color: #a7f3d0; background: rgba(16,185,129,.1); }
+.lm-car.is-done::before { background: #34d399; }
+.lm-car.is-pending { opacity: .72; }

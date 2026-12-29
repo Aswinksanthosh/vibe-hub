@@ -322,3 +322,21 @@ body[data-theme="tasks"] .mind-zone { display: none !important; }
 .mc-col li:nth-child(3) { animation-delay: .12s; }
 .mc-col li:nth-child(4) { animation-delay: .18s; }
 .mc-col ul { -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, rgba(0,0,0,.45) 100%); mask-image: linear-gradient(to bottom, #000 0%, #000 72%, rgba(0,0,0,.45) 100%); }
+
+/* ===== Single-Column Vertical Task Train (/mind — Big Text, Faded Bottom) ===== */
+.mc-train { position: relative; width: 100%; display: flex; flex-direction: column; gap: 12px; margin-top: 12px; padding: 4px 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 66%, rgba(0,0,0,.3) 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 66%, rgba(0,0,0,.3) 100%); }
+.mc-train::before { content: ''; position: absolute; left: 22px; top: 10px; bottom: 10px; width: 3px;
+  background: linear-gradient(to top, rgba(56,189,248,.15), #38bdf8 55%, #34d399); z-index: 0; }
+.mc-car { position: relative; z-index: 1; padding: 14px 16px 14px 40px; border-radius: 16px;
+  background: rgba(15,23,42,.9); border: 1.5px solid rgba(255,255,255,.15); color: #e2e8f0;
+  font-size: 1.18rem; font-weight: 800; animation: mcTrainUp .38s cubic-bezier(.22,1,.36,1) both; }
+.mc-car::before { content: ''; position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+  width: 14px; height: 14px; border-radius: 50%; background: #475569; border: 2px solid #0f172a; }
+.mc-car.is-active { border-color: #38bdf8; color: #fff; background: rgba(14,165,233,.18);
+  box-shadow: 0 0 22px rgba(56,189,248,.4); }
+.mc-car.is-active::before { background: #38bdf8; box-shadow: 0 0 12px #38bdf8; }
+.mc-car.is-done { border-color: rgba(52,211,153,.5); color: #a7f3d0; background: rgba(16,185,129,.12); }
+.mc-car.is-done::before { background: #34d399; }
+.mc-car.is-pending { opacity: .72; }

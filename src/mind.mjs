@@ -228,10 +228,17 @@ export function createMind({ file = '', todoFile = '' } = {}) {
             items: Array.isArray(c?.items) ? c.items.map((x) => String(x || '').trim().slice(0, 90)).filter(Boolean).slice(0, 6) : [],
           }))
         : []
+      const train = Array.isArray(patch.canvas.train)
+        ? patch.canvas.train.slice(0, 8).map((t) => ({
+            text: String(t?.text || t || '').trim().slice(0, 90),
+            status: t?.status === 'done' || t?.status === 'active' ? t.status : 'pending',
+          })).filter((t) => t.text)
+        : []
       state.canvas = {
         id: String(patch.canvas.id || Date.now().toString(36)),
         title: String(patch.canvas.title || '').trim().slice(0, 120),
         columns: cols,
+        train,
         status: patch.canvas.status === 'done' ? 'done' : 'active',
         next: Array.isArray(patch.canvas.next) ? patch.canvas.next.map((x) => String(x || '').trim().slice(0, 90)).filter(Boolean).slice(0, 5) : [],
       }

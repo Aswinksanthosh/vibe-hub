@@ -665,7 +665,18 @@
     top.className = 'mc-top'
     top.textContent = c.title
     mc.appendChild(top)
-    if (Array.isArray(c.columns) && c.columns.length) {
+    if (Array.isArray(c.train) && c.train.length) {
+      const track = document.createElement('div')
+      track.className = 'mc-train'
+      for (const car of c.train) {
+        const el = document.createElement('div')
+        el.className = `mc-car is-${car.status}`
+        const ico = car.status === 'done' ? '✅' : car.status === 'active' ? '⚡' : '⬜'
+        el.textContent = `${ico} ${car.text}`
+        track.appendChild(el)
+      }
+      mc.appendChild(track)
+    } else if (Array.isArray(c.columns) && c.columns.length) {
       const arr = document.createElement('div')
       arr.className = 'mc-arrow'
       arr.textContent = '↓'
