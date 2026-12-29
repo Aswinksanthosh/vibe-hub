@@ -301,10 +301,23 @@ else setStatus('Open the pairing link from your laptop (run Pair-Phone.cmd and s
     }
   }
 
-  try {
-    const key = new URLSearchParams(location.search).get('k') || ''
-    const url = key ? `/api/mind/events?k=${encodeURIComponent(key)}` : '/api/mind/events'
-    const es = new EventSource(url)
-    es.onmessage = (ev) => { try { applyMind(JSON.parse(ev.data)) } catch {} }
-  } catch {}
+  let bootSeen = ''
+  const connectMind = () => {
+    try {
+      const k = new URLSearchParams(location.search).get('k') || ''
+      const url = k ? `/api/mind/stream?k=${encodeURIComponent(k)}` : '/api/mind/stream'
+      const es = new EventSource(url)
+      es.onmessage = (ev) => {
+        try {
+          const data = JSON.parse(ev.data)
+          if (data.bootId) {
+            if (bootSeen && data.bootId !== bootSeen) return location.reload()
+            bootSeen = data.bootId
+          }
+          applyMind(data)
+        } catch {}
+      }
+    } catch {}
+  }
+  connectMind()
 })()
