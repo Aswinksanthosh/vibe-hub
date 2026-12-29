@@ -59,7 +59,7 @@ if (isHook) {
         const voiceMatches = [...msg.matchAll(/user:\s*"([^"]+)"/g)]
         if (voiceMatches.length) msg = voiceMatches[voiceMatches.length - 1][1]
         msg = msg.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
-        a2 = msg ? `Thinking: ${msg.slice(0, 52)}` : 'Thinking...'
+        a2 = msg ? msg.slice(0, 64) : 'Working...'
       }
     }
   } catch {

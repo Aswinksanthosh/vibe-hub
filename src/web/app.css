@@ -493,3 +493,9 @@ body:has(.view-mind:not([hidden])) #subnav{display:none !important}
 @keyframes lmItemIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: translateX(0); } }
 .lm-done-badge { box-shadow: 0 0 18px rgba(52,211,153,.45); animation: lmDoneBurst .4s cubic-bezier(.22,1,.36,1) both; }
 @keyframes lmDoneBurst { 0% { opacity: 0; transform: scale(.6); } 65% { opacity: 1; transform: scale(1.1); } 100% { opacity: 1; transform: scale(1); } }
+
+/* ===== Big Screen-Filling Single-Line Live Mind Text (Charts stay compact) ===== */
+.livemind-box:not(.lm-canvas) { padding: 28px 18px !important; min-height: 52dvh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 16px; }
+.livemind-box:not(.lm-canvas) .lm-txt { font-size: clamp(1.75rem, 6.5vw, 2.5rem); font-weight: 800; line-height: 1.28; letter-spacing: -0.02em; color: #fff; }
+.livemind-box:not(.lm-canvas) .lm-hdr { width: 100%; justify-content: center; gap: 10px; font-size: .9rem; }
+.lm-col ul { list-style: none; padding-left: 0; }
