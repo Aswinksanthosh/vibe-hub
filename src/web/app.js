@@ -160,3 +160,52 @@ $('refresh').addEventListener('click', () => load(true))
 $('all').addEventListener('click', pullAll)
 if (key) load(true)
 else setStatus('Open the pairing link from your laptop (run Pair-Phone.cmd and scan the QR code).', true)
+
+// Live Mind controller for Vibe Hub: top-bar AI Slime Bot pill + glowing active task + auto tab switch
+;(() => {
+  const EMOJIS = { idle: '😴', thinking: '🤔', coding: '⚡', testing: '🧪', melting: '🔥', complete: '✨', error: '💥' }
+  const chip = $('slimechip')
+  const em = $('slimechipem')
+  const tx = $('slimechiptxt')
+  if (!chip) return
+  chip.addEventListener('click', () => { if (typeof showTab === 'function') showTab('reference/tasks') })
+
+  let lastAutoTab = ''
+  const applyMind = (s) => {
+    if (!s || typeof s !== 'object') return
+    const ph = s.phase || 'idle'
+    chip.dataset.phase = ph
+    if (em) em.textContent = EMOJIS[ph] || '✨'
+    if (tx) tx.textContent = (s.thought || s.detail || (ph === 'idle' ? 'Ready' : ph)).slice(0, 60)
+
+    // Highlight & auto-open active task inside Reference -> Tasks
+    const active = (s.tasks || []).find((t) => t.status === 'active')
+    const box = $('reftasks')
+    if (box) {
+      box.querySelectorAll('.task-live-glow').forEach((el) => el.classList.remove('task-live-glow'))
+      if (active && active.title) {
+        const needle = active.title.toLowerCase().slice(0, 24)
+        for (const el of box.querySelectorAll('li, details, .task-item, .ref-item')) {
+          if (el.textContent && el.textContent.toLowerCase().includes(needle)) {
+            el.classList.add('task-live-glow')
+            if (el.tagName === 'DETAILS') el.open = true
+            break
+          }
+        }
+      }
+    }
+
+    // Auto-switch tab when Live Mind requests it
+    if (s.tab && s.tab !== lastAutoTab && typeof showTab === 'function') {
+      lastAutoTab = s.tab
+      showTab(s.tab)
+    }
+  }
+
+  try {
+    const key = new URLSearchParams(location.search).get('k') || ''
+    const url = key ? `/api/mind/events?k=${encodeURIComponent(key)}` : '/api/mind/events'
+    const es = new EventSource(url)
+    es.onmessage = (ev) => { try { applyMind(JSON.parse(ev.data)) } catch {} }
+  } catch {}
+})()

@@ -63,7 +63,7 @@ describe('the page', () => {
     const subs = {
       code: ['console', 'projects', 'services', 'setup'],
       gaming: ['record', 'power', 'away', 'nvidia', 'startup'],
-      reference: ['tasks', 'links', 'repos', 'try', 'mind'],
+      reference: ['tasks', 'links', 'repos'],
     }
     for (const [tab, list] of Object.entries(subs)) {
       for (const sub of list) {

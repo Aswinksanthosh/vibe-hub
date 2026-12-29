@@ -15,7 +15,7 @@
 <body class="with-bottom">
 <main class="page">
 <header class="top-bar"><h1 id="hname" class="laptop-name">Vibe Hub</h1><button id="ebadge" type="button" class="badge-btn" hidden></button><button id="eall" type="button" class="update-btn" title="Pull the newest code for every project, then restart everything" aria-label="Update and restart everything"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v5h-5"/></svg><span>Update &amp; restart</span></button></header>
-<div id="hstat" class="hstat" hidden><span id="hbat" class="hbat"></span><button id="hmode" type="button" class="hchip" aria-haspopup="true" aria-expanded="false">⚡ Power mode</button><div id="hmenu" class="hmenu" hidden></div></div>
+<div id="hstat" class="hstat" hidden><span id="hbat" class="hbat"></span><button id="hmode" type="button" class="hchip" aria-haspopup="true" aria-expanded="false">⚡ Power mode</button><div id="hmenu" class="hmenu" hidden></div><button id="slimechip" type="button" class="hchip slime-chip" data-phase="idle" title="Live AI Mind"><span class="slime-mini" aria-hidden="true"><i></i><i></i></span><span id="slimechipem">😴</span><span id="slimechiptxt">Ready</span></button></div>
 <section id="eprog" class="strip" hidden>
   <div class="strip-row"><span id="enote"></span><button id="etoggle" type="button">Details</button></div>
   <ul id="esteps" class="steps" hidden></ul>
@@ -41,8 +41,6 @@
     <button type="button" role="tab" data-sub="reference/tasks" aria-selected="false">Tasks</button>
     <button type="button" role="tab" data-sub="reference/links" aria-selected="false">Links</button>
     <button type="button" role="tab" data-sub="reference/repos" aria-selected="false">Repos</button>
-    <button type="button" role="tab" data-sub="reference/try" aria-selected="false">Try</button>
-    <button type="button" role="tab" data-sub="reference/mind" aria-selected="false">Live Mind</button>
   </div>
 </nav>
 <div class="view" data-view="code/console" hidden>
@@ -280,8 +278,7 @@
 <div class="view" data-view="reference/tasks" hidden><div id="reftasks" class="refbox">Loading...</div></div>
 <div class="view" data-view="reference/links" hidden><div id="reflinks" class="refbox">Loading...</div></div>
 <div class="view" data-view="reference/repos" hidden><div id="refrepos" class="refbox">Loading...</div></div>
-<div class="view" data-view="reference/try" hidden><div id="trybox" class="refbox trybox">Loading...</div></div>
-<div class="view view-mind" data-view="reference/mind" hidden><iframe id="mindframe" class="mind-frame" title="Live Mind"></iframe></div>
+<div hidden><div id="trybox"></div><iframe id="mindframe" title="Live Mind"></iframe></div>
   </details>
 </div>
 </section>
