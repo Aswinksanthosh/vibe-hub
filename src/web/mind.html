@@ -26,8 +26,20 @@
 </div>
 
 <div class="stage">
-  <!-- SUMMONABLE OVERLAPPING STACKED-FILE TO-DO OVERLAY (HIDDEN UNTIL SUMMONED) -->
-  <div class="todo-stage" id="todostage" aria-hidden="true">
+  <!-- ONE-LINE GLOWING AI SLIME BOT LIVE MIND BAR -->
+  <div class="slime-bar" id="slimebar" aria-live="polite">
+    <div class="slime-bot" id="slimebot" aria-hidden="true">
+      <div class="slime-body">
+        <span class="slime-eye left"></span>
+        <span class="slime-eye right"></span>
+      </div>
+    </div>
+    <span class="slime-emoji" id="slimeemoji">😴</span>
+    <span class="slime-text" id="slimetext">Ready — waiting for you</span>
+  </div>
+
+  <!-- CLASSIC CLEAN TO-DO LIST -->
+  <div class="todo-stage" id="todostage" aria-hidden="false">
     <div class="done-strip" id="donestrip" aria-label="Completed tasks"></div>
     <div class="task-stack" id="tasklist" aria-live="polite"></div>
   </div>

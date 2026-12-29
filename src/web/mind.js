@@ -619,3 +619,28 @@
     else document.documentElement.requestFullscreen?.().catch(() => {})
   })
 })()
+
+// One-line AI Slime Bot status sync
+;(() => {
+  const EMOJIS = {
+    idle: '😴',
+    thinking: '🤔',
+    coding: '⚡',
+    testing: '🧪',
+    melting: '🔥',
+    complete: '✨',
+    error: '💥',
+  }
+  const syncSlime = () => {
+    const ph = document.body.dataset.phase || 'idle'
+    const em = document.getElementById('slimeemoji')
+    const tx = document.getElementById('slimetext')
+    const lh = document.getElementById('livehead')
+    if (em) em.textContent = EMOJIS[ph] || '✨'
+    if (tx && lh && lh.textContent) tx.textContent = lh.textContent.trim()
+  }
+  new MutationObserver(syncSlime).observe(document.body, { attributes: true, attributeFilter: ['data-phase'] })
+  const lh = document.getElementById('livehead')
+  if (lh) new MutationObserver(syncSlime).observe(lh, { childList: true, characterData: true, subtree: true })
+  syncSlime()
+})()

@@ -230,3 +230,49 @@ body[data-phase="thinking"] .r2,body[data-phase="melting"] .r2{animation:sonar 4
 @keyframes popIn{from{opacity:0;transform:scale(.78)}to{opacity:1;transform:scale(1)}}
 @keyframes runSweep{0%{transform:translateX(-100%)}65%,100%{transform:translateX(120%)}}
 @media (prefers-reduced-motion:reduce){.ripple,.core-aura,.t-row.is-active.is-running::after{animation:none!important}}
+
+/* ===== ONE-LINE GLOWING AI SLIME BOT BAR + CLEAN TO-DO LIST ===== */
+.slime-bar {
+  display: flex; align-items: center; gap: 10px; width: min(92vw, 520px); margin: 8px auto 12px;
+  padding: 10px 14px; border-radius: 999px; background: rgba(15, 23, 42, 0.82);
+  border: 1.5px solid rgba(56, 189, 248, 0.28); backdrop-filter: blur(14px);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); transition: border-color .25s, box-shadow .25s;
+  white-space: nowrap; overflow: hidden; z-index: 20; flex-shrink: 0;
+}
+body[data-phase="thinking"] .slime-bar,
+body[data-phase="coding"] .slime-bar,
+body[data-phase="testing"] .slime-bar,
+body[data-phase="melting"] .slime-bar {
+  border-color: #38bdf8;
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.55), 0 0 42px rgba(192, 132, 252, 0.25);
+  animation: slimeBarGlow 1.2s ease-in-out infinite alternate;
+}
+body[data-phase="coding"] .slime-bar { border-color: #34d399; box-shadow: 0 0 22px rgba(52, 211, 153, 0.55); }
+body[data-phase="testing"] .slime-bar { border-color: #fbbf24; box-shadow: 0 0 22px rgba(251, 191, 36, 0.55); }
+body[data-phase="error"] .slime-bar { border-color: #fb7185; box-shadow: 0 0 22px rgba(251, 113, 133, 0.6); }
+@keyframes slimeBarGlow { from { filter: brightness(1); } to { filter: brightness(1.18); } }
+
+.slime-bot { width: 28px; height: 24px; flex-shrink: 0; display: grid; place-items: center; }
+.slime-body {
+  width: 26px; height: 20px; border-radius: 50% 50% 42% 42% / 62% 62% 38% 38%;
+  background: radial-gradient(circle at 35% 30%, #7dd3fc, #0ea5e9 70%, #0369a1);
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.6);
+  animation: slimeIdle 2.2s ease-in-out infinite;
+}
+body[data-phase="thinking"] .slime-body { background: radial-gradient(circle at 35% 30%, #e9d5ff, #a855f7 70%, #6b21a8); animation: slimeBounce .5s ease-in-out infinite; }
+body[data-phase="coding"] .slime-body { background: radial-gradient(circle at 35% 30%, #a7f3d0, #10b981 70%, #047857); animation: slimeBounce .4s ease-in-out infinite; }
+body[data-phase="testing"] .slime-body { background: radial-gradient(circle at 35% 30%, #fef08a, #f59e0b 70%, #b45309); animation: slimeBounce .48s ease-in-out infinite; }
+body[data-phase="error"] .slime-body { background: radial-gradient(circle at 35% 30%, #fecdd3, #f43f5e 70%, #9f1239); animation: slimeShake .32s linear infinite; }
+.slime-eye { width: 4px; height: 5px; border-radius: 99px; background: #020617; animation: slimeBlink 3.4s infinite; }
+@keyframes slimeIdle { 0%,100% { transform: scale(1,1); } 50% { transform: scale(1.06, 0.92); } }
+@keyframes slimeBounce { 0%,100% { transform: translateY(0) scale(1.08, 0.88); } 50% { transform: translateY(-4px) scale(0.92, 1.12); } }
+@keyframes slimeShake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+@keyframes slimeBlink { 0%,92%,100% { transform: scaleY(1); } 96% { transform: scaleY(0.15); } }
+
+.slime-emoji { font-size: 1rem; flex-shrink: 0; }
+.slime-text { font-size: 0.92rem; font-weight: 700; color: #f8fafc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Classic clean To-Do list directly below the Slime bar */
+body[data-theme="tasks"] .todo-stage { display: flex !important; position: relative !important; opacity: 1 !important; pointer-events: auto !important; transform: none !important; width: min(92vw, 520px); margin: 0 auto; }
+body[data-theme="tasks"] .mind-zone { display: none !important; }
