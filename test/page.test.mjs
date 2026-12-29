@@ -51,10 +51,10 @@ describe('the page', () => {
     }
     assert.deepEqual(missing, [])
   })
-  test('the bottom bar has three tabs (Code, Gaming, Tasks), each with its own row of small tabs, and every small tab has a panel', () => {
+  test('the bottom bar has three tabs (Code, Gaming, Reference), each with its own row of small tabs, and every small tab has a panel', () => {
     assert.doesNotMatch(html, /data-app=/, 'there is no top program menu any more')
     assert.match(html, /<body class="with-bottom">/, 'the bottom bar is always shown')
-    for (const t of ['code', 'gaming', 'tasks']) {
+    for (const t of ['code', 'gaming', 'reference']) {
       assert.match(html, new RegExp(`data-tab="${t}"`))
       assert.match(html, new RegExp(`data-for="${t}"`))
     }
@@ -63,7 +63,7 @@ describe('the page', () => {
     const subs = {
       code: ['console', 'projects', 'services', 'setup'],
       gaming: ['record', 'power', 'away', 'nvidia', 'startup'],
-      tasks: ['live'],
+      reference: ['tasks', 'links', 'repos', 'try', 'mind'],
     }
     for (const [tab, list] of Object.entries(subs)) {
       for (const sub of list) {

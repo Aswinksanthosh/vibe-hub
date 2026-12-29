@@ -5,7 +5,7 @@
 //   Tasks:  Live Tasks (embedded /mind live task dashboard; Reference backend stays intact)
 // Every block of the page carries data-view="tab/sub" and is shown only for that view. A page's loader runs the first time a view that needs it opens.
 // Old names still work for showTab: code, projects, services, console, settings, away, record, home ("pc" no longer exists: it opens Projects).
-const TABS = { code: ['console', 'projects', 'services', 'setup'], gaming: ['record', 'controls', 'power', 'away', 'nvidia', 'startup'], tasks: ['live'] }
+const TABS = { code: ['console', 'projects', 'services', 'setup'], gaming: ['record', 'controls', 'power', 'away', 'nvidia', 'startup'], reference: ['tasks', 'links', 'repos', 'try', 'mind'] }
 // which loaders (registerTab names) a view needs; they run once
 const LOADS = {
   'code/console': ['console'],
@@ -18,12 +18,16 @@ const LOADS = {
   'gaming/away': ['away'],
   'gaming/nvidia': ['away'],
   'gaming/startup': ['settings'],
-  'tasks/live': [],
+  'reference/links': ['reference'],
+  'reference/tasks': ['reference'],
+  'reference/repos': ['reference'],
+  'reference/try': ['trylist'],
+  'reference/mind': [],
 }
-const OLD = { home: 'code/projects', code: '', projects: 'code/projects', services: 'code/services', console: 'code/console', settings: 'code/setup', away: 'gaming/away', record: 'gaming/record', pc: 'code/projects', reference: 'tasks/live' }
+const OLD = { home: 'code/projects', code: '', projects: 'code/projects', services: 'code/services', console: 'code/console', settings: 'code/setup', away: 'gaming/away', record: 'gaming/record', pc: 'code/projects', tasks: 'reference/tasks' }
 const tabLoaders = new Map()
 const tabsOpened = new Set()
-const lastSub = { code: 'projects', gaming: 'power', tasks: 'live' }
+const lastSub = { code: 'projects', gaming: 'power', reference: 'tasks' }
 let currentView = ''
 
 function registerTab(name, onFirstOpen) {
