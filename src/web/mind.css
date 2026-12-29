@@ -309,4 +309,4 @@ body[data-theme="tasks"] .mind-zone { display: none !important; }
 .mc-done { font-size: 1.15rem; padding: 8px 22px; margin-top: 12px; }
 .mw-hdr { font-size: 1.05rem; margin-bottom: 10px; }
 .mw-item { font-size: 1.15rem; padding: 12px 14px; font-weight: 700; }
-.mind-canvas:not([hidden]) ~ .todo-stage { display: none !important; }
+.todo-stage, .mind-zone { display: none !important; }
