@@ -257,7 +257,12 @@ else setStatus('Open the pairing link from your laptop (run Pair-Phone.cmd and s
           lm._hideTimer = setTimeout(() => {
             if (lm.dataset.cid === cid) {
               lm.classList.add('lm-contract')
-              setTimeout(() => { if (lm.dataset.cid === cid) lm.hidden = true }, 440)
+              setTimeout(() => {
+                if (lm.dataset.cid === cid) {
+                  lm.className = 'refbox livemind-box'
+                  lm.innerHTML = '<div class="lm-hdr"><span>✨ Live Mind</span><span class="lm-ph">ready</span></div><div class="lm-txt">Ready — waiting for next task</div>'
+                }
+              }, 440)
             }
           }, 1400)
         } else {
