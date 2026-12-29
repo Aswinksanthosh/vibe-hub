@@ -346,3 +346,7 @@ body[data-theme="tasks"] .mind-zone { display: none !important; }
 .mc-car.is-stay { animation: none !important; }
 .mc-car.is-leaving { animation: mcTrainOut .46s cubic-bezier(.4,0,.2,1) forwards !important; pointer-events: none; }
 @keyframes mcTrainOut { 0% { opacity: 1; transform: translateY(0) scale(1); max-height: 80px; } 100% { opacity: 0; transform: translateY(-28px) scale(.92); max-height: 0; margin: 0; padding-top: 0; padding-bottom: 0; border-width: 0; } }
+
+/* Lock layout to top + fixed-height train window so NOTHING ever shifts up or down */
+.stage { justify-content: flex-start !important; padding-top: max(14px, env(safe-area-inset-top)) !important; }
+.mc-train { height: 260px; overflow: hidden; }
