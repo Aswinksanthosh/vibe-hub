@@ -299,14 +299,14 @@ body[data-theme="tasks"] .mind-zone { display: none !important; }
 .mw-item { padding: 9px 12px; border-radius: 11px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); color: #f1f5f9; font-size: .86rem; font-weight: 600; }
 
 /* Bigger, screen-filling typography on standalone /mind */
-.slime-text { font-size: 1.12rem !important; }
-.mind-canvas, .mind-whatsnext { width: min(94vw, 560px); padding: 18px 16px; }
-.mc-top { font-size: 1.22rem; padding: 13px 14px; }
-.mc-arrow { font-size: 1.5rem; margin: 8px 0; }
-.mc-col { padding: 14px; }
-.mc-col h4 { font-size: 1rem; margin-bottom: 8px; }
-.mc-col ul { font-size: 1.02rem; line-height: 1.65; gap: 6px; }
-.mc-done { font-size: 1rem; padding: 7px 20px; margin-top: 12px; }
-.mw-hdr { font-size: .92rem; margin-bottom: 10px; }
-.mw-item { font-size: 1rem; padding: 11px 14px; }
+.slime-text { font-size: 1.32rem !important; }
+.mind-canvas, .mind-whatsnext { width: min(95vw, 560px); padding: 20px 16px; }
+.mc-top { font-size: 1.48rem; padding: 14px; }
+.mc-arrow { font-size: 1.7rem; margin: 8px 0; }
+.mc-col { padding: 16px 14px; }
+.mc-col h4 { font-size: 1.18rem; margin-bottom: 10px; }
+.mc-col ul { font-size: 1.18rem; line-height: 1.65; gap: 8px; font-weight: 700; }
+.mc-done { font-size: 1.15rem; padding: 8px 22px; margin-top: 12px; }
+.mw-hdr { font-size: 1.05rem; margin-bottom: 10px; }
+.mw-item { font-size: 1.15rem; padding: 12px 14px; font-weight: 700; }
 .mind-canvas:not([hidden]) ~ .todo-stage { display: none !important; }
