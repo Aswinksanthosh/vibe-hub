@@ -233,6 +233,7 @@ export function createMind({ file = '', todoFile = '' } = {}) {
         title: String(patch.canvas.title || '').trim().slice(0, 120),
         columns: cols,
         status: patch.canvas.status === 'done' ? 'done' : 'active',
+        next: Array.isArray(patch.canvas.next) ? patch.canvas.next.map((x) => String(x || '').trim().slice(0, 90)).filter(Boolean).slice(0, 5) : [],
       }
     }
     if (patch.celebrate === true) triggerCelebrate(patch.celebrateTitle || 'Session Complete!', state.headline)

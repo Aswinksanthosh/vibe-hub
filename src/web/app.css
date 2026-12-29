@@ -499,3 +499,12 @@ body:has(.view-mind:not([hidden])) #subnav{display:none !important}
 .livemind-box:not(.lm-canvas) .lm-txt { font-size: clamp(1.75rem, 6.5vw, 2.5rem); font-weight: 800; line-height: 1.28; letter-spacing: -0.02em; color: #fff; }
 .livemind-box:not(.lm-canvas) .lm-hdr { width: 100%; justify-content: center; gap: 10px; font-size: .9rem; }
 .lm-col ul { list-style: none; padding-left: 0; }
+
+/* What's Next suggestion box under Live Mind */
+.whatsnext-box { margin-top: 10px !important; padding: 14px !important; border-radius: 16px !important;
+  background: rgba(15,23,42,.68) !important; border: 1px solid rgba(255,79,163,.28) !important;
+  animation: lmCardIn .36s cubic-bezier(.22,1,.36,1) both; }
+.wn-hdr { font-size: .82rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #ff5ca8; margin-bottom: 10px; }
+.wn-list { display: flex; flex-direction: column; gap: 8px; }
+.wn-item { padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12);
+  color: #e2e8f0; font-size: .9rem; font-weight: 600; }

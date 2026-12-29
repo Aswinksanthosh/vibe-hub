@@ -254,6 +254,25 @@ else setStatus('Open the pairing link from your laptop (run Pair-Phone.cmd and s
           lm.appendChild(done)
         }
         lm.dataset.cid = s.canvas.id || ''
+        const wn = $('whatsnextbox')
+        if (wn) {
+          const items = Array.isArray(s.canvas.next) ? s.canvas.next : []
+          if (items.length) {
+            wn.hidden = false
+            wn.innerHTML = '<div class="wn-hdr">👉 What\'s Next</div>'
+            const list = document.createElement('div')
+            list.className = 'wn-list'
+            for (const it of items) {
+              const row = document.createElement('div')
+              row.className = 'wn-item'
+              row.textContent = it
+              list.appendChild(row)
+            }
+            wn.appendChild(list)
+          } else {
+            wn.hidden = true
+          }
+        }
       } else if (head && ph !== 'idle') {
         lm.hidden = false
         lm.className = 'refbox livemind-box task-live-glow'
