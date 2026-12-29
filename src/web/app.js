@@ -252,21 +252,6 @@ else setStatus('Open the pairing link from your laptop (run Pair-Phone.cmd and s
           done.className = 'lm-done-badge'
           done.textContent = '✓ Done'
           lm.appendChild(done)
-          const cid = s.canvas.id
-          clearTimeout(lm._hideTimer)
-          lm._hideTimer = setTimeout(() => {
-            if (lm.dataset.cid === cid) {
-              lm.classList.add('lm-contract')
-              setTimeout(() => {
-                if (lm.dataset.cid === cid) {
-                  lm.className = 'refbox livemind-box'
-                  lm.innerHTML = '<div class="lm-hdr"><span>✨ Live Mind</span><span class="lm-ph">ready</span></div><div class="lm-txt">Ready — waiting for next task</div>'
-                }
-              }, 440)
-            }
-          }, 1400)
-        } else {
-          clearTimeout(lm._hideTimer)
         }
         lm.dataset.cid = s.canvas.id || ''
       } else if (head && ph !== 'idle') {

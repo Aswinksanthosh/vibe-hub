@@ -234,15 +234,6 @@ export function createMind({ file = '', todoFile = '' } = {}) {
         columns: cols,
         status: patch.canvas.status === 'done' ? 'done' : 'active',
       }
-      if (state.canvas.status === 'done') {
-        const doneId = state.canvas.id
-        setTimeout(() => {
-          if (state.canvas && state.canvas.id === doneId && state.canvas.status === 'done') {
-            state.canvas = null
-            persist()
-          }
-        }, 2000).unref?.()
-      }
     }
     if (patch.celebrate === true) triggerCelebrate(patch.celebrateTitle || 'Session Complete!', state.headline)
     if (patch.celebrate === false) state.celebrate = null
