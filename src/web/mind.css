@@ -310,3 +310,15 @@ body[data-theme="tasks"] .mind-zone { display: none !important; }
 .mw-hdr { font-size: 1.05rem; margin-bottom: 10px; }
 .mw-item { font-size: 1.15rem; padding: 12px 14px; font-weight: 700; }
 .todo-stage, .mind-zone { display: none !important; }
+
+/* ===== Bottom-to-Top Task Train Animation (/mind) ===== */
+@keyframes mcTrainUp {
+  0% { opacity: 0; transform: translateY(28px) scale(.95); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.mind-canvas { animation: mcTrainUp .38s cubic-bezier(.22,1,.36,1) both; }
+.mc-col li { animation: mcTrainUp .34s cubic-bezier(.22,1,.36,1) both; }
+.mc-col li:nth-child(2) { animation-delay: .06s; }
+.mc-col li:nth-child(3) { animation-delay: .12s; }
+.mc-col li:nth-child(4) { animation-delay: .18s; }
+.mc-col ul { -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, rgba(0,0,0,.45) 100%); mask-image: linear-gradient(to bottom, #000 0%, #000 72%, rgba(0,0,0,.45) 100%); }
