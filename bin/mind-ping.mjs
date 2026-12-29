@@ -26,8 +26,10 @@ if (isHook) {
     const raw = readFileSync(0, 'utf8').trim()
     if (raw) {
       const ev = JSON.parse(raw)
-      const tool = ev.tool_name || ev.toolName || ''
-      const inp = ev.tool_input || ev.toolInput || ev.input || {}
+      const tc = ev.toolCall || {}
+      const tool = tc.name || ev.tool_name || ev.toolName || ''
+      const inp = tc.args || ev.tool_input || ev.toolInput || ev.input || {}
+      const evName = ev.hookEventName || ''
       if (tool) {
         const p = inp.Path || inp.path || inp.TargetFile || inp.AbsolutePath || ''
         const file = p ? basename(String(p)) : ''
@@ -48,11 +50,13 @@ if (isHook) {
           a1 = 'thinking'
           a2 = `Using ${tool}`
         }
-      } else if (a1 === 'thinking') {
-        const msg = ev.prompt || ev.user_message || ev.message || ''
-        if (msg) a2 = `Thinking: ${String(msg).replace(/\s+/g, ' ').trim().slice(0, 52)}`
-      } else if (a1 === 'idle') {
+      } else if (evName === 'Stop' || a1 === 'idle') {
+        a1 = 'idle'
         a2 = 'Finished — ready'
+      } else {
+        a1 = 'thinking'
+        const msg = ev.lastUserInput || ev.prompt || ev.user_message || ev.message || ''
+        a2 = msg ? `Thinking: ${String(msg).replace(/\s+/g, ' ').trim().slice(0, 52)}` : 'Thinking...'
       }
     }
   } catch {
@@ -107,7 +111,7 @@ if (cmd === 'phase') {
   body = { showTodo: cmd === 'show-todo' }
 } else if (cmd === 'canvas') {
   const parsed = a1 ? JSON.parse(a1) : null
-  body = { canvas: parsed, ...(parsed?.status === 'done' ? { phase: 'complete', headline: 'Done' } : { phase: 'thinking', headline: parsed?.title || 'Thinking...', tab: 'reference/mind' }) }
+  body = { canvas: parsed, ...(parsed?.status === 'done' ? { phase: 'complete', headline: 'Done' } : { phase: 'thinking', headline: parsed?.title || 'Thinking...', tab: 'reference/tasks' }) }
 } else if (cmd === 'canvas-clear') {
   body = { canvas: null, phase: 'idle', headline: 'Ready' }
 } else if (cmd === 'add') {

@@ -186,7 +186,7 @@ else setStatus('Open the pairing link from your laptop (run Pair-Phone.cmd and s
   const em = $('slimechipem')
   const tx = $('slimechiptxt')
   if (!chip) return
-  chip.addEventListener('click', () => { if (typeof showTab === 'function') showTab('reference/mind') })
+  chip.addEventListener('click', () => { if (typeof showTab === 'function') showTab('reference/tasks') })
 
   // Vertical navigation buttons inside Links tab (Quick Links vs Repos)
   const vnav = $('linksvnav')
